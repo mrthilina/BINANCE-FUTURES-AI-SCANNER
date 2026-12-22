@@ -2,12 +2,16 @@ import unittest
 
 import pandas as pd
 
-from scanner import BASE, ema, rsi, true_range_atr
+from scanner import BASE, ema, rsi, ticker_quote_volume_usdt, true_range_atr
 
 
 class IndicatorTests(unittest.TestCase):
     def test_api_base_is_never_empty(self):
         self.assertTrue(BASE.startswith("https://"))
+
+    def test_okx_derivatives_volume_converts_base_to_usdt(self):
+        ticker = {"volCcy24h": "12.5", "last": "2000"}
+        self.assertAlmostEqual(ticker_quote_volume_usdt(ticker), 25000.0)
 
     def test_ema_tracks_constant_series(self):
         values = pd.Series([7.0] * 60)
