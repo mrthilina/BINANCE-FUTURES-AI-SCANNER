@@ -28,6 +28,13 @@ jobs:
         with:
           python-version: "3.11"
           cache: "pip"
+      - name: Restore previous open-interest snapshots
+        uses: actions/cache/restore@v4
+        with:
+          path: oi_history.json
+          key: oi-history-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            oi-history-${{ github.ref_name }}-
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Validate Python syntax
@@ -41,6 +48,12 @@ jobs:
           SMTP_APP_PASSWORD: ${{ secrets.SMTP_APP_PASSWORD }}
           ALERT_TO: ${{ secrets.ALERT_TO }}
         run: python scanner.py
+      - name: Save open-interest history for next scheduled scan
+        if: always() && hashFiles('oi_history.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: oi_history.json
+          key: oi-history-${{ github.ref_name }}-${{ github.run_id }}
       - name: Upload scan results
         if: always()
         uses: actions/upload-artifact@v4
