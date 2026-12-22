@@ -288,7 +288,21 @@ def main():
         exchange = get_json("/fapi/v1/exchangeInfo")
         tickers = get_json("/fapi/v1/ticker/24hr")
     except Exception as exc:
-        raise SystemExit(f"Market-data bootstrap failed: {exc}")
+        message = f"Market-data bootstrap failed: {type(exc).__name__}: {exc}"
+        scan_time = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+        Path("scan_summary.txt").write_text(
+            f"Scan time UTC: {scan_time}\\n"
+            "Scan status: FAILED\\n"
+            f"{message}\\n"
+            "No market conclusion is available; this is not a NO TRADE result.\\n"
+            "PAPER ONLY — no orders are ever placed.\\n",
+            encoding="utf-8",
+        )
+        try:
+            send_email_alert("Binance Futures Paper Scanner: FAILED", message)
+        except Exception as alert_exc:
+            print(f"Failure email alert failed: {alert_exc}")
+        raise SystemExit(message)
 
     allowed = {
         item["symbol"] for item in exchange["symbols"]
