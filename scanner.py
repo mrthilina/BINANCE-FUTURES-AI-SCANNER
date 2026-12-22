@@ -309,9 +309,9 @@ def create_signal_chart(symbol, row, output_dir="chart_images"):
               ("TP3", row["tp3"], "#166534")]
     for label, value, color in levels:
         price_ax.axhline(value, color=color, linestyle="--", linewidth=1, label=f"{label}: {value:g}")
-    price_ax.set_title(f"{symbol} | {row[\"side\"]} | 15m closed candles | score {row[\"score_9\"]}/9\n"
-                       f"Entry {row[\"entry_reference\"]}  SL {row[\"stop_loss\"]}  "
-                       f"TP1 {row[\"tp1\"]}  TP2 {row[\"tp2\"]}  TP3 {row[\"tp3\"]}")
+    price_ax.set_title(f'{symbol} | {row["side"]} | 15m closed candles | score {row["score_9"]}/9\n'
+                       f'Entry {row["entry_reference"]}  SL {row["stop_loss"]}  '
+                       f'TP1 {row["tp1"]}  TP2 {row["tp2"]}  TP3 {row["tp3"]}')
     price_ax.set_ylabel("Price")
     price_ax.grid(alpha=0.2)
     price_ax.legend(loc="upper left", fontsize=7, ncol=2)
