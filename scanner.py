@@ -332,7 +332,7 @@ def create_signal_chart(symbol, row, output_dir="chart_images"):
     fig.tight_layout(rect=(0, 0.025, 1, 1))
     Path(output_dir).mkdir(parents=True, exist_ok=True)
     safe_symbol = symbol.replace("/", "_")
-    path = Path(output_dir) / f"{safe_symbol}_{row[\"side\"]}.png"
+    path = Path(output_dir) / (safe_symbol + "_" + str(row["side"]) + ".png")
     fig.savefig(path, dpi=140, bbox_inches="tight")
     plt.close(fig)
     return str(path)
@@ -432,7 +432,7 @@ def main():
             chart_paths.append(chart_path)
         except Exception as exc:
             message = f"Chart generation failed: {type(exc).__name__}: {exc}"
-            print(f"{row[\"symbol\"]}: {message}")
+            print(str(row["symbol"]) + ": " + message)
             analysis_errors.append({"_symbol": row["symbol"], "_error": message})
             row["chart_file"] = ""
     scan_status = "PARTIAL" if analysis_errors or not liquid else "COMPLETE"
