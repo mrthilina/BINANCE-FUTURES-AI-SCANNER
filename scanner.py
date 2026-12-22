@@ -43,6 +43,7 @@ session.mount("http://", adapter)
 OI_HISTORY_PATH = Path("oi_history.json")
 OI_HISTORY = {}
 NEWS_ITEMS = []
+NEWS_STATUS = "NOT_CHECKED"
 OI_CURRENT = {}
 NEWS_FEEDS = {
     "CoinDesk": "https://www.coindesk.com/arc/outboundfeeds/rss/?outputType=xml",
@@ -360,7 +361,7 @@ def analyze_symbol(symbol, quote_volume, market_bias):
         # Require a prior OI snapshot, expanding OI with price confirmation, and no severe negative headline.
         if oi_change_pct is None or oi_change_pct < 0.2:
             return None
-        if news_risk or news_score <= -2:
+        if NEWS_STATUS == "AVAILABLE" and (news_risk or news_score <= -2):
             return None
         if (market_bias == "BULLISH" and oi_label != "OI_UP_PRICE_UP") or (market_bias == "BEARISH" and oi_label != "OI_UP_PRICE_DOWN"):
             return None
@@ -407,7 +408,8 @@ def analyze_symbol(symbol, quote_volume, market_bias):
             "oi_change_pct": oi_change_pct,
             "oi_trend": oi_label,
             "news_score": news_score,
-            "news_headlines": " | ".join(item["title"] for item in news_matches),
+            "news_status": NEWS_STATUS,
+            "news_headlines": " | ".join(item["title"] for item in news_matches) or ("No matching headlines" if NEWS_STATUS == "AVAILABLE" else "News unavailable"),
             "trend_15m": states["15m"],
             "trend_1h": states["1h"],
             "trend_4h": states["4h"],
@@ -591,7 +593,7 @@ def send_email_alert(subject, body, attachments=(), html_body=None, inline_chart
 
 def main():
     load_oi_history()
-    global NEWS_ITEMS
+    global NEWS_ITEMS, NEWS_STATUS
     print("OKX USDT perpetual multi-timeframe scanner starting. PAPER ONLY.")
     print(f"Market-data endpoint: {BASE}")
     try:
@@ -639,8 +641,15 @@ def main():
     )
 
     try:
-        NEWS_ITEMS, news_feed_errors = load_news()
-        print(f"Recent crypto headlines loaded: {len(NEWS_ITEMS)}; feed errors: {len(news_feed_errors)}")
+        try:
+            NEWS_ITEMS, news_feed_errors = load_news()
+            NEWS_STATUS = "AVAILABLE"
+            print(f"Recent crypto headlines loaded: {len(NEWS_ITEMS)}; feed errors: {len(news_feed_errors)}")
+        except Exception as news_exc:
+            NEWS_ITEMS = []
+            NEWS_STATUS = "UNAVAILABLE"
+            news_feed_errors = [f"{type(news_exc).__name__}: {news_exc}"]
+            print("NEWS UNAVAILABLE; continuing with all other mandatory checks: " + "; ".join(news_feed_errors))
         market_bias = get_btc_market_bias()
         print(f"BTC 1h/4h market bias: {market_bias}")
     except Exception as exc:
@@ -682,19 +691,18 @@ def main():
         except Exception as exc:
             message = f"Chart generation failed: {type(exc).__name__}: {exc}"
             print(str(row["symbol"]) + ": " + message)
-            analysis_errors.append({"_symbol": row["symbol"], "_error": message})
             row["chart_file"] = ""
-    # The requested chart is part of the alert: suppress the signal if charting failed.
-    if analysis_errors:
-        results = []
-        chart_paths = []
-    scan_status = "PARTIAL" if analysis_errors or not liquid else "COMPLETE"
+            row["chart_status"] = "UNAVAILABLE"
+        else:
+            row["chart_status"] = "AVAILABLE"
+    # Chart rendering is optional: never invent chart data or suppress a valid data-backed signal.
+    scan_status = "PARTIAL" if analysis_errors or not liquid or NEWS_STATUS != "AVAILABLE" or any(not r.get("chart_file") for r in results) else "COMPLETE"
 
     fields = [
         "time_utc", "symbol", "side", "score_9", "entry_reference", "stop_loss",
         "tp1", "tp2", "tp3", "risk_reward_tp1", "rsi_15m", "volume_ratio_15m",
         "funding_rate", "open_interest", "trend_15m", "trend_1h", "trend_4h",
-        "btc_market_bias", "atr_percent", "open_interest_usd", "oi_change_pct", "oi_trend", "news_score", "news_headlines", "quote_volume_24h", "reasons", "mode", "chart_file",
+        "btc_market_bias", "atr_percent", "open_interest_usd", "oi_change_pct", "oi_trend", "news_score", "news_status", "news_headlines", "quote_volume_24h", "reasons", "mode", "chart_file", "chart_status",
     ]
     with open("signals.csv", "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=fields)
@@ -738,17 +746,20 @@ def main():
         f"Qualified candidates before top-pick filter: {candidate_count}",
         f"Selected highest-ranked signal: {len(results)} (maximum one)",
         f"BTC 1h/4h market bias: {market_bias}",
-        f"Recent news headlines loaded: {len(NEWS_ITEMS)} (keyword risk filter; not AI sentiment)",
+        f"Recent news headlines loaded: {len(NEWS_ITEMS)}; status: {NEWS_STATUS} (keyword risk filter; not AI sentiment)",
         f"Signal charts generated and attached: {len(chart_paths)} (all generated charts are also in the GitHub Actions artifact).",
         "PAPER ONLY — no orders have been placed.",
         "Experimental research output; verify manually. No win-rate guarantee.",
         "News: CoinDesk, Cointelegraph and The Block RSS; keyword risk scoring only, not AI sentiment or a guarantee of complete coverage.",
+        f"News status: {NEWS_STATUS}. If unavailable, all other mandatory market and risk checks remain active.",
         "Open interest: compared with prior 15-minute scheduled snapshot; first run waits for baseline.",
         f"Scan status: {scan_status}; per-symbol analysis errors: {len(analysis_errors)}.",
         "",
     ]
     if analysis_errors or not liquid:
-        email_lines.append("WARNING: Incomplete scan. No signal is issued from an incomplete market scan.")
+        email_lines.append("WARNING: Incomplete market scan. No market-wide best signal is claimed.")
+    if NEWS_STATUS != "AVAILABLE":
+        email_lines.append("NEWS UNAVAILABLE: headline check could not be completed; this is disclosed and is not treated as a positive news check.")
     if not liquid:
         email_lines.append("ERROR: No eligible symbols passed the market-universe filter.")
     for error in analysis_errors[:10]:
