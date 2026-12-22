@@ -129,7 +129,7 @@ def analyze_symbol(symbol, quote_volume):
         for interval in TIMEFRAMES:
             df = get_candles(symbol, interval)
             if df is None:
-                return None
+                return {"_error": f"Insufficient candle data for {interval}", "_symbol": symbol}
             frames[interval] = df
 
         df = frames["15m"]
@@ -323,7 +323,7 @@ def main():
             elif item:
                 results.append(item)
     results.sort(key=lambda row: row["score_9"], reverse=True)
-    scan_status = "PARTIAL" if analysis_errors else "COMPLETE"
+    scan_status = "PARTIAL" if analysis_errors or not liquid else "COMPLETE"
 
     fields = [
         "time_utc", "symbol", "side", "score_9", "entry_reference", "stop_loss",
@@ -369,8 +369,10 @@ def main():
         f"Scan status: {scan_status}; per-symbol analysis errors: {len(analysis_errors)}.",
         "",
     ]
-    if analysis_errors:
-        email_lines.append("WARNING: Incomplete scan. Missing symbols may contain setups; do not interpret as NO TRADE.")
+    if analysis_errors or not liquid:
+        email_lines.append("WARNING: Incomplete scan. Missing symbols or an empty market universe may contain setups; do not interpret as NO TRADE.")
+    if not liquid:
+        email_lines.append("ERROR: No eligible symbols passed the market-universe filter.")
         for error in analysis_errors[:10]:
             email_lines.append(f'ERROR {error["_symbol"]}: {error["_error"]}')
     for row in results[:15]:
@@ -393,8 +395,8 @@ def main():
 
     print(f"Scan {scan_status.lower()}. Candidate signals: {len(results)}; analysis errors: {len(analysis_errors)}")
     print(Path("scan_summary.txt").read_text(encoding="utf-8"))
-    if analysis_errors and not results:
-        raise SystemExit("No reliable scan conclusion: all candidate analysis results were affected by errors.")
+    if (analysis_errors or not liquid) and not results:
+        raise SystemExit("No reliable scan conclusion: market data was incomplete or no eligible symbols were available.")
 
 
 if __name__ == "__main__":
