@@ -6,6 +6,7 @@ import math
 import os
 import json
 import re
+import shutil
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -43,6 +44,7 @@ session.mount("http://", adapter)
 OI_HISTORY_PATH = Path("oi_history.json")
 OI_HISTORY = {}
 NEWS_ITEMS = []
+NEWS_STATUS = "NOT_CHECKED"
 OI_CURRENT = {}
 NEWS_FEEDS = {
     "CoinDesk": "https://www.coindesk.com/arc/outboundfeeds/rss/?outputType=xml",
@@ -360,7 +362,7 @@ def analyze_symbol(symbol, quote_volume, market_bias):
         # Require a prior OI snapshot, expanding OI with price confirmation, and no severe negative headline.
         if oi_change_pct is None or oi_change_pct < 0.2:
             return None
-        if news_risk or news_score <= -2:
+        if NEWS_STATUS == "AVAILABLE" and (news_risk or news_score <= -2):
             return None
         if (market_bias == "BULLISH" and oi_label != "OI_UP_PRICE_UP") or (market_bias == "BEARISH" and oi_label != "OI_UP_PRICE_DOWN"):
             return None
@@ -407,7 +409,8 @@ def analyze_symbol(symbol, quote_volume, market_bias):
             "oi_change_pct": oi_change_pct,
             "oi_trend": oi_label,
             "news_score": news_score,
-            "news_headlines": " | ".join(item["title"] for item in news_matches),
+            "news_status": NEWS_STATUS,
+            "news_headlines": " | ".join(item["title"] for item in news_matches) or ("No matching headlines" if NEWS_STATUS == "AVAILABLE" else "News unavailable"),
             "trend_15m": states["15m"],
             "trend_1h": states["1h"],
             "trend_4h": states["4h"],
@@ -526,8 +529,12 @@ def build_signal_email_html(rows, scan_time, scan_status, analysis_errors):
             f'<tr><td style="padding:7px">TP3</td><td align="right"><b>{row["tp3"]:g}</b></td></tr></table>'
             f'<p style="font-size:12px;color:#4b5563"><b>Trend:</b> {html.escape(trends)}</p>'
             f'<p style="font-size:12px;color:#4b5563"><b>RSI:</b> {row["rsi_15m"]} · '
-            f'<b>Volume:</b> {row["volume_ratio_15m"]}x · <b>OI:</b> {row.get("oi_change_pct", "n/a")}% ({html.escape(row.get("oi_trend", "n/a"))})</p>'
-            f'<p style="font-size:12px;color:#4b5563"><b>News risk score:</b> {row.get("news_score", 0)} (keyword-based)</p>'
+            f'<b>Volume:</b> {row["volume_ratio_15m"]}x · <b>ATR:</b> {row.get("atr_percent", "n/a")}%</p>'
+            f'<p style="font-size:12px;color:#4b5563"><b>Funding:</b> {row.get("funding_rate", "n/a")} · '
+            f'<b>OI:</b> {row.get("oi_change_pct", "n/a")}% ({html.escape(row.get("oi_trend", "n/a"))}) · '
+            f'<b>24h volume:</b> {row.get("quote_volume_24h", "n/a")} USDT</p>'
+            f'<p style="font-size:12px;color:#4b5563"><b>News status:</b> {html.escape(row.get("news_status", NEWS_STATUS))} · '
+            f'<b>News risk score:</b> {row.get("news_score", 0)} (keyword-based)</p>'
             f'<p style="font-size:13px;line-height:1.5"><b>Why:</b> {html.escape(row.get("reasons", ""))}</p>'
             f'<p style="font-size:12px;line-height:1.4"><b>Relevant headlines:</b> {html.escape(row.get("news_headlines", "No directly matched headline"))}</p>'
             f'{chart_html}</section>'
@@ -591,7 +598,7 @@ def send_email_alert(subject, body, attachments=(), html_body=None, inline_chart
 
 def main():
     load_oi_history()
-    global NEWS_ITEMS
+    global NEWS_ITEMS, NEWS_STATUS
     print("OKX USDT perpetual multi-timeframe scanner starting. PAPER ONLY.")
     print(f"Market-data endpoint: {BASE}")
     try:
@@ -639,8 +646,15 @@ def main():
     )
 
     try:
-        NEWS_ITEMS, news_feed_errors = load_news()
-        print(f"Recent crypto headlines loaded: {len(NEWS_ITEMS)}; feed errors: {len(news_feed_errors)}")
+        try:
+            NEWS_ITEMS, news_feed_errors = load_news()
+            NEWS_STATUS = "AVAILABLE"
+            print(f"Recent crypto headlines loaded: {len(NEWS_ITEMS)}; feed errors: {len(news_feed_errors)}")
+        except Exception as news_exc:
+            NEWS_ITEMS = []
+            NEWS_STATUS = "UNAVAILABLE"
+            news_feed_errors = [f"{type(news_exc).__name__}: {news_exc}"]
+            print("NEWS UNAVAILABLE; continuing with all other mandatory checks: " + "; ".join(news_feed_errors))
         market_bias = get_btc_market_bias()
         print(f"BTC 1h/4h market bias: {market_bias}")
     except Exception as exc:
@@ -682,19 +696,18 @@ def main():
         except Exception as exc:
             message = f"Chart generation failed: {type(exc).__name__}: {exc}"
             print(str(row["symbol"]) + ": " + message)
-            analysis_errors.append({"_symbol": row["symbol"], "_error": message})
             row["chart_file"] = ""
-    # The requested chart is part of the alert: suppress the signal if charting failed.
-    if analysis_errors:
-        results = []
-        chart_paths = []
-    scan_status = "PARTIAL" if analysis_errors or not liquid else "COMPLETE"
+            row["chart_status"] = "UNAVAILABLE"
+        else:
+            row["chart_status"] = "AVAILABLE"
+    # Chart rendering is optional: never invent chart data or suppress a valid data-backed signal.
+    scan_status = "PARTIAL" if analysis_errors or not liquid or NEWS_STATUS != "AVAILABLE" or any(not r.get("chart_file") for r in results) else "COMPLETE"
 
     fields = [
         "time_utc", "symbol", "side", "score_9", "entry_reference", "stop_loss",
         "tp1", "tp2", "tp3", "risk_reward_tp1", "rsi_15m", "volume_ratio_15m",
         "funding_rate", "open_interest", "trend_15m", "trend_1h", "trend_4h",
-        "btc_market_bias", "atr_percent", "open_interest_usd", "oi_change_pct", "oi_trend", "news_score", "news_headlines", "quote_volume_24h", "reasons", "mode", "chart_file",
+        "btc_market_bias", "atr_percent", "open_interest_usd", "oi_change_pct", "oi_trend", "news_score", "news_status", "news_headlines", "quote_volume_24h", "reasons", "mode", "chart_file", "chart_status",
     ]
     with open("signals.csv", "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=fields)
@@ -702,6 +715,36 @@ def main():
         writer.writerows(results)
 
     scan_time = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    # Publish a small, public-safe JSON payload for the mobile dashboard.
+    dashboard_dir = Path("web")
+    chart_dir = dashboard_dir / "charts"
+    chart_dir.mkdir(parents=True, exist_ok=True)
+    dashboard_signals = []
+    for row in results:
+        public_row = {key: value for key, value in row.items() if not key.startswith("_")}
+        chart_file = row.get("chart_file", "")
+        if chart_file and Path(chart_file).is_file():
+            published_chart = chart_dir / Path(chart_file).name
+            shutil.copy2(chart_file, published_chart)
+            public_row["chart_url"] = "./charts/" + published_chart.name
+        else:
+            public_row["chart_url"] = ""
+        dashboard_signals.append(public_row)
+    dashboard_payload = {
+        "scan_status": scan_status,
+        "scan_time_utc": scan_time,
+        "news_status": NEWS_STATUS,
+        "btc_market_bias": market_bias,
+        "symbols_scanned": len(liquid),
+        "candidate_count": candidate_count,
+        "analysis_error_count": len(analysis_errors),
+        "signals": dashboard_signals,
+        "mode": "PAPER ONLY - no orders are placed"
+    }
+    (dashboard_dir / "data").mkdir(parents=True, exist_ok=True)
+    (dashboard_dir / "data" / "latest.json").write_text(
+        json.dumps(dashboard_payload, indent=2), encoding="utf-8"
+    )
     with open("scan_summary.txt", "w", encoding="utf-8") as file:
         file.write(f"Scan time UTC: {scan_time}\n")
         file.write(f"USDT perpetual symbols discovered: {len(allowed)}\n")
@@ -738,17 +781,20 @@ def main():
         f"Qualified candidates before top-pick filter: {candidate_count}",
         f"Selected highest-ranked signal: {len(results)} (maximum one)",
         f"BTC 1h/4h market bias: {market_bias}",
-        f"Recent news headlines loaded: {len(NEWS_ITEMS)} (keyword risk filter; not AI sentiment)",
+        f"Recent news headlines loaded: {len(NEWS_ITEMS)}; status: {NEWS_STATUS} (keyword risk filter; not AI sentiment)",
         f"Signal charts generated and attached: {len(chart_paths)} (all generated charts are also in the GitHub Actions artifact).",
         "PAPER ONLY — no orders have been placed.",
         "Experimental research output; verify manually. No win-rate guarantee.",
         "News: CoinDesk, Cointelegraph and The Block RSS; keyword risk scoring only, not AI sentiment or a guarantee of complete coverage.",
+        f"News status: {NEWS_STATUS}. If unavailable, all other mandatory market and risk checks remain active.",
         "Open interest: compared with prior 15-minute scheduled snapshot; first run waits for baseline.",
         f"Scan status: {scan_status}; per-symbol analysis errors: {len(analysis_errors)}.",
         "",
     ]
     if analysis_errors or not liquid:
-        email_lines.append("WARNING: Incomplete scan. No signal is issued from an incomplete market scan.")
+        email_lines.append("WARNING: Incomplete market scan. No market-wide best signal is claimed.")
+    if NEWS_STATUS != "AVAILABLE":
+        email_lines.append("NEWS UNAVAILABLE: headline check could not be completed; this is disclosed and is not treated as a positive news check.")
     if not liquid:
         email_lines.append("ERROR: No eligible symbols passed the market-universe filter.")
     for error in analysis_errors[:10]:

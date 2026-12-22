@@ -10,10 +10,10 @@ Experimental paper-only scanner using OKX public market data. It never places or
 - Fetches recent public RSS headlines from CoinDesk, Cointelegraph and The Block. A keyword-based risk filter can block a candidate on severe negative headlines. This is not an AI model or guaranteed news coverage.
 - Compares current open interest and price with the prior scheduled-run snapshot. It requires OI expansion with price-direction confirmation. The first run waits for a baseline.
 - Generates an annotated chart and compact HTML email with Entry, Stop Loss, TP1/TP2/TP3, trends, RSI, volume, OI and relevant headlines.
-- If the scan is incomplete or chart generation fails, it suppresses the signal.
+- News is optional: if RSS sources are unavailable, the email/dashboard explicitly marks NEWS UNAVAILABLE while all mandatory market-data, BTC-regime, timeframe, funding, open-interest, and risk checks remain required. Severe negative matched headlines still block a candidate when news is available.\n- Chart rendering is optional: a qualified data-backed signal can still be sent as text if chart generation fails; the missing chart is disclosed. Missing core market data or an incomplete universe still prevents a market-wide best-pick claim.
 
 ## Scheduled email
-The live scanner workflow is configured for every 15 minutes (UTC). It sends email when Gmail Actions secrets are configured:
+The live scanner workflow is configured for every 15 minutes (UTC). On successful scans it also deploys the mobile dashboard. It sends email when Gmail Actions secrets are configured:
 - SMTP_USER: Gmail sender address
 - SMTP_APP_PASSWORD: Google App Password
 - ALERT_TO: destination address

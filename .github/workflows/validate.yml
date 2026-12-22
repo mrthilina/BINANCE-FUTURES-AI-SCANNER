@@ -1,0 +1,32 @@
+name: Validate Futures Scanner and Dashboard
+
+on:
+  pull_request:
+  push:
+    branches:
+      - feature/mobile-dashboard-full-analysis
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Compile Python
+        run: python -m py_compile scanner.py backtest.py
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate dashboard assets
+        run: |
+          test -s web/index.html
+          test -s web/app.js
+          test -s web/styles.css
+          python -m json.tool web/manifest.webmanifest >/dev/null
+          python -m json.tool web/data/latest.json >/dev/null
