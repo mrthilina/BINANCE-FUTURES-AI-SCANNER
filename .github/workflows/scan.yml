@@ -1,32 +1,59 @@
-name: Binance Futures Paper Scanner
+name: OKX USDT Perpetual Paper Scanner
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
+      - scanner-mtf-improvements
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "*/15 * * * *"
 
 permissions:
   contents: read
 
+concurrency:
+  group: futures-paper-scanner
+  cancel-in-progress: false
+
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -r requirements.txt
+          cache: "pip"
+      - name: Restore previous open-interest snapshots
+        uses: actions/cache/restore@v4
+        with:
+          path: oi_history.json
+          key: oi-history-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            oi-history-${{ github.ref_name }}-
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Validate Python syntax
+        run: python -m py_compile scanner.py
+      - name: Run indicator unit tests
+        run: python -m unittest discover -s tests -v
       - name: Run public-market scanner (paper only)
         env:
+          OKX_API_BASE: ${{ vars.OKX_API_BASE }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_APP_PASSWORD: ${{ secrets.SMTP_APP_PASSWORD }}
           ALERT_TO: ${{ secrets.ALERT_TO }}
         run: python scanner.py
+      - name: Save open-interest history for next scheduled scan
+        if: always() && hashFiles('oi_history.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: oi_history.json
+          key: oi-history-${{ github.ref_name }}-${{ github.run_id }}
       - name: Upload scan results
         if: always()
         uses: actions/upload-artifact@v4
@@ -35,5 +62,6 @@ jobs:
           path: |
             signals.csv
             scan_summary.txt
+            chart_images/*.png
           if-no-files-found: ignore
           retention-days: 7

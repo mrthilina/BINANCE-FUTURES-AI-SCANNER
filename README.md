@@ -1,25 +1,37 @@
-# BINANCE-FUTURES-AI-SCANNER
+# USDT Perpetual Futures Paper Scanner
 
-An experimental, **paper-only** Binance USD-M Futures market scanner.
+Experimental paper-only scanner using OKX public market data. It never places orders.
 
-## Current prototype
-- Discovers active USDT-margined perpetual futures symbols.
-- Analyzes symbols with 24-hour quote volume of at least 1,000,000 USDT using closed 15-minute candles.
-- Uses EMA20/EMA50 trend, MACD histogram, RSI and relative volume to score candidate LONG/SHORT setups.
-- Calculates illustrative ATR-based Entry, Stop Loss and TP1/TP2/TP3 levels.
-- Reads recent CoinDesk and Cointelegraph RSS headlines and prints a basic keyword score as broad market context.
-- Saves `signals.csv` and `scan_summary.txt` as a GitHub Actions artifact.
+## Live scanner
+- Scans active USDT-settled perpetual swaps with at least 5,000,000 USDT estimated 24h quote volume.
+- Requires completed 15m, 1h and 4h trend alignment, plus BTC 1h/4h market-regime agreement.
+- Uses EMA20/50, RSI, MACD histogram, relative volume, ATR and funding rate.
+- Requires relative volume >=1.5x and score >=8/9; selects at most one highest-ranked candidate per scan.
+- Fetches recent public RSS headlines from CoinDesk, Cointelegraph and The Block. A keyword-based risk filter can block a candidate on severe negative headlines. This is not an AI model or guaranteed news coverage.
+- Compares current open interest and price with the prior scheduled-run snapshot. It requires OI expansion with price-direction confirmation. The first run waits for a baseline.
+- Generates an annotated chart and compact HTML email with Entry, Stop Loss, TP1/TP2/TP3, trends, RSI, volume, OI and relevant headlines.
+- If the scan is incomplete or chart generation fails, it suppresses the signal.
 
-## Run
-Open the repository's **Actions** tab, select **Binance Futures Paper Scanner**, choose **Run workflow**, then open the run and download the `futures-scan-results` artifact.
+## Scheduled email
+The live scanner workflow is configured for every 15 minutes (UTC). It sends email when Gmail Actions secrets are configured:
+- SMTP_USER: Gmail sender address
+- SMTP_APP_PASSWORD: Google App Password
+- ALERT_TO: destination address
 
-The workflow is scheduled every 30 minutes. GitHub scheduled runs can be delayed; this is not a continuous 24/7 server.
+GitHub-hosted scheduled workflows run from the repository default branch. Therefore this schedule becomes active only after the reviewed pull request is merged into the default branch. Schedules can be delayed by GitHub and are not a guaranteed real-time or 24/7 alert service. A run cannot send a valid signal if market/news data is unavailable.
 
-## Important limitations
-- This is a rule-based prototype, not a validated predictive AI system.
-- The headline keyword score is broad context only; it is not yet a symbol-specific news model and does not change the signal score.
-- The scanner discovers all eligible USDT perpetual symbols but analyzes only those meeting the minimum 24-hour quote-volume threshold.
-- No backtest, persistent paper portfolio, trade execution, or push notifications are implemented yet.
-- No Binance API key is used. No orders are sent. Never add trading permissions or API secrets for this paper-only prototype.
+## Historical backtest
+The backtest implementation lives in backtest.py. It fetches up to 30 days of completed 15m candles for the top five liquid USDT perpetuals and tests the price/volume multi-timeframe core with conservative same-candle stop-first handling. It estimates fees and slippage and reports trade count, win rate, compounded return and max drawdown.
 
-Signals are experimental research outputs, not financial advice. Verify independently and paper-test before considering any real-money use.
+The backtest is an approximation, not an exact replay of the live scanner: historical OI snapshots, funding history and historical news are not included. It has a separate daily workflow and can also be run manually from Actions. Treat a small-sample win rate as descriptive only, not predictive.
+
+## Run manually
+Open Actions:
+- Select OKX USDT Perpetual Paper Scanner and choose Run workflow for a live scan.
+- Select Daily Futures Historical Backtest and choose Run workflow for the historical test.
+- Download the corresponding artifacts to inspect CSV/JSON reports and charts.
+
+## API and safety
+The scanner uses OKX public endpoints and does not need exchange API credentials or trading permissions. If a runner receives HTTP 403/451 or another access error, it marks the scan failed; it does not bypass regional restrictions.
+
+A score is not a win probability. No accuracy, win rate or profit is guaranteed. Keep this project in paper mode and independently verify results before considering any real-money use.
