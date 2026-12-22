@@ -1,4 +1,4 @@
-name: Binance Futures Paper Scanner
+name: OKX USDT Perpetual Paper Scanner
 
 on:
   workflow_dispatch:
@@ -36,7 +36,7 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Run public-market scanner (paper only)
         env:
-          BINANCE_FAPI_BASE: ${{ vars.BINANCE_FAPI_BASE }}
+          OKX_API_BASE: ${{ vars.OKX_API_BASE }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_APP_PASSWORD: ${{ secrets.SMTP_APP_PASSWORD }}
           ALERT_TO: ${{ secrets.ALERT_TO }}
