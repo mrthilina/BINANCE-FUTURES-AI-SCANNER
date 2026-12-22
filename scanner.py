@@ -299,11 +299,11 @@ def main():
         message = f"Market-data bootstrap failed: {type(exc).__name__}: {exc}"
         scan_time = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
         Path("scan_summary.txt").write_text(
-            f"Scan time UTC: {scan_time}\\n"
-            "Scan status: FAILED\\n"
-            f"{message}\\n"
-            "No market conclusion is available; this is not a NO TRADE result.\\n"
-            "PAPER ONLY — no orders are ever placed.\\n",
+            f"Scan time UTC: {scan_time}\n"
+            "Scan status: FAILED\n"
+            f"{message}\n"
+            "No market conclusion is available; this is not a NO TRADE result.\n"
+            "PAPER ONLY — no orders are ever placed.\n",
             encoding="utf-8",
         )
         try:
