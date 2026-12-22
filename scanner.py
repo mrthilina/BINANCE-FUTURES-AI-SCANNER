@@ -1,6 +1,7 @@
 import concurrent.futures
 import csv
 import datetime as dt
+import html
 import math
 import os
 from pathlib import Path
@@ -339,7 +340,67 @@ def create_signal_chart(symbol, row, output_dir="chart_images"):
     return str(path)
 
 
-def send_email_alert(subject, body, attachments=()):
+
+def build_signal_email_html(rows, scan_time, scan_status, analysis_errors):
+    """Create compact mobile-friendly signal cards with inline chart images."""
+    cards = []
+    for index, row in enumerate(rows):
+        is_long = row["side"] == "LONG"
+        accent = "#16a34a" if is_long else "#dc2626"
+        side_label = "LONG ▲" if is_long else "SHORT ▼"
+        trends = " · ".join(
+            f'{tf}: {row["trend_" + tf]}'
+            for tf in ("15m", "1h", "4h")
+        )
+        chart_html = ""
+        if row.get("chart_file") and Path(row["chart_file"]).is_file():
+            cid = f"chart_{index}@okxscanner"
+            row["_chart_cid"] = cid
+            chart_html = (
+                '<p style="font-weight:bold;margin-bottom:6px">CHART ANALYSIS</p>'
+                f'<img src="cid:{cid}" alt="Signal chart" '
+                'style="width:100%;max-width:720px;height:auto;border-radius:10px">'
+            )
+        cards.append(
+            '<section style="background:#fff;border:1px solid #e5e7eb;border-radius:14px;'
+            'padding:16px;margin:0 0 16px">'
+            f'<div style="font-size:23px;font-weight:800;color:{accent}">{side_label}</div>'
+            f'<div style="font-size:19px;font-weight:700;margin:4px 0 12px">{html.escape(row["symbol"])}</div>'
+            f'<div style="background:#f3f4f6;padding:9px;border-radius:8px;margin-bottom:10px">'
+            f'<b>Signal score: {row["score_9"]}/9</b> '
+            '<span style="font-size:11px;color:#6b7280">(not a win probability)</span></div>'
+            '<table style="width:100%;border-collapse:collapse;font-size:14px">'
+            f'<tr><td style="padding:7px;border-bottom:1px solid #eee">Entry</td><td align="right"><b>{row["entry_reference"]:g}</b></td></tr>'
+            f'<tr><td style="padding:7px;border-bottom:1px solid #eee;color:#dc2626">Stop Loss</td><td align="right"><b>{row["stop_loss"]:g}</b></td></tr>'
+            f'<tr><td style="padding:7px;border-bottom:1px solid #eee;color:#16a34a">TP1</td><td align="right"><b>{row["tp1"]:g}</b></td></tr>'
+            f'<tr><td style="padding:7px;border-bottom:1px solid #eee;color:#16a34a">TP2</td><td align="right"><b>{row["tp2"]:g}</b></td></tr>'
+            f'<tr><td style="padding:7px">TP3</td><td align="right"><b>{row["tp3"]:g}</b></td></tr></table>'
+            f'<p style="font-size:12px;color:#4b5563"><b>Trend:</b> {html.escape(trends)}</p>'
+            f'<p style="font-size:12px;color:#4b5563"><b>RSI:</b> {row["rsi_15m"]} · '
+            f'<b>Volume:</b> {row["volume_ratio_15m"]}x</p>'
+            f'<p style="font-size:13px;line-height:1.5"><b>Why:</b> {html.escape(row.get("reasons", ""))}</p>'
+            f'{chart_html}</section>'
+        )
+    warning = ""
+    if scan_status != "COMPLETE" or analysis_errors:
+        warning = ('<p style="padding:10px;background:#fff7ed;color:#9a3412;border-radius:8px">'
+                   'PARTIAL SCAN — some data or chart checks failed. Do not treat as a complete scan.</p>')
+    if not rows:
+        warning += ('<p style="padding:12px;background:#f3f4f6;border-radius:8px">'
+                    '<b>NO VALID SETUP</b><br>No setup passed all filters in this scan.</p>')
+    return (
+        '<html><body style="margin:0;padding:16px;background:#f3f4f6;font-family:Arial,sans-serif;color:#111827">'
+        '<main style="max-width:760px;margin:auto"><header style="padding:12px 2px">'
+        '<div style="font-size:22px;font-weight:800">FUTURES SIGNAL ALERT</div>'
+        f'<div style="font-size:12px;color:#6b7280">{html.escape(scan_time)} UTC</div></header>'
+        f'{warning}{"".join(cards)}'
+        '<footer style="font-size:12px;line-height:1.5;color:#6b7280">'
+        '<b>PAPER TRADING ONLY.</b> No orders are placed. Prices are reference levels, not guaranteed fills. '
+        'Experimental signals; no profit or accuracy guarantee. Verify live prices and risk.</footer></main></body></html>'
+    )
+
+
+def send_email_alert(subject, body, attachments=(), html_body=None, inline_charts=()):
     """Send a plain-text alert and PNG chart attachments using GitHub Secrets."""
     import smtplib
     from email.message import EmailMessage
@@ -356,6 +417,16 @@ def send_email_alert(subject, body, attachments=()):
     message["To"] = alert_to
     message["Subject"] = subject
     message.set_content(body)
+    if html_body:
+        message.add_alternative(html_body, subtype="html")
+        html_part = message.get_payload()[-1]
+        for chart_path, content_id in inline_charts:
+            path = Path(chart_path)
+            if path.is_file():
+                html_part.add_related(
+                    path.read_bytes(), maintype="image", subtype="png",
+                    cid=f"<{content_id}>", filename=path.name, disposition="inline",
+                )
     for attachment_path in attachments:
         path = Path(attachment_path)
         if path.is_file():
@@ -501,11 +572,18 @@ def main():
     if not results and not analysis_errors and liquid:
         email_lines.append("NO TRADE: no setup met all filters.")
 
+    html_body = build_signal_email_html(results, scan_time, scan_status, analysis_errors)
+    inline_charts = [
+        (row["chart_file"], row["_chart_cid"])
+        for row in results if row.get("chart_file") and row.get("_chart_cid")
+    ]
     try:
         send_email_alert(
-            f"OKX Futures Paper Scanner: {len(results)} candidate(s)",
+            f"OKX Signal Alert: {len(results)} setup(s) | {scan_status}",
             "\n".join(email_lines),
             attachments=chart_paths,
+            html_body=html_body,
+            inline_charts=inline_charts,
         )
     except Exception as exc:
         print(f"Email alert failed: {exc}")
