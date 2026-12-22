@@ -10,17 +10,16 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-# Official Binance USD-M Futures public market-data API.
-# Override only with an officially supported endpoint available in your region.
-# An empty GitHub Actions variable must not override the official default endpoint.
-BASE = (os.getenv("BINANCE_FAPI_BASE") or "https://fapi.binance.com").rstrip("/")
+# OKX official public USDT perpetual market-data API. Public endpoints need no API key.
+BASE = (os.getenv("OKX_API_BASE") or "https://www.okx.com").rstrip("/")
 TIMEOUT = 15
 MAX_WORKERS = 5
 LIMIT = 150
 MIN_QUOTE_VOLUME = 5_000_000
 TIMEFRAMES = ("15m", "1h", "4h")
+OKX_BARS = {"15m": "15m", "1h": "1H", "4h": "4H"}
 session = requests.Session()
-session.headers.update({"User-Agent": "FuturesPaperScanner/2.0"})
+session.headers.update({"User-Agent": "FuturesPaperScanner/3.0"})
 retry = Retry(
     total=3,
     connect=3,
@@ -36,16 +35,17 @@ session.mount("http://", adapter)
 
 def get_json(path, params=None):
     response = session.get(BASE + path, params=params, timeout=TIMEOUT)
-    if response.status_code == 451:
+    if response.status_code in (403, 451):
         raise RuntimeError(
-            "Binance API returned HTTP 451 from this GitHub runner. "
-            "This is a regional access restriction on the runner's request path; "
-            "it does not establish the user's account eligibility. Use an officially "
-            "permitted hosting/data-access location. No proxy or VPN bypass is attempted."
+            f"OKX public API returned HTTP {response.status_code} from this runner. "
+            "The endpoint is unavailable on this request route or region. "
+            "No proxy or VPN bypass is attempted."
         )
     response.raise_for_status()
-    return response.json()
-
+    payload = response.json()
+    if isinstance(payload, dict) and payload.get("code") not in (None, "0", 0):
+        raise RuntimeError(f"OKX API error {payload.get('code')}: {payload.get('msg', 'unknown error')}")
+    return payload
 
 def ema(series, span):
     return series.ewm(span=span, adjust=False).mean()
@@ -79,23 +79,24 @@ def true_range_atr(df, period=14):
 
 
 def get_candles(symbol, interval):
-    raw = get_json(
-        "/fapi/v1/klines",
-        {"symbol": symbol, "interval": interval, "limit": LIMIT},
+    payload = get_json(
+        "/api/v5/market/candles",
+        {"instId": symbol, "bar": OKX_BARS[interval], "limit": str(LIMIT)},
     )
-    if not raw or len(raw) < 60:
+    raw = payload.get("data", [])
+    if not raw:
         return None
     df = pd.DataFrame(
         raw,
-        columns=[
-            "open_time", "open", "high", "low", "close", "volume", "close_time",
-            "quote_volume", "trades", "taker_buy_base", "taker_buy_quote", "ignore",
-        ],
+        columns=["open_time", "open", "high", "low", "close", "volume",
+                 "volume_base", "quote_volume", "confirm"],
     )
     for col in ["open", "high", "low", "close", "volume"]:
         df[col] = pd.to_numeric(df[col], errors="coerce")
-    # Exclude the currently-forming candle; use only closed candles.
-    df = df.iloc[:-1].dropna(subset=["open", "high", "low", "close", "volume"]).copy()
+    # OKX returns newest first; retain only completed candles, then sort oldest first.
+    df = df[df["confirm"].astype(str) == "1"].copy()
+    df = df.dropna(subset=["open", "high", "low", "close", "volume"])
+    df = df.sort_values("open_time").reset_index(drop=True)
     return df if len(df) >= 55 else None
 
 
@@ -115,11 +116,16 @@ def timeframe_state(df):
 
 
 def market_context(symbol):
-    # These are public market-data endpoints; no API key or order permission is used.
-    premium = get_json("/fapi/v1/premiumIndex", {"symbol": symbol})
-    oi = get_json("/fapi/v1/openInterest", {"symbol": symbol})
-    funding = float(premium.get("lastFundingRate", 0.0))
-    open_interest = float(oi.get("openInterest", 0.0))
+    # OKX public funding and open-interest endpoints; no API key or order permission.
+    funding_data = get_json("/api/v5/public/funding-rate", {"instId": symbol}).get("data", [])
+    oi_data = get_json(
+        "/api/v5/public/open-interest",
+        {"instType": "SWAP", "instId": symbol},
+    ).get("data", [])
+    if not funding_data or not oi_data:
+        raise RuntimeError(f"Missing funding/open-interest context for {symbol}")
+    funding = float(funding_data[0]["fundingRate"])
+    open_interest = float(oi_data[0].get("oiCcy") or oi_data[0].get("oi") or 0.0)
     return funding, open_interest
 
 
@@ -282,11 +288,13 @@ def send_email_alert(subject, body):
 
 
 def main():
-    print("Binance USD-M Futures multi-timeframe scanner starting. PAPER ONLY.")
+    print("OKX USDT perpetual multi-timeframe scanner starting. PAPER ONLY.")
     print(f"Market-data endpoint: {BASE}")
     try:
-        exchange = get_json("/fapi/v1/exchangeInfo")
-        tickers = get_json("/fapi/v1/ticker/24hr")
+        instruments = get_json("/api/v5/public/instruments", {"instType": "SWAP"}).get("data", [])
+        tickers = get_json("/api/v5/market/tickers", {"instType": "SWAP"}).get("data", [])
+        if not instruments or not tickers:
+            raise RuntimeError("OKX returned an empty instruments or tickers response")
     except Exception as exc:
         message = f"Market-data bootstrap failed: {type(exc).__name__}: {exc}"
         scan_time = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
@@ -299,30 +307,30 @@ def main():
             encoding="utf-8",
         )
         try:
-            send_email_alert("Binance Futures Paper Scanner: FAILED", message)
+            send_email_alert("OKX Futures Paper Scanner: FAILED", message)
         except Exception as alert_exc:
             print(f"Failure email alert failed: {alert_exc}")
         raise SystemExit(message)
 
     allowed = {
-        item["symbol"] for item in exchange["symbols"]
-        if item.get("status") == "TRADING"
-        and item.get("contractType") == "PERPETUAL"
-        and item.get("quoteAsset") == "USDT"
+        item["instId"] for item in instruments
+        if item.get("state") == "live"
+        and item.get("instId", "").endswith("-USDT-SWAP")
+        and item.get("settleCcy") == "USDT"
     }
     liquid = []
     for item in tickers:
-        symbol = item.get("symbol")
+        symbol = item.get("instId")
         if symbol in allowed:
             try:
-                volume = float(item.get("quoteVolume", 0))
+                volume = float(item.get("volCcyQuote24h", 0))
             except (TypeError, ValueError):
                 continue
             if volume >= MIN_QUOTE_VOLUME:
                 liquid.append((symbol, volume))
 
     print(
-        f"USDT perpetuals discovered: {len(allowed)}; "
+        f"Live USDT perpetuals discovered: {len(allowed)}; "
         f"symbols above {MIN_QUOTE_VOLUME:,} USDT 24h quote volume: {len(liquid)}"
     )
 
@@ -403,7 +411,7 @@ def main():
 
     try:
         send_email_alert(
-            f"Binance Futures Paper Scanner: {len(results)} candidate(s)",
+            f"OKX Futures Paper Scanner: {len(results)} candidate(s)",
             "\n".join(email_lines),
         )
     except Exception as exc:
