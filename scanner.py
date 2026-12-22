@@ -6,6 +6,7 @@ import math
 import os
 import json
 import re
+import shutil
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -710,6 +711,36 @@ def main():
         writer.writerows(results)
 
     scan_time = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    # Publish a small, public-safe JSON payload for the mobile dashboard.
+    dashboard_dir = Path("web")
+    chart_dir = dashboard_dir / "charts"
+    chart_dir.mkdir(parents=True, exist_ok=True)
+    dashboard_signals = []
+    for row in results:
+        public_row = {key: value for key, value in row.items() if not key.startswith("_")}
+        chart_file = row.get("chart_file", "")
+        if chart_file and Path(chart_file).is_file():
+            published_chart = chart_dir / Path(chart_file).name
+            shutil.copy2(chart_file, published_chart)
+            public_row["chart_url"] = "./charts/" + published_chart.name
+        else:
+            public_row["chart_url"] = ""
+        dashboard_signals.append(public_row)
+    dashboard_payload = {
+        "scan_status": scan_status,
+        "scan_time_utc": scan_time,
+        "news_status": NEWS_STATUS,
+        "btc_market_bias": market_bias,
+        "symbols_scanned": len(liquid),
+        "candidate_count": candidate_count,
+        "analysis_error_count": len(analysis_errors),
+        "signals": dashboard_signals,
+        "mode": "PAPER ONLY - no orders are placed"
+    }
+    (dashboard_dir / "data").mkdir(parents=True, exist_ok=True)
+    (dashboard_dir / "data" / "latest.json").write_text(
+        json.dumps(dashboard_payload, indent=2), encoding="utf-8"
+    )
     with open("scan_summary.txt", "w", encoding="utf-8") as file:
         file.write(f"Scan time UTC: {scan_time}\n")
         file.write(f"USDT perpetual symbols discovered: {len(allowed)}\n")
