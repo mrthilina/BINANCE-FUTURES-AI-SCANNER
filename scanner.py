@@ -250,8 +250,11 @@ def analyze_symbol(symbol, quote_volume):
             "mode": "PAPER ONLY - no orders sent",
         }
     except Exception as exc:
-        print(f"{symbol}: analysis failed: {exc}")
-        return None
+        # Preserve failures separately from "no valid setup" so API/data errors
+        # cannot be silently reported as a clean NO TRADE scan.
+        message = f"{type(exc).__name__}: {exc}"
+        print(f"{symbol}: analysis failed: {message}")
+        return {"_error": message, "_symbol": symbol}
 
 
 def send_email_alert(subject, body):
@@ -310,13 +313,17 @@ def main():
     )
 
     results = []
+    analysis_errors = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         futures = [pool.submit(analyze_symbol, symbol, volume) for symbol, volume in liquid]
         for future in concurrent.futures.as_completed(futures):
             item = future.result()
-            if item:
+            if item and "_error" in item:
+                analysis_errors.append(item)
+            elif item:
                 results.append(item)
     results.sort(key=lambda row: row["score_9"], reverse=True)
+    scan_status = "PARTIAL" if analysis_errors else "COMPLETE"
 
     fields = [
         "time_utc", "symbol", "side", "score_9", "entry_reference", "stop_loss",
@@ -335,7 +342,13 @@ def main():
         file.write(f"USDT perpetual symbols discovered: {len(allowed)}\n")
         file.write(f"Symbols above 24h quote volume threshold: {len(liquid)}\n")
         file.write(f"Qualified candidate signals: {len(results)}\n")
-        file.write("Timeframes: 15m trigger + 1h and 4h trend alignment\n")
+        file.write(f"Scan status: {scan_status}\n")
+        file.write(f"Per-symbol analysis errors: {len(analysis_errors)}\n")
+        if analysis_errors:
+            file.write("WARNING: This scan is incomplete; missing symbols may contain valid setups. Do not treat this as a clean NO TRADE result.\n")
+            for error in analysis_errors[:20]:
+                file.write(f'ERROR {error["_symbol"]}: {error["_error"]}\n')
+        file.write("Timeframes: closed 15m candle + 1h and 4h trend alignment\n")
         file.write("Indicators: EMA20/50, MACD, RSI, volume, true-range ATR, funding rate, open interest\n")
         file.write("Experimental rule-based scanner; not a validated predictive AI system.\n")
         file.write("No orders are placed. Validate candidates with paper trading.\n")
@@ -353,8 +366,13 @@ def main():
         f"Qualified candidate signals: {len(results)}",
         "PAPER ONLY — no orders have been placed.",
         "Experimental research output; verify manually. No win-rate guarantee.",
+        f"Scan status: {scan_status}; per-symbol analysis errors: {len(analysis_errors)}.",
         "",
     ]
+    if analysis_errors:
+        email_lines.append("WARNING: Incomplete scan. Missing symbols may contain setups; do not interpret as NO TRADE.")
+        for error in analysis_errors[:10]:
+            email_lines.append(f'ERROR {error["_symbol"]}: {error["_error"]}')
     for row in results[:15]:
         email_lines.append(
             f'{row["symbol"]} {row["side"]} | score {row["score_9"]}/9 | '
@@ -373,8 +391,10 @@ def main():
     except Exception as exc:
         print(f"Email alert failed: {exc}")
 
-    print(f"Scan complete. Candidate signals: {len(results)}")
+    print(f"Scan {scan_status.lower()}. Candidate signals: {len(results)}; analysis errors: {len(analysis_errors)}")
     print(Path("scan_summary.txt").read_text(encoding="utf-8"))
+    if analysis_errors and not results:
+        raise SystemExit("No reliable scan conclusion: all candidate analysis results were affected by errors.")
 
 
 if __name__ == "__main__":
