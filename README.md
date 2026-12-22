@@ -21,7 +21,7 @@ The live scanner workflow is configured for every 15 minutes (UTC). It sends ema
 GitHub-hosted scheduled workflows run from the repository default branch. Therefore this schedule becomes active only after the reviewed pull request is merged into the default branch. Schedules can be delayed by GitHub and are not a guaranteed real-time or 24/7 alert service. A run cannot send a valid signal if market/news data is unavailable.
 
 ## Historical backtest
-backtest.py fetches up to 30 days of completed 15m candles for the top five liquid USDT perpetuals and tests the price/volume multi-timeframe core with conservative same-candle stop-first handling. It estimates fees and slippage and reports trade count, win rate, compounded return and max drawdown.
+The backtest implementation lives in backtest.py. It fetches up to 30 days of completed 15m candles for the top five liquid USDT perpetuals and tests the price/volume multi-timeframe core with conservative same-candle stop-first handling. It estimates fees and slippage and reports trade count, win rate, compounded return and max drawdown.
 
 The backtest is an approximation, not an exact replay of the live scanner: historical OI snapshots, funding history and historical news are not included. It has a separate daily workflow and can also be run manually from Actions. Treat a small-sample win rate as descriptive only, not predictive.
 
