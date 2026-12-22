@@ -58,14 +58,17 @@ jobs:
           key: oi-history-${{ github.ref_name }}-${{ github.run_id }}
       - name: Configure GitHub Pages
         if: success()
+        id: pages
+        continue-on-error: true
         uses: actions/configure-pages@v5
       - name: Upload mobile dashboard
-        if: success()
+        if: success() && steps.pages.outcome == 'success'
         uses: actions/upload-pages-artifact@v3
         with:
           path: web
       - name: Deploy mobile dashboard
-        if: success()
+        if: success() && steps.pages.outcome == 'success'
+        continue-on-error: true
         id: deployment
         uses: actions/deploy-pages@v4
       - name: Upload scan results
