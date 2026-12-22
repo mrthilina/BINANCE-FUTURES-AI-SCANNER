@@ -720,7 +720,8 @@ def main():
         file.write("Timeframes: closed 15m candle + 1h and 4h trend alignment\n")
         file.write("Filters: BTC 1h/4h regime, symbol 15m/1h/4h alignment, RSI band, >=1.5x volume, score >=8/9\n")
         file.write("Indicators: EMA20/50, MACD, RSI, volume, true-range ATR, funding rate, open interest\n")
-        file.write("News/sentiment feed: NOT CONNECTED; no news-based confirmation is claimed.\n")
+        file.write("News: CoinDesk/Cointelegraph/The Block recent RSS headlines with keyword-based risk filter; not AI sentiment.\n")
+        file.write("OI trend: current OI/price compared with the prior scheduled-run snapshot.\n")
         file.write("Experimental rule-based scanner; not a validated predictive AI system.\n")
         file.write("No orders are placed. Validate candidates with paper trading.\n")
         if not results and not analysis_errors and liquid:
