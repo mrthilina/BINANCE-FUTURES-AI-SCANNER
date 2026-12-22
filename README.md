@@ -1,43 +1,37 @@
 # USDT Perpetual Futures Paper Scanner
 
-An experimental, **paper-only** multi-timeframe scanner using OKX's official public market-data API.
+Experimental paper-only scanner using OKX public market data. It never places orders.
 
-## Market data and scanner logic
-- Reads live USDT-margined perpetual swap instruments and 24-hour quote-volume tickers from OKX.
-- Filters for active USDT-settled perpetual contracts with at least 5,000,000 USDT 24-hour quote volume.
-- Uses closed 15-minute candles as the setup trigger, with 1-hour and 4-hour EMA20/EMA50 trend alignment required.
-- Calculates RSI, MACD histogram, relative volume and Wilder-style true-range ATR.
-- Reads current funding rate and open interest from OKX public endpoints.
-- Produces illustrative Entry Reference, Stop Loss and TP1/TP2/TP3 levels using 1.5 ATR initial risk.
-- Generates an annotated PNG chart for every qualified signal, showing completed 15m candles, EMA20/EMA50, RSI, MACD histogram, Entry, Stop Loss and TP1/TP2/TP3.\n- Attaches up to 10 signal charts to the Gmail alert; all generated charts plus `signals.csv` and `scan_summary.txt` are uploaded as a GitHub Actions artifact.
-- Distinguishes a clean NO TRADE result from an incomplete scan or API error.
-- Can send email alerts when Gmail SMTP secrets are configured.
+## Live scanner
+- Scans active USDT-settled perpetual swaps with at least 5,000,000 USDT estimated 24h quote volume.
+- Requires completed 15m, 1h and 4h trend alignment, plus BTC 1h/4h market-regime agreement.
+- Uses EMA20/50, RSI, MACD histogram, relative volume, ATR and funding rate.
+- Requires relative volume >=1.5x and score >=8/9; selects at most one highest-ranked candidate per scan.
+- Fetches recent public RSS headlines from CoinDesk, Cointelegraph and The Block. A keyword-based risk filter can block a candidate on severe negative headlines. This is not an AI model or guaranteed news coverage.
+- Compares current open interest and price with the prior scheduled-run snapshot. It requires OI expansion with price-direction confirmation. The first run waits for a baseline.
+- Generates an annotated chart and compact HTML email with Entry, Stop Loss, TP1/TP2/TP3, trends, RSI, volume, OI and relevant headlines.
+- If the scan is incomplete or chart generation fails, it suppresses the signal.
 
-## Run
-Open the repository's **Actions** tab, select **OKX USDT Perpetual Paper Scanner**, choose **Run workflow**, then open the run and download the `futures-scan-results` artifact.
+## Scheduled email
+The live scanner workflow is configured for every 15 minutes (UTC). It sends email when Gmail Actions secrets are configured:
+- SMTP_USER: Gmail sender address
+- SMTP_APP_PASSWORD: Google App Password
+- ALERT_TO: destination address
 
-The workflow is configured for every 15 minutes. GitHub scheduled workflows run from the repository's default branch, so the schedule will not become active until the reviewed changes are merged into that branch. GitHub-hosted scheduled runs can be delayed and are not a continuous 24/7 service.
+GitHub-hosted scheduled workflows run from the repository default branch. Therefore this schedule becomes active only after the reviewed pull request is merged into the default branch. Schedules can be delayed by GitHub and are not a guaranteed real-time or 24/7 alert service. A run cannot send a valid signal if market/news data is unavailable.
 
-## Email alerts
-Configure these repository Actions secrets:
-- `SMTP_USER`: Gmail address used to send alerts.
-- `SMTP_APP_PASSWORD`: Google App Password (not the normal Gmail password).
-- `ALERT_TO`: destination email address.
+## Historical backtest
+backtest.py fetches up to 30 days of completed 15m candles for the top five liquid USDT perpetuals and tests the price/volume multi-timeframe core with conservative same-candle stop-first handling. It estimates fees and slippage and reports trade count, win rate, compounded return and max drawdown.
 
-Do not put passwords or API keys in source code or commit them to the repository. The scanner uses only public OKX market-data endpoints and does not need exchange API credentials.
+The backtest is an approximation, not an exact replay of the live scanner: historical OI snapshots, funding history and historical news are not included. It has a separate daily workflow and can also be run manually from Actions. Treat a small-sample win rate as descriptive only, not predictive.
 
-## API access note
-The scanner uses OKX's documented public market-data endpoints for instruments, tickers, candles, funding rates and open interest. OKX states that public market data endpoints do not require authentication, but API services may still be subject to jurisdictional availability and terms. If the GitHub runner receives a regional HTTP 403/451 or another access error, the scan is marked FAILED; do not use a proxy or VPN to bypass regional restrictions. Use only an officially permitted service and hosting location.
+## Run manually
+Open Actions:
+- Select OKX USDT Perpetual Paper Scanner and choose Run workflow for a live scan.
+- Select Daily Futures Historical Backtest and choose Run workflow for the historical test.
+- Download the corresponding artifacts to inspect CSV/JSON reports and charts.
 
-An optional GitHub Actions repository variable named `OKX_API_BASE` can specify an official OKX API base URL if OKX documents one for the user's region. If unset, the scanner uses `https://www.okx.com`.
+## API and safety
+The scanner uses OKX public endpoints and does not need exchange API credentials or trading permissions. If a runner receives HTTP 403/451 or another access error, it marks the scan failed; it does not bypass regional restrictions.
 
-## Important limitations
-- The scanner is rule-based experimental software, not a validated predictive AI system.
-- A high score is not a probability of success and does not guarantee profit.
-- No historical backtest or persistent paper portfolio has been implemented yet. Signal charts are visual summaries of the scanner's rules, not independent confirmation or proof of predictive accuracy. If chart generation fails for any candidate, the scan is marked PARTIAL.
-- Email is optional; no Telegram or mobile push integration is implemented.
-- GitHub Actions timing is not guaranteed to match candle close time.
-- If some symbols fail during analysis, output is marked PARTIAL; a partial scan must not be interpreted as a clean NO TRADE result.
-- No orders are ever placed. Never add trading permissions or exchange API secrets for this paper-only project.
-
-Signals are experimental research outputs, not investment advice. Verify each candidate against an independent live chart and paper trade before considering any real-money use.
+A score is not a win probability. No accuracy, win rate or profit is guaranteed. Keep this project in paper mode and independently verify results before considering any real-money use.
