@@ -140,6 +140,31 @@ def analyze_symbol(symbol, quote_volume):
         return None
 
 
+def send_email_alert(subject, body):
+    """Send a plain-text alert using Gmail SMTP; credentials come only from GitHub Secrets."""
+    import os
+    import smtplib
+    from email.message import EmailMessage
+
+    smtp_user = os.getenv("SMTP_USER")
+    smtp_password = os.getenv("SMTP_APP_PASSWORD", "").replace(" ", "")
+    alert_to = os.getenv("ALERT_TO")
+    if not all([smtp_user, smtp_password, alert_to]):
+        print("Email alert skipped: SMTP_USER, SMTP_APP_PASSWORD, or ALERT_TO secret is missing.")
+        return
+
+    message = EmailMessage()
+    message["From"] = smtp_user
+    message["To"] = alert_to
+    message["Subject"] = subject
+    message.set_content(body)
+
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20) as server:
+        server.login(smtp_user, smtp_password)
+        server.send_message(message)
+    print(f"Email alert sent to {alert_to}")
+
+
 def main():
     print("Binance USD-M Futures scanner starting. PAPER ONLY.")
     exchange = get_json("/fapi/v1/exchangeInfo")
@@ -193,6 +218,28 @@ def main():
         for row in results[:20]:
             file.write(f'{row["symbol"]} {row["side"]} score={row["score_5"]}/5 entry={row["entry"]} SL={row["stop_loss"]} TP1={row["tp1"]}\n')
     print(f"Scan complete. Candidate signals: {len(results)}")
+    email_lines = [
+        f"Scan time UTC: {dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}",
+        f"Candidate signals: {len(results)}",
+        "PAPER ONLY — no orders have been placed.",
+        "Experimental scanner output; verify on Binance before considering any trade.",
+        ""
+    ]
+    for row in results[:15]:
+        email_lines.append(
+            f'{row["symbol"]} {row["side"]} | score {row["score_5"]}/5 | '
+            f'Entry {row["entry"]} | SL {row["stop_loss"]} | '
+            f'TP1 {row["tp1"]} | TP2 {row["tp2"]} | TP3 {row["tp3"]}'
+        )
+    if not results:
+        email_lines.append("NO TRADE: no setup met the current filters.")
+    try:
+        send_email_alert(
+            f"Binance Futures Scanner: {len(results)} candidate(s)",
+            "\\n".join(email_lines)
+        )
+    except Exception as exc:
+        print(f"Email alert failed: {exc}")
     print(Path("scan_summary.txt").read_text(encoding="utf-8"))
 
 
