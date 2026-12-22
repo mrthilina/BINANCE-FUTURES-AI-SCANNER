@@ -43,6 +43,7 @@ session.mount("http://", adapter)
 OI_HISTORY_PATH = Path("oi_history.json")
 OI_HISTORY = {}
 NEWS_ITEMS = []
+OI_CURRENT = {}
 NEWS_FEEDS = {
     "CoinDesk": "https://www.coindesk.com/arc/outboundfeeds/rss/?outputType=xml",
     "Cointelegraph": "https://cointelegraph.com/rss",
@@ -294,6 +295,7 @@ def analyze_symbol(symbol, quote_volume, market_bias):
 
         states = {tf: timeframe_state(frames[tf])[0] for tf in TIMEFRAMES}
         funding, open_interest, open_interest_usd = market_context(symbol)
+        OI_CURRENT[symbol] = (open_interest_usd, entry)
         oi_change_pct, oi_label = oi_trend_for(symbol, open_interest_usd, entry)
         news_score, news_risk, news_matches = news_for_symbol(symbol)
         values = [r, hist, vol_ratio, atr, entry, funding, open_interest, open_interest_usd]
@@ -524,8 +526,10 @@ def build_signal_email_html(rows, scan_time, scan_status, analysis_errors):
             f'<tr><td style="padding:7px">TP3</td><td align="right"><b>{row["tp3"]:g}</b></td></tr></table>'
             f'<p style="font-size:12px;color:#4b5563"><b>Trend:</b> {html.escape(trends)}</p>'
             f'<p style="font-size:12px;color:#4b5563"><b>RSI:</b> {row["rsi_15m"]} · '
-            f'<b>Volume:</b> {row["volume_ratio_15m"]}x</p>'
+            f'<b>Volume:</b> {row["volume_ratio_15m"]}x · <b>OI:</b> {row.get("oi_change_pct", "n/a")}% ({html.escape(row.get("oi_trend", "n/a"))})</p>'
+            f'<p style="font-size:12px;color:#4b5563"><b>News risk score:</b> {row.get("news_score", 0)} (keyword-based)</p>'
             f'<p style="font-size:13px;line-height:1.5"><b>Why:</b> {html.escape(row.get("reasons", ""))}</p>'
+            f'<p style="font-size:12px;line-height:1.4"><b>Relevant headlines:</b> {html.escape(row.get("news_headlines", "No directly matched headline"))}</p>'
             f'{chart_html}</section>'
         )
     warning = ""
@@ -658,6 +662,10 @@ def main():
                 analysis_errors.append(item)
             elif item:
                 results.append(item)
+    # Save the current OI snapshots gathered during analysis for the next scheduled run.
+    for symbol, (oi_usd, price) in OI_CURRENT.items():
+        if oi_usd > 0 and price > 0:
+            save_oi_snapshot(symbol, oi_usd, price)
     candidate_count = len(results)
     results.sort(key=lambda row: (row["score_9"], row["volume_ratio_15m"], row["quote_volume_24h"]), reverse=True)
     # Do not claim a market-wide best pick if any symbol failed analysis.
@@ -733,7 +741,8 @@ def main():
         f"Signal charts generated and attached: {len(chart_paths)} (all generated charts are also in the GitHub Actions artifact).",
         "PAPER ONLY — no orders have been placed.",
         "Experimental research output; verify manually. No win-rate guarantee.",
-        "News/sentiment feed is not connected; no news confirmation is claimed.",
+        "News: CoinDesk, Cointelegraph and The Block RSS; keyword risk scoring only, not AI sentiment or a guarantee of complete coverage.",
+        "Open interest: compared with prior 15-minute scheduled snapshot; first run waits for baseline.",
         f"Scan status: {scan_status}; per-symbol analysis errors: {len(analysis_errors)}.",
         "",
     ]
@@ -771,17 +780,6 @@ def main():
     except Exception as exc:
         print(f"Email alert failed: {exc}")
 
-    for symbol, _volume in liquid:
-        try:
-            context = get_json("/api/v5/public/open-interest", {"instType": "SWAP", "instId": symbol}).get("data", [])
-            ticker = next((item for item in tickers if item.get("instId") == symbol), None)
-            if context and ticker:
-                oi_usd = float(context[0].get("oiUsd") or 0)
-                price = float(ticker.get("last") or 0)
-                if oi_usd > 0 and price > 0:
-                    save_oi_snapshot(symbol, oi_usd, price)
-        except Exception as exc:
-            print(f"OI snapshot save failed for {symbol}: {exc}")
     print(f"Scan {scan_status.lower()}. Candidate signals: {len(results)}; analysis errors: {len(analysis_errors)}")
     print(Path("scan_summary.txt").read_text(encoding="utf-8"))
     if (analysis_errors or not liquid) and not results:
