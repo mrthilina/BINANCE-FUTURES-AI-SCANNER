@@ -4,6 +4,9 @@ import datetime as dt
 import html
 import math
 import os
+import json
+import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pandas as pd
@@ -36,6 +39,120 @@ retry = Retry(
 adapter = HTTPAdapter(max_retries=retry, pool_connections=MAX_WORKERS, pool_maxsize=MAX_WORKERS)
 session.mount("https://", adapter)
 session.mount("http://", adapter)
+
+OI_HISTORY_PATH = Path("oi_history.json")
+OI_HISTORY = {}
+NEWS_ITEMS = []
+NEWS_FEEDS = {
+    "CoinDesk": "https://www.coindesk.com/arc/outboundfeeds/rss/?outputType=xml",
+    "Cointelegraph": "https://cointelegraph.com/rss",
+    "The Block": "https://www.theblock.co/rss.xml",
+}
+POSITIVE_NEWS = ("approval", "approved", "adoption", "inflow", "partnership", "launch", "upgrade", "record high", "etf inflow")
+NEGATIVE_NEWS = ("hack", "exploit", "lawsuit", "ban", "banned", "outflow", "liquidation", "bankruptcy", "arrest", "breach", "investigation", "sec sues", "insolvency")
+HIGH_RISK_NEWS = ("hack", "exploit", "breach", "bankruptcy", "insolvency", "exchange suspends", "withdrawals halted", "stablecoin depeg")
+
+
+def load_news():
+    """Fetch recent public crypto headlines; use keyword scoring as a risk flag, not AI."""
+    found = []
+    errors = []
+    cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=24)
+    for source, url in NEWS_FEEDS.items():
+        try:
+            response = session.get(url, timeout=TIMEOUT)
+            response.raise_for_status()
+            root = ET.fromstring(response.content)
+            entries = root.findall(".//item")
+            if not entries:
+                ns = {"a": "http://www.w3.org/2005/Atom"}
+                entries = root.findall(".//a:entry", ns)
+            for entry in entries[:35]:
+                title = (entry.findtext("title") or entry.findtext("{http://www.w3.org/2005/Atom}title") or "").strip()
+                description = (entry.findtext("description") or entry.findtext("{http://www.w3.org/2005/Atom}summary") or "").strip()
+                published = (entry.findtext("pubDate") or entry.findtext("{http://www.w3.org/2005/Atom}updated") or "")
+                text_blob = re.sub(r"<[^>]+>", " ", title + " " + description)
+                text_blob = re.sub(r"\s+", " ", text_blob).strip()
+                if not title:
+                    continue
+                # Ignore dated headlines older than one day; retain undated items but label them.
+                try:
+                    from email.utils import parsedate_to_datetime
+                    published_dt = parsedate_to_datetime(published).astimezone(dt.timezone.utc)
+                    if published_dt < cutoff:
+                        continue
+                except Exception:
+                    pass
+                lower = text_blob.lower()
+                pos = sum(term in lower for term in POSITIVE_NEWS)
+                neg = sum(term in lower for term in NEGATIVE_NEWS)
+                risk = any(term in lower for term in HIGH_RISK_NEWS)
+                found.append({"source": source, "title": title[:300], "text": text_blob[:1200],
+                              "positive": pos, "negative": neg, "high_risk": risk})
+        except Exception as exc:
+            errors.append(f"{source}: {type(exc).__name__}: {exc}")
+    if not found:
+        raise RuntimeError("All crypto news feeds failed or returned no recent headlines: " + "; ".join(errors))
+    # Deduplicate near-identical headlines across publishers.
+    unique, seen = [], set()
+    for item in found:
+        key = re.sub(r"[^a-z0-9]", "", item["title"].lower())[:100]
+        if key not in seen:
+            seen.add(key)
+            unique.append(item)
+    return unique, errors
+
+
+def news_for_symbol(symbol):
+    base = symbol.split("-")[0].lower()
+    matches = []
+    for item in NEWS_ITEMS:
+        blob = (item["title"] + " " + item["text"]).lower()
+        if base in blob or (base == "btc" and "bitcoin" in blob) or (base == "eth" and "ethereum" in blob):
+            matches.append(item)
+        elif any(term in blob for term in ("federal reserve", "interest rate", "inflation", "sec ", "cftc", "treasury", "war", "tariff", "recession")):
+            matches.append(item)
+    score = sum(item["positive"] - item["negative"] for item in matches)
+    dangerous = any(item["high_risk"] for item in matches)
+    return score, dangerous, matches[:3]
+
+
+def load_oi_history():
+    global OI_HISTORY
+    try:
+        OI_HISTORY = json.loads(OI_HISTORY_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        OI_HISTORY = {}
+
+
+def oi_trend_for(symbol, current_oi_usd, current_price):
+    previous = OI_HISTORY.get(symbol, [])
+    if not previous:
+        return None, "WAITING_FOR_BASELINE"
+    old = previous[-1]
+    old_oi = float(old.get("oi_usd", 0))
+    old_price = float(old.get("price", 0))
+    if old_oi <= 0 or old_price <= 0:
+        return None, "WAITING_FOR_BASELINE"
+    oi_change = (current_oi_usd / old_oi - 1) * 100
+    price_change = (current_price / old_price - 1) * 100
+    if oi_change >= 0.2 and price_change > 0.1:
+        label = "OI_UP_PRICE_UP"
+    elif oi_change >= 0.2 and price_change < -0.1:
+        label = "OI_UP_PRICE_DOWN"
+    elif oi_change <= -0.2:
+        label = "OI_FALLING"
+    else:
+        label = "OI_FLAT"
+    return round(oi_change, 3), label
+
+
+def save_oi_snapshot(symbol, oi_usd, price):
+    history = OI_HISTORY.setdefault(symbol, [])
+    history.append({"ts": dt.datetime.now(dt.timezone.utc).isoformat(), "oi_usd": oi_usd, "price": price})
+    OI_HISTORY[symbol] = history[-96:]
+    OI_HISTORY_PATH.write_text(json.dumps(OI_HISTORY, indent=2), encoding="utf-8")
+
 
 
 def get_json(path, params=None):
@@ -139,7 +256,8 @@ def market_context(symbol):
         raise RuntimeError(f"Missing funding/open-interest context for {symbol}")
     funding = float(funding_data[0]["fundingRate"])
     open_interest = float(oi_data[0].get("oiCcy") or oi_data[0].get("oi") or 0.0)
-    return funding, open_interest
+    open_interest_usd = float(oi_data[0].get("oiUsd") or 0.0)
+    return funding, open_interest, open_interest_usd
 
 
 def get_btc_market_bias():
@@ -175,8 +293,10 @@ def analyze_symbol(symbol, quote_volume, market_bias):
         candle_open = float(df["open"].iloc[-1])
 
         states = {tf: timeframe_state(frames[tf])[0] for tf in TIMEFRAMES}
-        funding, open_interest = market_context(symbol)
-        values = [r, hist, vol_ratio, atr, entry, funding, open_interest]
+        funding, open_interest, open_interest_usd = market_context(symbol)
+        oi_change_pct, oi_label = oi_trend_for(symbol, open_interest_usd, entry)
+        news_score, news_risk, news_matches = news_for_symbol(symbol)
+        values = [r, hist, vol_ratio, atr, entry, funding, open_interest, open_interest_usd]
         if not all(math.isfinite(x) for x in values) or atr <= 0 or entry <= 0:
             return None
 
@@ -235,6 +355,13 @@ def analyze_symbol(symbol, quote_volume, market_bias):
             short_score -= 1
             short_reasons.append(f"negative funding caution ({funding:.4%})")
 
+        # Require a prior OI snapshot, expanding OI with price confirmation, and no severe negative headline.
+        if oi_change_pct is None or oi_change_pct < 0.2:
+            return None
+        if news_risk or news_score <= -2:
+            return None
+        if (market_bias == "BULLISH" and oi_label != "OI_UP_PRICE_UP") or (market_bias == "BEARISH" and oi_label != "OI_UP_PRICE_DOWN"):
+            return None
         # Require BTC market regime and all symbol timeframes to agree.
         if market_bias not in ("BULLISH", "BEARISH"):
             return None
@@ -274,6 +401,11 @@ def analyze_symbol(symbol, quote_volume, market_bias):
             "volume_ratio_15m": round(vol_ratio, 2),
             "funding_rate": funding,
             "open_interest": open_interest,
+            "open_interest_usd": open_interest_usd,
+            "oi_change_pct": oi_change_pct,
+            "oi_trend": oi_label,
+            "news_score": news_score,
+            "news_headlines": " | ".join(item["title"] for item in news_matches),
             "trend_15m": states["15m"],
             "trend_1h": states["1h"],
             "trend_4h": states["4h"],
@@ -454,6 +586,8 @@ def send_email_alert(subject, body, attachments=(), html_body=None, inline_chart
 
 
 def main():
+    load_oi_history()
+    global NEWS_ITEMS
     print("OKX USDT perpetual multi-timeframe scanner starting. PAPER ONLY.")
     print(f"Market-data endpoint: {BASE}")
     try:
@@ -501,6 +635,8 @@ def main():
     )
 
     try:
+        NEWS_ITEMS, news_feed_errors = load_news()
+        print(f"Recent crypto headlines loaded: {len(NEWS_ITEMS)}; feed errors: {len(news_feed_errors)}")
         market_bias = get_btc_market_bias()
         print(f"BTC 1h/4h market bias: {market_bias}")
     except Exception as exc:
@@ -550,7 +686,7 @@ def main():
         "time_utc", "symbol", "side", "score_9", "entry_reference", "stop_loss",
         "tp1", "tp2", "tp3", "risk_reward_tp1", "rsi_15m", "volume_ratio_15m",
         "funding_rate", "open_interest", "trend_15m", "trend_1h", "trend_4h",
-        "btc_market_bias", "atr_percent", "quote_volume_24h", "reasons", "mode", "chart_file",
+        "btc_market_bias", "atr_percent", "open_interest_usd", "oi_change_pct", "oi_trend", "news_score", "news_headlines", "quote_volume_24h", "reasons", "mode", "chart_file",
     ]
     with open("signals.csv", "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=fields)
@@ -593,6 +729,7 @@ def main():
         f"Qualified candidates before top-pick filter: {candidate_count}",
         f"Selected highest-ranked signal: {len(results)} (maximum one)",
         f"BTC 1h/4h market bias: {market_bias}",
+        f"Recent news headlines loaded: {len(NEWS_ITEMS)} (keyword risk filter; not AI sentiment)",
         f"Signal charts generated and attached: {len(chart_paths)} (all generated charts are also in the GitHub Actions artifact).",
         "PAPER ONLY — no orders have been placed.",
         "Experimental research output; verify manually. No win-rate guarantee.",
@@ -616,6 +753,8 @@ def main():
     if not results and not analysis_errors and liquid:
         email_lines.append("NO TRADE: no setup met strict filters, or BTC market bias was neutral.")
 
+    for row in results:
+        row["news_summary"] = row.get("news_headlines", "")
     html_body = build_signal_email_html(results, scan_time, scan_status, analysis_errors)
     inline_charts = [
         (row["chart_file"], row["_chart_cid"])
@@ -632,6 +771,17 @@ def main():
     except Exception as exc:
         print(f"Email alert failed: {exc}")
 
+    for symbol, _volume in liquid:
+        try:
+            context = get_json("/api/v5/public/open-interest", {"instType": "SWAP", "instId": symbol}).get("data", [])
+            ticker = next((item for item in tickers if item.get("instId") == symbol), None)
+            if context and ticker:
+                oi_usd = float(context[0].get("oiUsd") or 0)
+                price = float(ticker.get("last") or 0)
+                if oi_usd > 0 and price > 0:
+                    save_oi_snapshot(symbol, oi_usd, price)
+        except Exception as exc:
+            print(f"OI snapshot save failed for {symbol}: {exc}")
     print(f"Scan {scan_status.lower()}. Candidate signals: {len(results)}; analysis errors: {len(analysis_errors)}")
     print(Path("scan_summary.txt").read_text(encoding="utf-8"))
     if (analysis_errors or not liquid) and not results:
