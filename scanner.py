@@ -142,7 +142,18 @@ def market_context(symbol):
     return funding, open_interest
 
 
-def analyze_symbol(symbol, quote_volume):
+def get_btc_market_bias():
+    """Use BTC 1h/4h completed-candle trend as a broad market-regime filter."""
+    frames = {tf: get_candles("BTC-USDT-SWAP", tf) for tf in ("1h", "4h")}
+    if any(frame is None for frame in frames.values()):
+        raise RuntimeError("BTC market-regime candles unavailable; refusing to issue a signal")
+    states = {tf: timeframe_state(frames[tf])[0] for tf in ("1h", "4h")}
+    if states["1h"] == states["4h"] and states["1h"] in ("BULLISH", "BEARISH"):
+        return states["1h"]
+    return "NEUTRAL"
+
+
+def analyze_symbol(symbol, quote_volume, market_bias):
     try:
         frames = {}
         for interval in TIMEFRAMES:
@@ -224,14 +235,16 @@ def analyze_symbol(symbol, quote_volume):
             short_score -= 1
             short_reasons.append(f"negative funding caution ({funding:.4%})")
 
-        # A valid setup must have both higher timeframes aligned.
-        if states["1h"] == states["4h"] == "BULLISH" and states["15m"] == "BULLISH":
-            if long_score >= 7 and long_score > short_score:
+        # Require BTC market regime and all symbol timeframes to agree.
+        if market_bias not in ("BULLISH", "BEARISH"):
+            return None
+        if states["1h"] == states["4h"] == "BULLISH" and states["15m"] == "BULLISH" and market_bias == "BULLISH":
+            if 52 <= r <= 67 and vol_ratio >= 1.5 and long_score >= 8 and long_score > short_score:
                 side, score, reasons = "LONG", long_score, long_reasons
             else:
                 return None
-        elif states["1h"] == states["4h"] == "BEARISH" and states["15m"] == "BEARISH":
-            if short_score >= 7 and short_score > long_score:
+        elif states["1h"] == states["4h"] == "BEARISH" and states["15m"] == "BEARISH" and market_bias == "BEARISH":
+            if 33 <= r <= 48 and vol_ratio >= 1.5 and short_score >= 8 and short_score > long_score:
                 side, score, reasons = "SHORT", short_score, short_reasons
             else:
                 return None
@@ -264,6 +277,8 @@ def analyze_symbol(symbol, quote_volume):
             "trend_15m": states["15m"],
             "trend_1h": states["1h"],
             "trend_4h": states["4h"],
+            "btc_market_bias": market_bias,
+            "atr_percent": round((atr / entry) * 100, 3),
             "quote_volume_24h": round(quote_volume, 2),
             "reasons": "; ".join(reasons),
             "mode": "PAPER ONLY - no orders sent",
@@ -485,17 +500,35 @@ def main():
         f"symbols above {MIN_QUOTE_VOLUME:,} USDT 24h quote volume: {len(liquid)}"
     )
 
+    try:
+        market_bias = get_btc_market_bias()
+        print(f"BTC 1h/4h market bias: {market_bias}")
+    except Exception as exc:
+        message = f"BTC market-regime check failed: {type(exc).__name__}: {exc}"
+        Path("scan_summary.txt").write_text(f"Scan status: FAILED\\n{message}\\nNo signal sent because broad-market context is unavailable.\\nPAPER ONLY.\\n", encoding="utf-8")
+        try:
+            send_email_alert("OKX Futures Paper Scanner: FAILED", message)
+        except Exception as alert_exc:
+            print(f"Failure email alert failed: {alert_exc}")
+        raise SystemExit(message)
+
     results = []
     analysis_errors = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
-        futures = [pool.submit(analyze_symbol, symbol, volume) for symbol, volume in liquid]
+        futures = [pool.submit(analyze_symbol, symbol, volume, market_bias) for symbol, volume in liquid]
         for future in concurrent.futures.as_completed(futures):
             item = future.result()
             if item and "_error" in item:
                 analysis_errors.append(item)
             elif item:
                 results.append(item)
-    results.sort(key=lambda row: row["score_9"], reverse=True)
+    candidate_count = len(results)
+    results.sort(key=lambda row: (row["score_9"], row["volume_ratio_15m"], row["quote_volume_24h"]), reverse=True)
+    # Do not claim a market-wide best pick if any symbol failed analysis.
+    if analysis_errors:
+        results = []
+    else:
+        results = results[:1]
     chart_paths = []
     for row in results:
         try:
@@ -513,7 +546,7 @@ def main():
         "time_utc", "symbol", "side", "score_9", "entry_reference", "stop_loss",
         "tp1", "tp2", "tp3", "risk_reward_tp1", "rsi_15m", "volume_ratio_15m",
         "funding_rate", "open_interest", "trend_15m", "trend_1h", "trend_4h",
-        "quote_volume_24h", "reasons", "mode", "chart_file",
+        "btc_market_bias", "atr_percent", "quote_volume_24h", "reasons", "mode", "chart_file",
     ]
     with open("signals.csv", "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=fields)
@@ -525,7 +558,9 @@ def main():
         file.write(f"Scan time UTC: {scan_time}\n")
         file.write(f"USDT perpetual symbols discovered: {len(allowed)}\n")
         file.write(f"Symbols above 24h quote volume threshold: {len(liquid)}\n")
-        file.write(f"Qualified candidate signals: {len(results)}\n")
+        file.write(f"Qualified candidates before top-pick filter: {candidate_count}\n")
+        file.write(f"Selected signals (maximum one): {len(results)}\n")
+        file.write(f"BTC 1h/4h market bias: {market_bias}\n")
         file.write(f"Scan status: {scan_status}\n")
         file.write(f"Per-symbol analysis errors: {len(analysis_errors)}\n")
         if analysis_errors or not liquid:
@@ -535,7 +570,9 @@ def main():
         for error in analysis_errors[:20]:
             file.write(f'ERROR {error["_symbol"]}: {error["_error"]}\n')
         file.write("Timeframes: closed 15m candle + 1h and 4h trend alignment\n")
+        file.write("Filters: BTC 1h/4h regime, symbol 15m/1h/4h alignment, RSI band, >=1.5x volume, score >=8/9\n")
         file.write("Indicators: EMA20/50, MACD, RSI, volume, true-range ATR, funding rate, open interest\n")
+        file.write("News/sentiment feed: NOT CONNECTED; no news-based confirmation is claimed.\n")
         file.write("Experimental rule-based scanner; not a validated predictive AI system.\n")
         file.write("No orders are placed. Validate candidates with paper trading.\n")
         if not results and not analysis_errors and liquid:
@@ -549,15 +586,18 @@ def main():
 
     email_lines = [
         f"Scan time UTC: {scan_time}",
-        f"Qualified candidate signals: {len(results)}",
+        f"Qualified candidates before top-pick filter: {candidate_count}",
+        f"Selected highest-ranked signal: {len(results)} (maximum one)",
+        f"BTC 1h/4h market bias: {market_bias}",
         f"Signal charts generated and attached: {len(chart_paths)} (all generated charts are also in the GitHub Actions artifact).",
         "PAPER ONLY — no orders have been placed.",
         "Experimental research output; verify manually. No win-rate guarantee.",
+        "News/sentiment feed is not connected; no news confirmation is claimed.",
         f"Scan status: {scan_status}; per-symbol analysis errors: {len(analysis_errors)}.",
         "",
     ]
     if analysis_errors or not liquid:
-        email_lines.append("WARNING: Incomplete scan. Missing symbols or an empty market universe may contain setups; do not interpret as NO TRADE.")
+        email_lines.append("WARNING: Incomplete scan. No signal is issued from an incomplete market scan.")
     if not liquid:
         email_lines.append("ERROR: No eligible symbols passed the market-universe filter.")
     for error in analysis_errors[:10]:
@@ -570,7 +610,7 @@ def main():
             f'15m/1h/4h {row["trend_15m"]}/{row["trend_1h"]}/{row["trend_4h"]}'
         )
     if not results and not analysis_errors and liquid:
-        email_lines.append("NO TRADE: no setup met all filters.")
+        email_lines.append("NO TRADE: no setup met strict filters, or BTC market bias was neutral.")
 
     html_body = build_signal_email_html(results, scan_time, scan_status, analysis_errors)
     inline_charts = [
