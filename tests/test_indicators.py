@@ -2,10 +2,13 @@ import unittest
 
 import pandas as pd
 
-from scanner import ema, rsi, true_range_atr
+from scanner import BASE, ema, rsi, true_range_atr
 
 
 class IndicatorTests(unittest.TestCase):
+    def test_api_base_is_never_empty(self):
+        self.assertTrue(BASE.startswith("https://"))
+
     def test_ema_tracks_constant_series(self):
         values = pd.Series([7.0] * 60)
         self.assertAlmostEqual(float(ema(values, 20).iloc[-1]), 7.0)
