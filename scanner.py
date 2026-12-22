@@ -479,7 +479,7 @@ def main():
     email_lines = [
         f"Scan time UTC: {scan_time}",
         f"Qualified candidate signals: {len(results)}",
-        f"Signal charts generated: {len(chart_paths)}; PNG charts attached: {min(len(chart_paths), 10)} (all generated charts are in the GitHub Actions artifact).",
+        f"Signal charts generated and attached: {len(chart_paths)} (all generated charts are also in the GitHub Actions artifact).",
         "PAPER ONLY — no orders have been placed.",
         "Experimental research output; verify manually. No win-rate guarantee.",
         f"Scan status: {scan_status}; per-symbol analysis errors: {len(analysis_errors)}.",
@@ -505,7 +505,7 @@ def main():
         send_email_alert(
             f"OKX Futures Paper Scanner: {len(results)} candidate(s)",
             "\n".join(email_lines),
-            attachments=chart_paths[:10],
+            attachments=chart_paths,
         )
     except Exception as exc:
         print(f"Email alert failed: {exc}")
