@@ -11,12 +11,13 @@ An experimental, **paper-only** Binance USD-M Futures market scanner.
 - Produces illustrative Entry Reference, Stop Loss and TP1/TP2/TP3 levels using 1.5 ATR initial risk.
 - Requires a high rule score and aligned trends; if no setup qualifies, it reports NO TRADE.
 - Saves `signals.csv` and `scan_summary.txt` as a GitHub Actions artifact.
+- Distinguishes a clean NO TRADE result from a partial scan with per-symbol data/API errors.
 - Can send email alerts when Gmail SMTP secrets are configured.
 
 ## Run
 Open the repository's **Actions** tab, select **Binance Futures Paper Scanner**, choose **Run workflow**, then open the run and download the `futures-scan-results` artifact.
 
-The workflow is scheduled every 15 minutes. GitHub-hosted scheduled runs can be delayed and are not a continuous 24/7 service.
+The workflow is configured for every 15 minutes. GitHub scheduled workflows run from the repository's default branch, so this schedule will not become active until the reviewed changes are merged into that branch. GitHub-hosted scheduled runs can be delayed and are not a continuous 24/7 service.
 
 ## Email alerts
 Configure these repository Actions secrets:
@@ -37,6 +38,7 @@ An optional GitHub Actions repository variable named `BINANCE_FAPI_BASE` can set
 - No historical backtest or persistent paper portfolio has been implemented yet.
 - No push notification service or mobile app integration is implemented; email is optional.
 - GitHub Actions timing is not guaranteed to match candle close time.
+- If some symbols fail during analysis, the output is marked PARTIAL; a partial scan must not be interpreted as a clean NO TRADE result.
 - No orders are ever placed. Never add trading permissions or Binance API secrets for this paper-only project.
 
 Signals are experimental research outputs, not investment advice. Validate every setup with independent chart review and paper trading before considering any real-money use.
