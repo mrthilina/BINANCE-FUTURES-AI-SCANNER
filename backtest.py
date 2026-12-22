@@ -164,6 +164,8 @@ def main():
             all_trades.extend(run_symbol_test(symbol, btc))
         except Exception as exc:
             print(f"Backtest skipped {symbol}: {type(exc).__name__}: {exc}")
+    # Evaluate the portfolio in chronological order, not symbol-by-symbol order.
+    all_trades.sort(key=lambda trade: trade["entry_time"])
     Path("backtest").mkdir(exist_ok=True)
     with open("backtest/trades.csv", "w", newline="", encoding="utf-8") as f:
         fields = ["symbol","side","entry_time","entry","exit","outcome","net_return_pct","bars_held"]
