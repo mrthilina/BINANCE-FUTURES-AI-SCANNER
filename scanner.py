@@ -645,7 +645,7 @@ def main():
         print(f"BTC 1h/4h market bias: {market_bias}")
     except Exception as exc:
         message = f"BTC market-regime check failed: {type(exc).__name__}: {exc}"
-        Path("scan_summary.txt").write_text(f"Scan status: FAILED\\n{message}\\nNo signal sent because broad-market context is unavailable.\\nPAPER ONLY.\\n", encoding="utf-8")
+        Path("scan_summary.txt").write_text(f"Scan status: FAILED\n{message}\nNo signal sent because broad-market context is unavailable.\nPAPER ONLY.\n", encoding="utf-8")
         try:
             send_email_alert("OKX Futures Paper Scanner: FAILED", message)
         except Exception as alert_exc:
