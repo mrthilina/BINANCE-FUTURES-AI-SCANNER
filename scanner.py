@@ -344,15 +344,17 @@ def main():
         file.write(f"Qualified candidate signals: {len(results)}\n")
         file.write(f"Scan status: {scan_status}\n")
         file.write(f"Per-symbol analysis errors: {len(analysis_errors)}\n")
-        if analysis_errors:
-            file.write("WARNING: This scan is incomplete; missing symbols may contain valid setups. Do not treat this as a clean NO TRADE result.\n")
-            for error in analysis_errors[:20]:
-                file.write(f'ERROR {error["_symbol"]}: {error["_error"]}\n')
+        if analysis_errors or not liquid:
+            file.write("WARNING: This scan is incomplete; missing symbols or an empty market universe may contain valid setups. Do not treat this as a clean NO TRADE result.\n")
+        if not liquid:
+            file.write("ERROR: No eligible symbols passed the market-universe filter.\n")
+        for error in analysis_errors[:20]:
+            file.write(f'ERROR {error["_symbol"]}: {error["_error"]}\n')
         file.write("Timeframes: closed 15m candle + 1h and 4h trend alignment\n")
         file.write("Indicators: EMA20/50, MACD, RSI, volume, true-range ATR, funding rate, open interest\n")
         file.write("Experimental rule-based scanner; not a validated predictive AI system.\n")
         file.write("No orders are placed. Validate candidates with paper trading.\n")
-        if not results and not analysis_errors:
+        if not results and not analysis_errors and liquid:
             file.write("NO TRADE: no setup met all filters.\n")
         for row in results[:20]:
             file.write(
@@ -373,8 +375,8 @@ def main():
         email_lines.append("WARNING: Incomplete scan. Missing symbols or an empty market universe may contain setups; do not interpret as NO TRADE.")
     if not liquid:
         email_lines.append("ERROR: No eligible symbols passed the market-universe filter.")
-        for error in analysis_errors[:10]:
-            email_lines.append(f'ERROR {error["_symbol"]}: {error["_error"]}')
+    for error in analysis_errors[:10]:
+        email_lines.append(f'ERROR {error["_symbol"]}: {error["_error"]}')
     for row in results[:15]:
         email_lines.append(
             f'{row["symbol"]} {row["side"]} | score {row["score_9"]}/9 | '
@@ -382,7 +384,7 @@ def main():
             f'TP1 {row["tp1"]} | TP2 {row["tp2"]} | TP3 {row["tp3"]} | '
             f'15m/1h/4h {row["trend_15m"]}/{row["trend_1h"]}/{row["trend_4h"]}'
         )
-    if not results and not analysis_errors:
+    if not results and not analysis_errors and liquid:
         email_lines.append("NO TRADE: no setup met all filters.")
 
     try:
