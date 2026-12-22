@@ -2,27 +2,53 @@ import concurrent.futures
 import csv
 import datetime as dt
 import math
+import os
+import time
 from pathlib import Path
 
 import feedparser
 import pandas as pd
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
-BASE = "https://fapi.binance.com"
-TIMEOUT = 12
-MAX_WORKERS = 8
-INTERVAL = "15m"
-LIMIT = 120
-MIN_QUOTE_VOLUME = 1_000_000
-POSITIVE = {"surge", "rally", "gain", "approval", "adoption", "inflow", "breakout", "bullish", "launch"}
-NEGATIVE = {"crash", "hack", "exploit", "lawsuit", "ban", "outflow", "liquidation", "bearish"}
-NEWS_FEEDS = ["https://www.coindesk.com/arc/outboundfeeds/rss/", "https://cointelegraph.com/rss"]
+# Official Binance USD-M Futures public market-data API.
+# Override only with an officially supported endpoint available in your region.
+BASE = os.getenv("BINANCE_FAPI_BASE", "https://fapi.binance.com").rstrip("/")
+TIMEOUT = 15
+MAX_WORKERS = 5
+LIMIT = 150
+MIN_QUOTE_VOLUME = 5_000_000
+TIMEFRAMES = ("15m", "1h", "4h")
+NEWS_FEEDS = [
+    "https://www.coindesk.com/arc/outboundfeeds/rss/",
+    "https://cointelegraph.com/rss",
+]
+
 session = requests.Session()
-session.headers.update({"User-Agent": "FuturesPaperScanner/1.0"})
+session.headers.update({"User-Agent": "FuturesPaperScanner/2.0"})
+retry = Retry(
+    total=3,
+    connect=3,
+    read=2,
+    backoff_factor=0.7,
+    status_forcelist=(429, 500, 502, 503, 504),
+    allowed_methods=frozenset(["GET"]),
+)
+adapter = HTTPAdapter(max_retries=retry, pool_connections=MAX_WORKERS, pool_maxsize=MAX_WORKERS)
+session.mount("https://", adapter)
+session.mount("http://", adapter)
 
 
 def get_json(path, params=None):
     response = session.get(BASE + path, params=params, timeout=TIMEOUT)
+    if response.status_code == 451:
+        raise RuntimeError(
+            "Binance API returned HTTP 451 from this GitHub runner. "
+            "This is a regional access restriction on the runner's request path; "
+            "it does not establish the user's account eligibility. Use an officially "
+            "permitted hosting/data-access location. No proxy or VPN bypass is attempted."
+        )
     response.raise_for_status()
     return response.json()
 
@@ -39,110 +65,197 @@ def rsi(close, period=14):
     return 100 - (100 / (1 + rs))
 
 
-def news_context():
-    now = dt.datetime.now(dt.timezone.utc)
-    score, headlines = 0, []
-    for url in NEWS_FEEDS:
-        try:
-            feed = feedparser.parse(url)
-            for entry in feed.entries[:15]:
-                published = entry.get("published_parsed")
-                if published:
-                    age = (now - dt.datetime(*published[:6], tzinfo=dt.timezone.utc)).total_seconds() / 3600
-                    if age > 36:
-                        continue
-                title = entry.get("title", "").strip()
-                if title:
-                    words = set(title.lower().replace("-", " ").split())
-                    score += len(words & POSITIVE) - len(words & NEGATIVE)
-                    headlines.append(title)
-        except Exception as exc:
-            print(f"News feed unavailable: {url}: {exc}")
-    return max(-5, min(5, score)), headlines[:8]
+def true_range_atr(df, period=14):
+    previous_close = df["close"].shift(1)
+    ranges = pd.concat(
+        [
+            df["high"] - df["low"],
+            (df["high"] - previous_close).abs(),
+            (df["low"] - previous_close).abs(),
+        ],
+        axis=1,
+    )
+    return ranges.max(axis=1).ewm(alpha=1 / period, adjust=False).mean()
+
+
+def get_candles(symbol, interval):
+    raw = get_json(
+        "/fapi/v1/klines",
+        {"symbol": symbol, "interval": interval, "limit": LIMIT},
+    )
+    if not raw or len(raw) < 60:
+        return None
+    df = pd.DataFrame(
+        raw,
+        columns=[
+            "open_time", "open", "high", "low", "close", "volume", "close_time",
+            "quote_volume", "trades", "taker_buy_base", "taker_buy_quote", "ignore",
+        ],
+    )
+    for col in ["open", "high", "low", "close", "volume"]:
+        df[col] = pd.to_numeric(df[col], errors="coerce")
+    # Exclude the currently-forming candle; use only closed candles.
+    df = df.iloc[:-1].dropna(subset=["open", "high", "low", "close", "volume"]).copy()
+    return df if len(df) >= 55 else None
+
+
+def timeframe_state(df):
+    close = df["close"]
+    fast = ema(close, 20)
+    slow = ema(close, 50)
+    last = float(close.iloc[-1])
+    e20, e50 = float(fast.iloc[-1]), float(slow.iloc[-1])
+    if last > e20 > e50:
+        trend = "BULLISH"
+    elif last < e20 < e50:
+        trend = "BEARISH"
+    else:
+        trend = "NEUTRAL"
+    return trend, last, e20, e50
+
+
+def market_context(symbol):
+    # These are public market-data endpoints; no API key or order permission is used.
+    premium = get_json("/fapi/v1/premiumIndex", {"symbol": symbol})
+    oi = get_json("/fapi/v1/openInterest", {"symbol": symbol})
+    funding = float(premium.get("lastFundingRate", 0.0))
+    open_interest = float(oi.get("openInterest", 0.0))
+    return funding, open_interest
 
 
 def analyze_symbol(symbol, quote_volume):
     try:
-        raw = get_json("/fapi/v1/klines", {"symbol": symbol, "interval": INTERVAL, "limit": LIMIT})
-        df = pd.DataFrame(raw, columns=[
-            "open_time", "open", "high", "low", "close", "volume", "close_time",
-            "quote_volume", "trades", "taker_buy_base", "taker_buy_quote", "ignore"
-        ])
-        for col in ["open", "high", "low", "close", "volume"]:
-            df[col] = pd.to_numeric(df[col], errors="coerce")
-        df = df.iloc[:-1].copy()  # closed candles only
-        if len(df) < 60:
-            return None
+        frames = {}
+        for interval in TIMEFRAMES:
+            df = get_candles(symbol, interval)
+            if df is None:
+                return None
+            frames[interval] = df
+
+        df = frames["15m"]
         close = df["close"]
-        e20, e50 = ema(close, 20), ema(close, 50)
         r = float(rsi(close).iloc[-1])
         macd = ema(close, 12) - ema(close, 26)
         signal_line = ema(macd, 9)
         hist = float((macd - signal_line).iloc[-1])
         avg_vol = float(df["volume"].iloc[-21:-1].mean())
-        vol_ratio = float(df["volume"].iloc[-1] / avg_vol) if avg_vol else 0
-        last = float(close.iloc[-1])
-        atr = float((df["high"] - df["low"]).rolling(14).mean().iloc[-1])
-        if not all(math.isfinite(x) for x in [r, hist, vol_ratio, atr]) or atr <= 0:
+        vol_ratio = float(df["volume"].iloc[-1] / avg_vol) if avg_vol > 0 else 0.0
+        atr = float(true_range_atr(df).iloc[-1])
+        entry = float(close.iloc[-1])
+        candle_open = float(df["open"].iloc[-1])
+
+        states = {tf: timeframe_state(frames[tf])[0] for tf in TIMEFRAMES}
+        funding, open_interest = market_context(symbol)
+        values = [r, hist, vol_ratio, atr, entry, funding, open_interest]
+        if not all(math.isfinite(x) for x in values) or atr <= 0 or entry <= 0:
             return None
 
-        long_score, short_score = 0, 0
+        long_score = 0
+        short_score = 0
         long_reasons, short_reasons = [], []
-        if last > e20.iloc[-1] > e50.iloc[-1]:
+
+        # Require both higher timeframes to agree with the 15m trigger.
+        if states["1h"] == "BULLISH":
             long_score += 2
-            long_reasons.append("price > EMA20 > EMA50")
-        if last < e20.iloc[-1] < e50.iloc[-1]:
+            long_reasons.append("1h trend bullish (EMA20 > EMA50)")
+        if states["4h"] == "BULLISH":
+            long_score += 2
+            long_reasons.append("4h trend bullish (EMA20 > EMA50)")
+        if states["1h"] == "BEARISH":
             short_score += 2
-            short_reasons.append("price < EMA20 < EMA50")
+            short_reasons.append("1h trend bearish (EMA20 < EMA50)")
+        if states["4h"] == "BEARISH":
+            short_score += 2
+            short_reasons.append("4h trend bearish (EMA20 < EMA50)")
+
+        if states["15m"] == "BULLISH":
+            long_score += 2
+            long_reasons.append("15m trend bullish")
+        if states["15m"] == "BEARISH":
+            short_score += 2
+            short_reasons.append("15m trend bearish")
+
         if hist > 0:
             long_score += 1
-            long_reasons.append("MACD histogram positive")
+            long_reasons.append("15m MACD histogram positive")
         elif hist < 0:
             short_score += 1
-            short_reasons.append("MACD histogram negative")
-        if 50 < r < 70:
-            long_score += 1
-            long_reasons.append(f"RSI {r:.1f}")
-        elif 30 < r < 50:
-            short_score += 1
-            short_reasons.append(f"RSI {r:.1f}")
-        if vol_ratio >= 1.3:
-            if last >= float(df["open"].iloc[-1]):
-                long_score += 1
-                long_reasons.append(f"volume {vol_ratio:.1f}x")
-            else:
-                short_score += 1
-                short_reasons.append(f"volume {vol_ratio:.1f}x")
+            short_reasons.append("15m MACD histogram negative")
 
-        if long_score >= 4 and long_score > short_score:
-            side, score, reasons = "LONG", long_score, long_reasons
-        elif short_score >= 4 and short_score > long_score:
-            side, score, reasons = "SHORT", short_score, short_reasons
+        if 50 < r < 68:
+            long_score += 1
+            long_reasons.append(f"15m RSI {r:.1f}")
+        elif 32 < r < 50:
+            short_score += 1
+            short_reasons.append(f"15m RSI {r:.1f}")
+
+        if vol_ratio >= 1.25:
+            if entry > candle_open:
+                long_score += 1
+                long_reasons.append(f"15m volume {vol_ratio:.2f}x")
+            elif entry < candle_open:
+                short_score += 1
+                short_reasons.append(f"15m volume {vol_ratio:.2f}x")
+
+        # Avoid entries heavily crowded by same-direction funding.
+        if funding >= 0.001:
+            long_score -= 1
+            long_reasons.append(f"positive funding caution ({funding:.4%})")
+        elif funding <= -0.001:
+            short_score -= 1
+            short_reasons.append(f"negative funding caution ({funding:.4%})")
+
+        # A valid setup must have both higher timeframes aligned.
+        if states["1h"] == states["4h"] == "BULLISH" and states["15m"] == "BULLISH":
+            if long_score >= 7 and long_score > short_score:
+                side, score, reasons = "LONG", long_score, long_reasons
+            else:
+                return None
+        elif states["1h"] == states["4h"] == "BEARISH" and states["15m"] == "BEARISH":
+            if short_score >= 7 and short_score > long_score:
+                side, score, reasons = "SHORT", short_score, short_reasons
+            else:
+                return None
         else:
             return None
 
-        entry = last
+        risk = 1.5 * atr
         if side == "LONG":
-            sl, tp1, tp2, tp3 = entry - 1.5 * atr, entry + 1.5 * atr, entry + 2.25 * atr, entry + 3 * atr
+            sl = entry - risk
+            tp1, tp2, tp3 = entry + risk, entry + 2 * risk, entry + 3 * risk
         else:
-            sl, tp1, tp2, tp3 = entry + 1.5 * atr, entry - 1.5 * atr, entry - 2.25 * atr, entry - 3 * atr
+            sl = entry + risk
+            tp1, tp2, tp3 = entry - risk, entry - 2 * risk, entry - 3 * risk
+
         return {
             "time_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-            "symbol": symbol, "side": side, "score_5": score, "entry": round(entry, 8),
-            "stop_loss": round(sl, 8), "tp1": round(tp1, 8), "tp2": round(tp2, 8),
-            "tp3": round(tp3, 8), "risk_reward_tp1": "1:1",
-            "rsi": round(r, 2), "volume_ratio": round(vol_ratio, 2),
-            "quote_volume_24h": round(quote_volume, 2), "reasons": "; ".join(reasons),
-            "mode": "PAPER ONLY - no orders sent"
+            "symbol": symbol,
+            "side": side,
+            "score_10": score,
+            "entry_reference": round(entry, 10),
+            "stop_loss": round(sl, 10),
+            "tp1": round(tp1, 10),
+            "tp2": round(tp2, 10),
+            "tp3": round(tp3, 10),
+            "risk_reward_tp1": "1:1",
+            "rsi_15m": round(r, 2),
+            "volume_ratio_15m": round(vol_ratio, 2),
+            "funding_rate": funding,
+            "open_interest": open_interest,
+            "trend_15m": states["15m"],
+            "trend_1h": states["1h"],
+            "trend_4h": states["4h"],
+            "quote_volume_24h": round(quote_volume, 2),
+            "reasons": "; ".join(reasons),
+            "mode": "PAPER ONLY - no orders sent",
         }
     except Exception as exc:
-        print(f"{symbol}: {exc}")
+        print(f"{symbol}: analysis failed: {exc}")
         return None
 
 
 def send_email_alert(subject, body):
     """Send a plain-text alert using Gmail SMTP; credentials come only from GitHub Secrets."""
-    import os
     import smtplib
     from email.message import EmailMessage
 
@@ -166,28 +279,35 @@ def send_email_alert(subject, body):
 
 
 def main():
-    print("Binance USD-M Futures scanner starting. PAPER ONLY.")
-    exchange = get_json("/fapi/v1/exchangeInfo")
+    print("Binance USD-M Futures multi-timeframe scanner starting. PAPER ONLY.")
+    print(f"Market-data endpoint: {BASE}")
+    try:
+        exchange = get_json("/fapi/v1/exchangeInfo")
+        tickers = get_json("/fapi/v1/ticker/24hr")
+    except Exception as exc:
+        raise SystemExit(f"Market-data bootstrap failed: {exc}")
+
     allowed = {
         item["symbol"] for item in exchange["symbols"]
         if item.get("status") == "TRADING"
         and item.get("contractType") == "PERPETUAL"
         and item.get("quoteAsset") == "USDT"
     }
-    tickers = get_json("/fapi/v1/ticker/24hr")
     liquid = []
     for item in tickers:
         symbol = item.get("symbol")
         if symbol in allowed:
-            volume = float(item.get("quoteVolume", 0))
+            try:
+                volume = float(item.get("quoteVolume", 0))
+            except (TypeError, ValueError):
+                continue
             if volume >= MIN_QUOTE_VOLUME:
                 liquid.append((symbol, volume))
-    print(f"USDT perpetuals discovered: {len(allowed)}; liquid symbols analyzed: {len(liquid)}")
 
-    news_score, headlines = news_context()
-    print(f"RSS headline keyword score: {news_score} (context only; not a trade trigger)")
-    for headline in headlines:
-        print("NEWS:", headline)
+    print(
+        f"USDT perpetuals discovered: {len(allowed)}; "
+        f"symbols above {MIN_QUOTE_VOLUME:,} USDT 24h quote volume: {len(liquid)}"
+    )
 
     results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
@@ -196,50 +316,64 @@ def main():
             item = future.result()
             if item:
                 results.append(item)
-    results.sort(key=lambda row: row["score_5"], reverse=True)
+    results.sort(key=lambda row: row["score_10"], reverse=True)
 
-    fields = ["time_utc", "symbol", "side", "score_5", "entry", "stop_loss", "tp1", "tp2", "tp3",
-              "risk_reward_tp1", "rsi", "volume_ratio", "quote_volume_24h", "reasons", "mode"]
+    fields = [
+        "time_utc", "symbol", "side", "score_10", "entry_reference", "stop_loss",
+        "tp1", "tp2", "tp3", "risk_reward_tp1", "rsi_15m", "volume_ratio_15m",
+        "funding_rate", "open_interest", "trend_15m", "trend_1h", "trend_4h",
+        "quote_volume_24h", "reasons", "mode",
+    ]
     with open("signals.csv", "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=fields)
         writer.writeheader()
         writer.writerows(results)
 
+    scan_time = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     with open("scan_summary.txt", "w", encoding="utf-8") as file:
-        file.write(f"Scan time UTC: {dt.datetime.now(dt.timezone.utc).isoformat()}\n")
+        file.write(f"Scan time UTC: {scan_time}\n")
         file.write(f"USDT perpetual symbols discovered: {len(allowed)}\n")
-        file.write(f"Symbols analyzed (24h quote volume >= 1,000,000 USDT): {len(liquid)}\n")
+        file.write(f"Symbols above 24h quote volume threshold: {len(liquid)}\n")
         file.write(f"Qualified candidate signals: {len(results)}\n")
-        file.write(f"RSS headline keyword score (context only): {news_score}\n")
-        file.write("Experimental rule-based scanner; not verified predictive AI or investment advice.\n")
-        file.write("No orders are placed. Validate every candidate with paper trading.\n")
+        file.write("Timeframes: 15m trigger + 1h and 4h trend alignment\n")
+        file.write("Indicators: EMA20/50, MACD, RSI, volume, true-range ATR, funding rate, open interest\n")
+        file.write("Experimental rule-based scanner; not a validated predictive AI system.\n")
+        file.write("No orders are placed. Validate candidates with paper trading.\n")
         if not results:
-            file.write("NO TRADE: no setup met the current filters.\n")
+            file.write("NO TRADE: no setup met all filters.\n")
         for row in results[:20]:
-            file.write(f'{row["symbol"]} {row["side"]} score={row["score_5"]}/5 entry={row["entry"]} SL={row["stop_loss"]} TP1={row["tp1"]}\n')
-    print(f"Scan complete. Candidate signals: {len(results)}")
+            file.write(
+                f'{row["symbol"]} {row["side"]} score={row["score_10"]}/10 '
+                f'entry_ref={row["entry_reference"]} SL={row["stop_loss"]} '
+                f'TP1={row["tp1"]} trends={row["trend_15m"]}/{row["trend_1h"]}/{row["trend_4h"]}\n'
+            )
+
     email_lines = [
-        f"Scan time UTC: {dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}",
-        f"Candidate signals: {len(results)}",
+        f"Scan time UTC: {scan_time}",
+        f"Qualified candidate signals: {len(results)}",
         "PAPER ONLY — no orders have been placed.",
-        "Experimental scanner output; verify on Binance before considering any trade.",
-        ""
+        "Experimental research output; verify manually. No win-rate guarantee.",
+        "",
     ]
     for row in results[:15]:
         email_lines.append(
-            f'{row["symbol"]} {row["side"]} | score {row["score_5"]}/5 | '
-            f'Entry {row["entry"]} | SL {row["stop_loss"]} | '
-            f'TP1 {row["tp1"]} | TP2 {row["tp2"]} | TP3 {row["tp3"]}'
+            f'{row["symbol"]} {row["side"]} | score {row["score_10"]}/10 | '
+            f'Entry ref {row["entry_reference"]} | SL {row["stop_loss"]} | '
+            f'TP1 {row["tp1"]} | TP2 {row["tp2"]} | TP3 {row["tp3"]} | '
+            f'15m/1h/4h {row["trend_15m"]}/{row["trend_1h"]}/{row["trend_4h"]}'
         )
     if not results:
-        email_lines.append("NO TRADE: no setup met the current filters.")
+        email_lines.append("NO TRADE: no setup met all filters.")
+
     try:
         send_email_alert(
-            f"Binance Futures Scanner: {len(results)} candidate(s)",
-            "\\n".join(email_lines)
+            f"Binance Futures Paper Scanner: {len(results)} candidate(s)",
+            "\n".join(email_lines),
         )
     except Exception as exc:
         print(f"Email alert failed: {exc}")
+
+    print(f"Scan complete. Candidate signals: {len(results)}")
     print(Path("scan_summary.txt").read_text(encoding="utf-8"))
 
 
