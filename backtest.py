@@ -187,14 +187,17 @@ def main():
         "wins": wins,
         "losses": len(all_trades) - wins,
         "win_rate_pct": round(100 * wins / len(all_trades), 2) if all_trades else None,
+        "win_rate_definition": "share of trades with positive net return after modeled fees and slippage",
         "net_compounded_return_pct": round((equity - 1) * 100, 2),
+        "return_method": "sequential trade-by-trade compounding; not a live portfolio simulation and concurrent positions are not capital-netted",
         "max_drawdown_pct": round(max_dd * 100, 2),
         "fees_per_side_pct": FEE_PER_SIDE * 100,
         "slippage_per_side_pct": SLIPPAGE_PER_SIDE * 100,
         "limitations": [
             "Approximate price/volume core test, not an exact replay of the live scanner.",
             "Historical funding, open-interest trend and news are not included.",
-            "Short lookback and small symbol sample; results do not predict future performance."
+            "Short lookback and small symbol sample; results do not predict future performance.",
+            "Sequential compounding is illustrative; concurrent trades and portfolio capital allocation are not modeled."
         ]
     }
     Path("backtest/report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
