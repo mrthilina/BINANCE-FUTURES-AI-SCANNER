@@ -22,6 +22,10 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt
       - name: Run public-market scanner (paper only)
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_APP_PASSWORD: ${{ secrets.SMTP_APP_PASSWORD }}
+          ALERT_TO: ${{ secrets.ALERT_TO }}
         run: python scanner.py
       - name: Upload scan results
         if: always()
