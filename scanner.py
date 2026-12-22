@@ -55,7 +55,13 @@ def rsi(close, period=14):
     gain = delta.clip(lower=0).ewm(alpha=1 / period, adjust=False).mean()
     loss = (-delta.clip(upper=0)).ewm(alpha=1 / period, adjust=False).mean()
     rs = gain / loss.replace(0, float("nan"))
-    return 100 - (100 / (1 + rs))
+    result = 100 - (100 / (1 + rs))
+    # Define edge cases explicitly: uninterrupted gains -> 100, losses -> 0,
+    # and a flat market -> neutral 50 (rather than returning NaN).
+    result = result.mask((loss == 0) & (gain > 0), 100.0)
+    result = result.mask((gain == 0) & (loss > 0), 0.0)
+    result = result.mask((gain == 0) & (loss == 0), 50.0)
+    return result
 
 
 def true_range_atr(df, period=14):
