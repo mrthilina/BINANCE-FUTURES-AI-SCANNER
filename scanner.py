@@ -115,6 +115,14 @@ def timeframe_state(df):
     return trend, last, e20, e50
 
 
+def ticker_quote_volume_usdt(ticker):
+    # OKX reports derivative volCcy24h in base currency; convert to USDT
+    # notional using the current last price.
+    base_volume = float(ticker.get("volCcy24h", 0) or 0)
+    last_price = float(ticker.get("last", 0) or 0)
+    return base_volume * last_price
+
+
 def market_context(symbol):
     # OKX public funding and open-interest endpoints; no API key or order permission.
     funding_data = get_json("/api/v5/public/funding-rate", {"instId": symbol}).get("data", [])
@@ -323,7 +331,7 @@ def main():
         symbol = item.get("instId")
         if symbol in allowed:
             try:
-                volume = float(item.get("volCcyQuote24h", 0))
+                volume = ticker_quote_volume_usdt(item)
             except (TypeError, ValueError):
                 continue
             if volume >= MIN_QUOTE_VOLUME:
