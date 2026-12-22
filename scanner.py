@@ -769,16 +769,19 @@ def main():
         (row["chart_file"], row["_chart_cid"])
         for row in results if row.get("chart_file") and row.get("_chart_cid")
     ]
-    try:
-        send_email_alert(
-            f"OKX Signal Alert: {len(results)} setup(s) | {scan_status}",
-            "\n".join(email_lines),
-            attachments=chart_paths,
-            html_body=html_body,
-            inline_charts=inline_charts,
-        )
-    except Exception as exc:
-        print(f"Email alert failed: {exc}")
+    if results or scan_status != "COMPLETE":
+        try:
+            send_email_alert(
+                f"OKX Signal Alert: {len(results)} setup(s) | {scan_status}",
+                "\n".join(email_lines),
+                attachments=chart_paths,
+                html_body=html_body,
+                inline_charts=inline_charts,
+            )
+        except Exception as exc:
+            print(f"Email alert failed: {exc}")
+    else:
+        print("No valid setup: no email sent, to avoid repeated NO TRADE emails.")
 
     print(f"Scan {scan_status.lower()}. Candidate signals: {len(results)}; analysis errors: {len(analysis_errors)}")
     print(Path("scan_summary.txt").read_text(encoding="utf-8"))
