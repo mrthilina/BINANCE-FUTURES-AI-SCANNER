@@ -12,7 +12,8 @@ from urllib3.util.retry import Retry
 
 # Official Binance USD-M Futures public market-data API.
 # Override only with an officially supported endpoint available in your region.
-BASE = os.getenv("BINANCE_FAPI_BASE", "https://fapi.binance.com").rstrip("/")
+# An empty GitHub Actions variable must not override the official default endpoint.
+BASE = (os.getenv("BINANCE_FAPI_BASE") or "https://fapi.binance.com").rstrip("/")
 TIMEOUT = 15
 MAX_WORKERS = 5
 LIMIT = 150
