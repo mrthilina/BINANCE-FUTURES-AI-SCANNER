@@ -9,7 +9,7 @@ An experimental, **paper-only** multi-timeframe scanner using OKX's official pub
 - Calculates RSI, MACD histogram, relative volume and Wilder-style true-range ATR.
 - Reads current funding rate and open interest from OKX public endpoints.
 - Produces illustrative Entry Reference, Stop Loss and TP1/TP2/TP3 levels using 1.5 ATR initial risk.
-- Saves `signals.csv` and `scan_summary.txt` as a GitHub Actions artifact.
+- Generates an annotated PNG chart for every qualified signal, showing completed 15m candles, EMA20/EMA50, RSI, MACD histogram, Entry, Stop Loss and TP1/TP2/TP3.\n- Attaches up to 10 signal charts to the Gmail alert; all generated charts plus `signals.csv` and `scan_summary.txt` are uploaded as a GitHub Actions artifact.
 - Distinguishes a clean NO TRADE result from an incomplete scan or API error.
 - Can send email alerts when Gmail SMTP secrets are configured.
 
@@ -34,7 +34,7 @@ An optional GitHub Actions repository variable named `OKX_API_BASE` can specify 
 ## Important limitations
 - The scanner is rule-based experimental software, not a validated predictive AI system.
 - A high score is not a probability of success and does not guarantee profit.
-- No historical backtest or persistent paper portfolio has been implemented yet.
+- No historical backtest or persistent paper portfolio has been implemented yet. Signal charts are visual summaries of the scanner's rules, not independent confirmation or proof of predictive accuracy. If chart generation fails for any candidate, the scan is marked PARTIAL.
 - Email is optional; no Telegram or mobile push integration is implemented.
 - GitHub Actions timing is not guaranteed to match candle close time.
 - If some symbols fail during analysis, output is marked PARTIAL; a partial scan must not be interpreted as a clean NO TRADE result.
