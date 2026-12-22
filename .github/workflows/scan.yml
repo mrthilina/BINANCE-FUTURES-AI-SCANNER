@@ -1,0 +1,32 @@
+name: Binance Futures Paper Scanner
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Run public-market scanner (paper only)
+        run: python scanner.py
+      - name: Upload scan results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: futures-scan-results
+          path: |
+            signals.csv
+            scan_summary.txt
+          if-no-files-found: ignore
+          retention-days: 7
