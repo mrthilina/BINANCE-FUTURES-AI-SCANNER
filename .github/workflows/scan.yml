@@ -49,5 +49,6 @@ jobs:
           path: |
             signals.csv
             scan_summary.txt
+            chart_images/*.png
           if-no-files-found: ignore
           retention-days: 7
