@@ -6,6 +6,10 @@ import os
 from pathlib import Path
 
 import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
@@ -271,8 +275,71 @@ def analyze_symbol(symbol, quote_volume):
         return {"_error": message, "_symbol": symbol}
 
 
-def send_email_alert(subject, body):
-    """Send a plain-text alert using Gmail SMTP; credentials come only from GitHub Secrets."""
+def create_signal_chart(symbol, row, output_dir="chart_images"):
+    """Create a PNG with 15m candles, EMA overlays, RSI/MACD and trade levels."""
+    df = get_candles(symbol, "15m")
+    if df is None or len(df) < 55:
+        raise RuntimeError(f"Insufficient completed 15m candles to chart {symbol}")
+    df = df.tail(80).copy().reset_index(drop=True)
+    close = df["close"]
+    ema20 = ema(close, 20)
+    ema50 = ema(close, 50)
+    rsi_values = rsi(close)
+    macd_line = ema(close, 12) - ema(close, 26)
+    macd_hist = macd_line - ema(macd_line, 9)
+    fig, (price_ax, rsi_ax, macd_ax) = plt.subplots(
+        3, 1, figsize=(13, 9), sharex=True,
+        gridspec_kw={"height_ratios": [3.2, 1, 1]},
+    )
+    x_values = list(range(len(df)))
+    for x, candle in enumerate(df.itertuples(index=False)):
+        up = candle.close >= candle.open
+        body_color = "#16a34a" if up else "#dc2626"
+        price_ax.vlines(x, candle.low, candle.high, color=body_color, linewidth=1)
+        lower = min(candle.open, candle.close)
+        height = max(abs(candle.close - candle.open), max(candle.close, 1) * 0.00002)
+        price_ax.add_patch(Rectangle((x - 0.32, lower), 0.64, height,
+                                     facecolor=body_color, edgecolor=body_color))
+    price_ax.plot(x_values, ema20, label="EMA 20", linewidth=1.1)
+    price_ax.plot(x_values, ema50, label="EMA 50", linewidth=1.1)
+    levels = [("Entry", row["entry_reference"], "#2563eb"),
+              ("Stop Loss", row["stop_loss"], "#dc2626"),
+              ("TP1", row["tp1"], "#16a34a"),
+              ("TP2", row["tp2"], "#15803d"),
+              ("TP3", row["tp3"], "#166534")]
+    for label, value, color in levels:
+        price_ax.axhline(value, color=color, linestyle="--", linewidth=1, label=f"{label}: {value:g}")
+    price_ax.set_title(f"{symbol} | {row[\"side\"]} | 15m closed candles | score {row[\"score_9\"]}/9\n"
+                       f"Entry {row[\"entry_reference\"]}  SL {row[\"stop_loss\"]}  "
+                       f"TP1 {row[\"tp1\"]}  TP2 {row[\"tp2\"]}  TP3 {row[\"tp3\"]}")
+    price_ax.set_ylabel("Price")
+    price_ax.grid(alpha=0.2)
+    price_ax.legend(loc="upper left", fontsize=7, ncol=2)
+    rsi_ax.plot(x_values, rsi_values, label="RSI 14", linewidth=1)
+    rsi_ax.axhline(70, linestyle="--", linewidth=0.7)
+    rsi_ax.axhline(30, linestyle="--", linewidth=0.7)
+    rsi_ax.set_ylim(0, 100)
+    rsi_ax.set_ylabel("RSI")
+    rsi_ax.grid(alpha=0.2)
+    macd_ax.bar(x_values, macd_hist, width=0.65)
+    macd_ax.axhline(0, linewidth=0.7)
+    macd_ax.set_ylabel("MACD hist")
+    macd_ax.grid(alpha=0.2)
+    step = max(1, len(df) // 8)
+    price_ax.set_xticks(x_values[::step])
+    price_ax.set_xticklabels(df["open_time"].astype(str).str[-6:].iloc[::step], rotation=25)
+    fig.text(0.01, 0.01, "Experimental paper signal • Not a probability or guarantee • Verify live price", fontsize=8)
+    fig.tight_layout(rect=(0, 0.025, 1, 1))
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    safe_symbol = symbol.replace("/", "_")
+    path = Path(output_dir) / f"{safe_symbol}_{row[\"side\"]}.png"
+    fig.savefig(path, dpi=140, bbox_inches="tight")
+    plt.close(fig)
+    return str(path)
+
+
+def send_email_alert(subject, body, attachments=()):
+    """Send a plain-text alert and PNG chart attachments using GitHub Secrets."""
     import smtplib
     from email.message import EmailMessage
 
@@ -288,6 +355,10 @@ def send_email_alert(subject, body):
     message["To"] = alert_to
     message["Subject"] = subject
     message.set_content(body)
+    for attachment_path in attachments:
+        path = Path(attachment_path)
+        if path.is_file():
+            message.add_attachment(path.read_bytes(), maintype="image", subtype="png", filename=path.name)
 
     with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20) as server:
         server.login(smtp_user, smtp_password)
@@ -353,13 +424,24 @@ def main():
             elif item:
                 results.append(item)
     results.sort(key=lambda row: row["score_9"], reverse=True)
+    chart_paths = []
+    for row in results:
+        try:
+            chart_path = create_signal_chart(row["symbol"], row)
+            row["chart_file"] = chart_path
+            chart_paths.append(chart_path)
+        except Exception as exc:
+            message = f"Chart generation failed: {type(exc).__name__}: {exc}"
+            print(f"{row[\"symbol\"]}: {message}")
+            analysis_errors.append({"_symbol": row["symbol"], "_error": message})
+            row["chart_file"] = ""
     scan_status = "PARTIAL" if analysis_errors or not liquid else "COMPLETE"
 
     fields = [
         "time_utc", "symbol", "side", "score_9", "entry_reference", "stop_loss",
         "tp1", "tp2", "tp3", "risk_reward_tp1", "rsi_15m", "volume_ratio_15m",
         "funding_rate", "open_interest", "trend_15m", "trend_1h", "trend_4h",
-        "quote_volume_24h", "reasons", "mode",
+        "quote_volume_24h", "reasons", "mode", "chart_file",
     ]
     with open("signals.csv", "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=fields)
@@ -396,6 +478,7 @@ def main():
     email_lines = [
         f"Scan time UTC: {scan_time}",
         f"Qualified candidate signals: {len(results)}",
+        f"Signal charts generated: {len(chart_paths)}; PNG charts attached: {min(len(chart_paths), 10)} (all generated charts are in the GitHub Actions artifact).",
         "PAPER ONLY — no orders have been placed.",
         "Experimental research output; verify manually. No win-rate guarantee.",
         f"Scan status: {scan_status}; per-symbol analysis errors: {len(analysis_errors)}.",
@@ -421,6 +504,7 @@ def main():
         send_email_alert(
             f"OKX Futures Paper Scanner: {len(results)} candidate(s)",
             "\n".join(email_lines),
+            attachments=chart_paths[:10],
         )
     except Exception as exc:
         print(f"Email alert failed: {exc}")
