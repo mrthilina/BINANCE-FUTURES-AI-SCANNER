@@ -29,7 +29,7 @@ Do not put passwords or API keys in source code or commit them to the repository
 ## Market-data access note
 The default endpoint is Binance's official USD-M Futures API: `https://fapi.binance.com`. If a GitHub-hosted runner receives HTTP 451, the request is being blocked based on the runner's request location or route. That does not prove the user's own Binance account is restricted. Do not use proxies or VPNs to bypass regional restrictions. Run only from a hosting/data-access location that is officially permitted for the user and service.
 
-An optional GitHub Actions repository variable named `BINANCE_FAPI_BASE` can set an officially supported endpoint if Binance provides one for the user's region. Leave it unset otherwise.
+An optional GitHub Actions repository variable named `BINANCE_FAPI_BASE` can set an officially supported endpoint if Binance provides one for the user's region. If the variable is unset or empty, the scanner safely falls back to the official default endpoint.
 
 ## Important limitations
 - This is a rule-based experimental scanner, not a validated predictive AI system.
