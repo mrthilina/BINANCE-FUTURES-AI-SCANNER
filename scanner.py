@@ -540,6 +540,10 @@ def main():
             print(str(row["symbol"]) + ": " + message)
             analysis_errors.append({"_symbol": row["symbol"], "_error": message})
             row["chart_file"] = ""
+    # The requested chart is part of the alert: suppress the signal if charting failed.
+    if analysis_errors:
+        results = []
+        chart_paths = []
     scan_status = "PARTIAL" if analysis_errors or not liquid else "COMPLETE"
 
     fields = [
