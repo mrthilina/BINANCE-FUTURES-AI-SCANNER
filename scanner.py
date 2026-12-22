@@ -3,10 +3,8 @@ import csv
 import datetime as dt
 import math
 import os
-import time
 from pathlib import Path
 
-import feedparser
 import pandas as pd
 import requests
 from requests.adapters import HTTPAdapter
@@ -20,11 +18,6 @@ MAX_WORKERS = 5
 LIMIT = 150
 MIN_QUOTE_VOLUME = 5_000_000
 TIMEFRAMES = ("15m", "1h", "4h")
-NEWS_FEEDS = [
-    "https://www.coindesk.com/arc/outboundfeeds/rss/",
-    "https://cointelegraph.com/rss",
-]
-
 session = requests.Session()
 session.headers.update({"User-Agent": "FuturesPaperScanner/2.0"})
 retry = Retry(
