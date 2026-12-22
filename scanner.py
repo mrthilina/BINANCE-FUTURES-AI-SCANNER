@@ -352,7 +352,7 @@ def main():
         file.write("Indicators: EMA20/50, MACD, RSI, volume, true-range ATR, funding rate, open interest\n")
         file.write("Experimental rule-based scanner; not a validated predictive AI system.\n")
         file.write("No orders are placed. Validate candidates with paper trading.\n")
-        if not results:
+        if not results and not analysis_errors:
             file.write("NO TRADE: no setup met all filters.\n")
         for row in results[:20]:
             file.write(
@@ -380,7 +380,7 @@ def main():
             f'TP1 {row["tp1"]} | TP2 {row["tp2"]} | TP3 {row["tp3"]} | '
             f'15m/1h/4h {row["trend_15m"]}/{row["trend_1h"]}/{row["trend_4h"]}'
         )
-    if not results:
+    if not results and not analysis_errors:
         email_lines.append("NO TRADE: no setup met all filters.")
 
     try:
