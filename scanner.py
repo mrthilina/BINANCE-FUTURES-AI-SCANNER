@@ -231,7 +231,7 @@ def analyze_symbol(symbol, quote_volume):
             "time_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
             "symbol": symbol,
             "side": side,
-            "score_10": score,
+            "score_9": score,
             "entry_reference": round(entry, 10),
             "stop_loss": round(sl, 10),
             "tp1": round(tp1, 10),
@@ -316,10 +316,10 @@ def main():
             item = future.result()
             if item:
                 results.append(item)
-    results.sort(key=lambda row: row["score_10"], reverse=True)
+    results.sort(key=lambda row: row["score_9"], reverse=True)
 
     fields = [
-        "time_utc", "symbol", "side", "score_10", "entry_reference", "stop_loss",
+        "time_utc", "symbol", "side", "score_9", "entry_reference", "stop_loss",
         "tp1", "tp2", "tp3", "risk_reward_tp1", "rsi_15m", "volume_ratio_15m",
         "funding_rate", "open_interest", "trend_15m", "trend_1h", "trend_4h",
         "quote_volume_24h", "reasons", "mode",
@@ -343,7 +343,7 @@ def main():
             file.write("NO TRADE: no setup met all filters.\n")
         for row in results[:20]:
             file.write(
-                f'{row["symbol"]} {row["side"]} score={row["score_10"]}/10 '
+                f'{row["symbol"]} {row["side"]} score={row["score_9"]}/9 '
                 f'entry_ref={row["entry_reference"]} SL={row["stop_loss"]} '
                 f'TP1={row["tp1"]} trends={row["trend_15m"]}/{row["trend_1h"]}/{row["trend_4h"]}\n'
             )
@@ -357,7 +357,7 @@ def main():
     ]
     for row in results[:15]:
         email_lines.append(
-            f'{row["symbol"]} {row["side"]} | score {row["score_10"]}/10 | '
+            f'{row["symbol"]} {row["side"]} | score {row["score_9"]}/9 | '
             f'Entry ref {row["entry_reference"]} | SL {row["stop_loss"]} | '
             f'TP1 {row["tp1"]} | TP2 {row["tp2"]} | TP3 {row["tp3"]} | '
             f'15m/1h/4h {row["trend_15m"]}/{row["trend_1h"]}/{row["trend_4h"]}'
