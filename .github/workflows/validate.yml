@@ -31,11 +31,11 @@ jobs:
           node --check web/news.js
           node --check web/performance.js
           node --check web/sw.js
-          node --check api/push/public-key.js
-          node --check api/push/subscribe.js
-          node --check api/push/notify.js
-          node --check lib/push-store.js
-          python -m json.tool package.json >/dev/null
+          node --check web/api/push/public-key.js
+          node --check web/api/push/subscribe.js
+          node --check web/api/push/notify.js
+          node --check web/lib/push-store.js
+          python -m json.tool web/package.json >/dev/null
       - name: Validate dashboard assets and JSON
         run: |
           test -s web/index.html
