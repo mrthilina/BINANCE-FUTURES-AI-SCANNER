@@ -12,3 +12,16 @@
 .record-list{display:grid;gap:12px}.record{background:#0b1423;border:1px solid var(--line);border-radius:13px;padding:14px}.record-head{display:flex;justify-content:space-between;gap:12px;align-items:center}.record h3{margin:0;font-size:17px}.record p{margin:7px 0;color:var(--muted);font-size:11px}.record img{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px}.record-levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}.record-levels div{background:#111e31;border:1px solid #263953;border-radius:8px;padding:8px;font-size:10px}.record-levels b{display:block;font-size:12px;overflow-wrap:anywhere}.status-chip{font-size:9px;font-weight:900;border-radius:20px;padding:5px 8px;background:#26364e;color:#cfe0ff}.status-chip.open{background:#3b3018;color:var(--amber)}.status-chip.done{background:#123d32;color:var(--green)}.status-chip.stop{background:#421f2c;color:var(--red)}
 .news-item{padding:13px 0;border-bottom:1px solid #ffffff12}.news-item:last-child{border-bottom:0}.news-item a{color:#dce9ff;text-decoration:none;font-weight:750;font-size:13px}.news-item a:hover{color:var(--blue)}.news-meta{color:var(--muted);font-size:10px;margin-top:5px}.news-impact{font-size:9px;border:1px solid var(--line);padding:3px 7px;border-radius:20px;margin-left:6px}
 @media(max-width:600px){.record-levels{grid-template-columns:1fr 1fr}.nav-links a{flex:1;text-align:center}}
+
+
+.history-analysis{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.history-analysis summary{cursor:pointer;color:var(--blue);font-size:11px;font-weight:850;letter-spacing:.3px;padding:7px 0}
+.history-analysis[open] summary{margin-bottom:10px}
+.history-analysis .record-levels{margin-top:0}
+.news-sources{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 15px}
+.news-source{border:1px solid var(--line);background:#0b1423;border-radius:10px;padding:10px}
+.news-source span{display:block;color:var(--muted);font-size:9px;letter-spacing:.7px}
+.news-source b{display:block;margin-top:3px;font-size:11px}
+.news-freshness{font-size:11px;color:var(--muted);margin:0 0 12px}
+.news-freshness.stale{color:var(--amber)}
+@media(max-width:600px){.news-sources{grid-template-columns:1fr}}
