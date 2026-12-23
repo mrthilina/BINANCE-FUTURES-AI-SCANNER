@@ -13,7 +13,11 @@ function renderSignal(d){
  const body=el("div","signal-body"),left=el("div"),right=el("div","chart-wrap");left.append(levels,detail);
  if(s.chart_url){const link=el("a","chart-link");link.href=s.chart_url;link.target="_blank";link.rel="noopener";const img=el("img","chart");img.src=s.chart_url;img.alt="Annotated "+s.symbol+" "+s.side+" chart with entry, stop loss and take profit levels";img.loading="lazy";link.append(img,el("span","chart-open","Open full chart ↗"));right.append(link)}else right.append(el("div","chart-missing","Chart unavailable for this scan"));
  body.append(left,right);root.append(head,body);
- const analysis=el("div","deep-analysis");analysis.append(el("h3","","Full technical analysis"));
+ const toggle=el("button","signal-open","View chart & full analysis ↓");
+ toggle.type="button";body.hidden=true;
+ toggle.addEventListener("click",()=>{const show=body.hidden;body.hidden=!show;analysis.hidden=!show;toggle.textContent=show?"Hide full analysis ↑":"View chart & full analysis ↓"});
+ root.append(toggle);
+ const analysis=el("div","deep-analysis");analysis.hidden=true;analysis.append(el("h3","","Full technical analysis"));
  const trends=section("Multi-timeframe trend","Only completed candles are used by the scanner.");const trendGrid=el("div","trend-grid");
  [["15 MIN",s.trend_15m],["1 HOUR",s.trend_1h],["4 HOURS",s.trend_4h]].forEach(([tf,v])=>{const tile=el("div","trend-tile");tile.append(el("small","",tf),el("b","trend-"+String(v||"neutral").toLowerCase(),v||"UNKNOWN"));trendGrid.append(tile)});trends.append(trendGrid);
  const ema=section("EMA 20 / EMA 50","Price and moving-average alignment used to classify trend.");const emaGrid=el("div","ema-grid");
