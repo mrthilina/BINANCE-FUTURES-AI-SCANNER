@@ -25,3 +25,9 @@
 .news-freshness{font-size:11px;color:var(--muted);margin:0 0 12px}
 .news-freshness.stale{color:var(--amber)}
 @media(max-width:600px){.news-sources{grid-template-columns:1fr}}
+
+
+.alert-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.alert-button.secondary{background:#101d31;color:#cfe0ff;border:1px solid #45658e}
+.alert-button[hidden]{display:none}
+@media(max-width:600px){.alert-actions{width:100%}.alert-actions button{flex:1}}

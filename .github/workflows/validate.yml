@@ -34,6 +34,7 @@ jobs:
           node --check web/api/push/public-key.js
           node --check web/api/push/subscribe.js
           node --check web/api/push/notify.js
+          node --check web/api/push/test.js
           node --check web/lib/push-store.js
           python -m json.tool web/package.json >/dev/null
       - name: Validate dashboard assets and JSON
