@@ -1,9 +1,9 @@
 {
   "scan_status": "COMPLETE",
-  "scan_time_utc": "2026-12-23T06:12:31+00:00",
+  "scan_time_utc": "2026-12-23T07:17:30+00:00",
   "news_status": "AVAILABLE",
   "btc_market_bias": "NEUTRAL",
-  "symbols_scanned": 105,
+  "symbols_scanned": 106,
   "candidate_count": 0,
   "analysis_error_count": 0,
   "signals": [],
