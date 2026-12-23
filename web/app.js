@@ -119,3 +119,74 @@ if(alertButton){
 }
 load();setInterval(load,60000);
 if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").then(r=>{swRegistration=r}).catch(()=>{});
+
+
+// Live public OKX ticker stream: real-time market data only, separate from the scheduled strategy scan.
+const LIVE_MARKETS=["BTC-USDT-SWAP","ETH-USDT-SWAP","SOL-USDT-SWAP","XRP-USDT-SWAP","DOGE-USDT-SWAP","ADA-USDT-SWAP","BNB-USDT-SWAP","LINK-USDT-SWAP"];
+const liveTickerState=new Map();
+let marketSocket=null,marketReconnectTimer=null,marketPingTimer=null,marketReconnectDelay=1500;
+function setStreamState(state,message){
+ const badge=$("streamState"),status=$("streamStatus"),headline=$("streamHeadline"),subline=$("streamSubline");
+ if(!badge)return;
+ badge.className="live-state "+state.toLowerCase();
+ badge.querySelector("b").textContent=state;
+ status.textContent=state;
+ if(message)headline.textContent=message;
+ subline.textContent=state==="LIVE"?"Connected to OKX public WebSocket · live ticker updates":state==="RECONNECTING"?"Connection interrupted · retrying automatically":state==="OFFLINE"?"Live feed unavailable · check connection":"Opening public WebSocket · waiting for market data";
+}
+function renderLiveMarkets(){
+ const body=$("liveMarkets");if(!body)return;
+ const rows=LIVE_MARKETS.map(symbol=>{
+  const t=liveTickerState.get(symbol);if(!t)return null;
+  const last=Number(t.last),open=Number(t.open24h),change=open>0?(last-open)/open*100:null;
+  const volume=Number(t.volCcy24h||0);
+  const tr=el("tr","live-market-row");
+  tr.append(el("td","live-symbol",symbol.replace("-USDT-SWAP","")));
+  tr.append(el("td","live-price",fmt(last,last>=100?2:6)));
+  tr.append(el("td",change===null?"live-change":("live-change "+(change>=0?"up":"down")),change===null?"—":pct(change)));
+  tr.append(el("td","live-volume",volume?fmt(volume,0)+" USDT":"—"));
+  return tr;
+ }).filter(Boolean);
+ body.replaceChildren();
+ if(!rows.length){const tr=el("tr");tr.append(el("td","live-placeholder","Waiting for first live ticker update…"));tr.firstChild.colSpan=4;body.append(tr);return}
+ rows.forEach(r=>body.append(r));
+ $("streamCount").textContent=liveTickerState.size+" / "+LIVE_MARKETS.length;
+}
+function stopMarketTimers(){
+ if(marketPingTimer){clearInterval(marketPingTimer);marketPingTimer=null}
+ if(marketReconnectTimer){clearTimeout(marketReconnectTimer);marketReconnectTimer=null}
+}
+function connectLiveMarketStream(){
+ stopMarketTimers();
+ try{if(marketSocket)marketSocket.close()}catch{}
+ setStreamState("CONNECTING","Connecting to OKX live market feed…");
+ try{marketSocket=new WebSocket("wss://ws.okx.com:8443/ws/v5/public")}catch(e){scheduleMarketReconnect();return}
+ marketSocket.onopen=()=>{
+  marketReconnectDelay=1500;
+  marketSocket.send(JSON.stringify({op:"subscribe",args:LIVE_MARKETS.map(instId=>({channel:"tickers",instId}))}));
+  setStreamState("LIVE","Live market stream connected");
+  marketPingTimer=setInterval(()=>{if(marketSocket&&marketSocket.readyState===WebSocket.OPEN)marketSocket.send("ping")},20000);
+ };
+ marketSocket.onmessage=event=>{
+  if(event.data==="pong")return;
+  try{
+   const msg=JSON.parse(event.data);
+   if(msg.event==="error"){setStreamState("OFFLINE","OKX stream error: "+(msg.msg||"subscription rejected"));return}
+   if(Array.isArray(msg.data)){
+    msg.data.forEach(t=>{if(t.instId&&LIVE_MARKETS.includes(t.instId))liveTickerState.set(t.instId,t)});
+    renderLiveMarkets();
+    const last=msg.data[msg.data.length-1];
+    if(last&&last.ts){$("streamLastTick").textContent=new Date(Number(last.ts)).toLocaleTimeString();$("streamHeadline").textContent="Streaming live prices across "+liveTickerState.size+" markets"}
+   }
+  }catch(e){}
+ };
+ marketSocket.onerror=()=>setStreamState("RECONNECTING","Live stream connection issue · reconnecting");
+ marketSocket.onclose=()=>{setStreamState("RECONNECTING","Live stream disconnected · reconnecting");scheduleMarketReconnect()};
+}
+function scheduleMarketReconnect(){
+ stopMarketTimers();
+ marketReconnectTimer=setTimeout(connectLiveMarketStream,marketReconnectDelay);
+ marketReconnectDelay=Math.min(marketReconnectDelay*2,30000);
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(!marketSocket||marketSocket.readyState===WebSocket.CLOSED))connectLiveMarketStream()});
+connectLiveMarketStream();
