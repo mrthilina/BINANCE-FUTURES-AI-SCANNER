@@ -1,6 +1,6 @@
 {
   "scan_status": "FAILED",
-  "scan_time_utc": "2026-12-23T12:39:21+00:00",
+  "scan_time_utc": "2026-12-23T13:43:07+00:00",
   "news_status": "NOT_CONFIRMED",
   "btc_market_bias": null,
   "symbols_scanned": 0,
@@ -8,7 +8,7 @@
   "analysis_error_count": 0,
   "signals": [],
   "failure_reason": "Scanner workflow did not complete successfully. Previous signal deliberately withheld.",
-  "workflow_run_id": "51334184828",
+  "workflow_run_id": "51346716975",
   "workflow_run_attempt": "1",
   "mode": "LIVE MARKET DATA \u2014 MANUAL EXECUTION; no orders are placed"
 }
