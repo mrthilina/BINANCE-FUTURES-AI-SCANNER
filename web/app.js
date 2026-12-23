@@ -206,3 +206,20 @@ function scheduleMarketReconnect(){
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(!marketSocket||marketSocket.readyState===WebSocket.CLOSED))connectLiveMarketStream()});
 connectLiveMarketStream();
+
+/* Mobile tab bar interactions */
+(()=>{
+ const bar=document.querySelector(".mobile-tabbar");if(!bar)return;
+ const menu=document.getElementById("tabMenuSheet"),backdrop=document.getElementById("tabMenuBackdrop"),transition=document.getElementById("pageTransition");
+ const menuButton=bar.querySelector('[data-tab="menu"]');
+ const close=()=>{menu?.classList.remove("open");menu?.setAttribute("aria-hidden","true");backdrop.hidden=true;menuButton?.setAttribute("aria-expanded","false")};
+ const open=()=>{menu?.classList.add("open");menu?.setAttribute("aria-hidden","false");backdrop.hidden=false;menuButton?.setAttribute("aria-expanded","true")};
+ menuButton?.addEventListener("click",()=>menu.classList.contains("open")?close():open());
+ document.getElementById("closeTabMenu")?.addEventListener("click",close);backdrop?.addEventListener("click",close);
+ bar.querySelectorAll("a[data-tab]").forEach(link=>link.addEventListener("click",()=>{
+  bar.querySelectorAll(".tab-item").forEach(x=>x.classList.remove("is-active"));link.classList.add("is-active");close();
+  if(link.href.includes("#")){const target=document.querySelector(link.getAttribute("href"));if(target){target.scrollIntoView({behavior:"smooth",block:"start"});}}
+ }));
+ menu?.querySelectorAll("a").forEach(link=>link.addEventListener("click",()=>{close();if(transition){transition.classList.add("show");setTimeout(()=>transition.classList.remove("show"),700)}}));
+ bar.querySelectorAll('a[href$=".html"]').forEach(link=>link.addEventListener("click",()=>{if(transition)transition.classList.add("show")}));
+})();
