@@ -53,5 +53,6 @@ function exportJournal(){
  const csv=[cols.join(","),...rows.map(r=>[r.time,r.symbol,r.side,r.entry,r.exit,r.qty,r.fee,r.pnl,r.notes].map(q).join(","))].join("\r\n");
  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="okx-trade-journal.csv";a.click();URL.revokeObjectURL(url);set("journalStatus","CSV export created. Keep it as a backup of this device's journal.")
 }
-$("importSignal").addEventListener("click",importLatestSignal);\n$("saveTrade").addEventListener("click",saveTrade);$("exportJournal").addEventListener("click",exportJournal);
+$("importSignal").addEventListener("click",importLatestSignal);
+$("saveTrade").addEventListener("click",saveTrade);$("exportJournal").addEventListener("click",exportJournal);
 calculate();dailyGuard();renderJournal();
