@@ -79,3 +79,32 @@
 .scanned-volume{font-variant-numeric:tabular-nums;color:#c9d9f3}
 .scanned-badge{display:inline-block;padding:4px 7px;border-radius:20px;background:#12352f;color:#83e5c4;font-size:8px;font-weight:850;letter-spacing:.5px}
 @media(max-width:480px){.scanned-toolbar{grid-template-columns:1fr}.scanned-table th,.scanned-table td{padding:9px 8px}}
+
+/* TradingView-inspired mobile bottom navigation */
+@media(max-width:760px){
+ body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+ .topbar{position:sticky;top:0}
+ .nav-links{display:none!important}
+ main{padding:18px 13px 22px}
+ .mobile-tabbar{position:fixed;z-index:40;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);padding:8px 5px calc(7px + env(safe-area-inset-bottom));background:rgba(8,8,9,.96);border-top:1px solid #303034;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+ .tab-item{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:3px 1px;color:#a6a6aa;text-decoration:none;background:none;border:0;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+ .tab-item svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .tab-item:first-child svg{fill:currentColor;stroke:none}
+ .tab-item span{font-size:10px;font-weight:650;letter-spacing:.1px;white-space:nowrap}
+ .tab-item.is-active{color:#f4f4f5}
+ .tab-item.is-active svg{filter:drop-shadow(0 0 5px #8aaeff55)}
+ .tab-menu-backdrop{position:fixed;inset:0;z-index:48;background:#0009;backdrop-filter:blur(3px)}
+ .tab-menu-sheet{position:fixed;z-index:49;left:0;right:0;bottom:0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));background:#171719;border:1px solid #39393d;border-radius:22px 22px 0 0;transform:translateY(110%);transition:transform .28s cubic-bezier(.2,.8,.2,1);box-shadow:0 -16px 50px #0008}
+ .tab-menu-sheet.open{transform:translateY(0)}
+ .sheet-grabber{width:38px;height:4px;border-radius:4px;background:#626267;margin:0 auto 15px}
+ .sheet-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:16px}
+ .sheet-heading button{border:0;background:#303034;color:#eee;border-radius:50%;width:30px;height:30px;font-size:22px;line-height:1}
+ .tab-menu-sheet>a{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:13px 2px;color:#f4f4f5;text-decoration:none;border-top:1px solid #343438}
+ .tab-menu-sheet>a span{font-size:14px;font-weight:700}.tab-menu-sheet>a small{font-size:11px;color:#929298}.tab-menu-sheet>a b{grid-column:2;grid-row:1/3;align-self:center;font-size:22px;color:#8f8f95}
+ .page-transition{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;background:#080809f5;color:#eee;font-size:12px;opacity:0;pointer-events:none;transition:opacity .18s}
+ .page-transition.show{opacity:1;pointer-events:auto}
+ .transition-spinner{width:30px;height:30px;border:2px solid #444;border-top-color:#eee;border-radius:50%;animation:tabSpin .75s linear infinite}
+ @keyframes tabSpin{to{transform:rotate(360deg)}}
+}
+@media(min-width:761px){.mobile-tabbar,.tab-menu-backdrop,.tab-menu-sheet,.page-transition{display:none!important}}
+html{scroll-behavior:smooth;scroll-padding-top:82px}
