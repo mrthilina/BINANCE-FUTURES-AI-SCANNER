@@ -28,7 +28,7 @@ MIN_QUOTE_VOLUME = 5_000_000
 TIMEFRAMES = ("15m", "1h", "4h")
 OKX_BARS = {"15m": "15m", "1h": "1H", "4h": "4H"}
 session = requests.Session()
-session.headers.update({"User-Agent": "FuturesPaperScanner/3.0"})
+session.headers.update({"User-Agent": "OKXLiveMarketSignalScanner/4.0"})
 retry = Retry(
     total=3,
     connect=3,
@@ -418,7 +418,7 @@ def analyze_symbol(symbol, quote_volume, market_bias):
             "atr_percent": round((atr / entry) * 100, 3),
             "quote_volume_24h": round(quote_volume, 2),
             "reasons": "; ".join(reasons),
-            "mode": "PAPER ONLY - no orders sent",
+            "mode": "LIVE MARKET DATA — MANUAL EXECUTION; no orders sent",
         }
     except Exception as exc:
         # Preserve failures separately from "no valid setup" so API/data errors
@@ -482,7 +482,7 @@ def create_signal_chart(symbol, row, output_dir="chart_images"):
     price_ax.set_xticks(x_values[::step])
     time_labels = pd.to_datetime(df["open_time"].astype("int64"), unit="ms", utc=True).dt.strftime("%m-%d %H:%M")
     price_ax.set_xticklabels(time_labels.iloc[::step], rotation=25)
-    fig.text(0.01, 0.01, "Experimental paper signal • Not a probability or guarantee • Verify live price", fontsize=8)
+    fig.text(0.01, 0.01, "Live market-data signal • Not a probability or guarantee • Verify current OKX price", fontsize=8)
     fig.tight_layout(rect=(0, 0.025, 1, 1))
     Path(output_dir).mkdir(parents=True, exist_ok=True)
     safe_symbol = symbol.replace("/", "_")
@@ -553,7 +553,7 @@ def build_signal_email_html(rows, scan_time, scan_status, analysis_errors):
         f'<div style="font-size:12px;color:#6b7280">{html.escape(scan_time)} UTC</div></header>'
         f'{warning}{"".join(cards)}'
         '<footer style="font-size:12px;line-height:1.5;color:#6b7280">'
-        '<b>PAPER TRADING ONLY.</b> No orders are placed. Prices are reference levels, not guaranteed fills. '
+        '<b>LIVE MARKET DATA · MANUAL EXECUTION.</b> No orders are placed by this system. Prices are reference levels, not guaranteed fills. '
         'Experimental signals; no profit or accuracy guarantee. Verify live prices and risk.</footer></main></body></html>'
     )
 
@@ -599,7 +599,7 @@ def send_email_alert(subject, body, attachments=(), html_body=None, inline_chart
 def main():
     load_oi_history()
     global NEWS_ITEMS, NEWS_STATUS
-    print("OKX USDT perpetual multi-timeframe scanner starting. PAPER ONLY.")
+    print("OKX USDT perpetual live-market multi-timeframe signal scanner starting. MANUAL EXECUTION ONLY.")
     print(f"Market-data endpoint: {BASE}")
     try:
         instruments = get_json("/api/v5/public/instruments", {"instType": "SWAP"}).get("data", [])
@@ -614,11 +614,11 @@ def main():
             "Scan status: FAILED\n"
             f"{message}\n"
             "No market conclusion is available; this is not a NO TRADE result.\n"
-            "PAPER ONLY — no orders are ever placed.\n",
+            "LIVE MARKET DATA — MANUAL EXECUTION ONLY; this system never places orders.\n",
             encoding="utf-8",
         )
         try:
-            send_email_alert("OKX Futures Paper Scanner: FAILED", message)
+            send_email_alert("OKX Live Market Signal Scanner: FAILED", message)
         except Exception as alert_exc:
             print(f"Failure email alert failed: {alert_exc}")
         raise SystemExit(message)
@@ -739,7 +739,7 @@ def main():
         "candidate_count": candidate_count,
         "analysis_error_count": len(analysis_errors),
         "signals": dashboard_signals,
-        "mode": "PAPER ONLY - no orders are placed"
+        "mode": "LIVE MARKET DATA — MANUAL EXECUTION; no orders are placed"
     }
     (dashboard_dir / "data").mkdir(parents=True, exist_ok=True)
     (dashboard_dir / "data" / "latest.json").write_text(
@@ -766,7 +766,7 @@ def main():
         file.write("News: CoinDesk/Cointelegraph/The Block recent RSS headlines with keyword-based risk filter; not AI sentiment.\n")
         file.write("OI trend: current OI/price compared with the prior scheduled-run snapshot.\n")
         file.write("Experimental rule-based scanner; not a validated predictive AI system.\n")
-        file.write("No orders are placed. Validate candidates with paper trading.\n")
+        file.write("No orders are placed by this system. Verify each signal against the current OKX order book and your own risk limits before entering.\n")
         if not results and not analysis_errors and liquid:
             file.write("NO TRADE: no setup met all filters.\n")
         for row in results[:20]:
@@ -783,7 +783,7 @@ def main():
         f"BTC 1h/4h market bias: {market_bias}",
         f"Recent news headlines loaded: {len(NEWS_ITEMS)}; status: {NEWS_STATUS} (keyword risk filter; not AI sentiment)",
         f"Signal charts generated and attached: {len(chart_paths)} (all generated charts are also in the GitHub Actions artifact).",
-        "PAPER ONLY — no orders have been placed.",
+        "LIVE MARKET DATA — MANUAL EXECUTION ONLY; no orders have been placed by this system.",
         "Experimental research output; verify manually. No win-rate guarantee.",
         "News: CoinDesk, Cointelegraph and The Block RSS; keyword risk scoring only, not AI sentiment or a guarantee of complete coverage.",
         f"News status: {NEWS_STATUS}. If unavailable, all other mandatory market and risk checks remain active.",
