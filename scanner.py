@@ -74,6 +74,20 @@ def load_news():
                 title = (entry.findtext("title") or entry.findtext("{http://www.w3.org/2005/Atom}title") or "").strip()
                 description = (entry.findtext("description") or entry.findtext("{http://www.w3.org/2005/Atom}summary") or "").strip()
                 published = (entry.findtext("pubDate") or entry.findtext("{http://www.w3.org/2005/Atom}updated") or "")
+                link = (entry.findtext("link") or "").strip()
+                if not link:
+                    link_node = entry.find("{http://www.w3.org/2005/Atom}link")
+                    if link_node is not None:
+                        link = (link_node.attrib.get("href") or "").strip()
+                published_utc = None
+                try:
+                    from email.utils import parsedate_to_datetime
+                    parsed_published = parsedate_to_datetime(published)
+                    if parsed_published.tzinfo is None:
+                        parsed_published = parsed_published.replace(tzinfo=dt.timezone.utc)
+                    published_utc = parsed_published.astimezone(dt.timezone.utc).isoformat(timespec="seconds")
+                except Exception:
+                    pass
                 text_blob = re.sub(r"<[^>]+>", " ", title + " " + description)
                 text_blob = re.sub(r"\s+", " ", text_blob).strip()
                 if not title:
@@ -91,6 +105,7 @@ def load_news():
                 neg = sum(term in lower for term in NEGATIVE_NEWS)
                 risk = any(term in lower for term in HIGH_RISK_NEWS)
                 found.append({"source": source, "title": title[:300], "text": text_blob[:1200],
+                              "link": link, "published_utc": published_utc,
                               "positive": pos, "negative": neg, "high_risk": risk})
         except Exception as exc:
             errors.append(f"{source}: {type(exc).__name__}: {exc}")
@@ -754,6 +769,11 @@ def main():
         "candidate_count": candidate_count,
         "analysis_error_count": len(analysis_errors),
         "signals": dashboard_signals,
+        "news_items": [
+            {key: item.get(key) for key in ("source", "title", "link", "published_utc", "positive", "negative", "high_risk")}
+            for item in NEWS_ITEMS[:30]
+        ],
+        "news_updated_at_utc": scan_time if NEWS_STATUS == "AVAILABLE" else None,
         "mode": "LIVE MARKET DATA — MANUAL EXECUTION; no orders are placed"
     }
     (dashboard_dir / "data").mkdir(parents=True, exist_ok=True)
