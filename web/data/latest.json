@@ -1,6 +1,6 @@
 {
   "scan_status": "COMPLETE",
-  "scan_time_utc": "2026-12-23T15:27:11+00:00",
+  "scan_time_utc": "2026-12-23T15:28:24+00:00",
   "news_status": "AVAILABLE",
   "news_feed_status": {
     "CoinDesk": "AVAILABLE",
@@ -8,14 +8,14 @@
     "The Block": "AVAILABLE"
   },
   "btc_market_bias": "NEUTRAL",
-  "symbols_scanned": 99,
+  "symbols_scanned": 98,
   "candidate_count": 0,
   "analysis_error_count": 0,
   "signals": [],
   "news_items": [
     {
       "source": "CoinDesk",
-      "title": "Live updates: Bitcoin trading near $47,000 as fresh inflation data will keep Fed on hawkish path",
+      "title": "Live updates: Bitcoin slips back to $46,000 as inflation data points to more rate hikes",
       "link": "https://www.coindesk.com/tech/2026/12/23/live-updates-bitcoin-trading-near-usd47-000-ahead-of-key-inflation-data",
       "published_utc": "2026-12-23T12:56:21+00:00",
       "positive": 0,
@@ -284,6 +284,6 @@
       "high_risk": false
     }
   ],
-  "news_updated_at_utc": "2026-12-23T15:27:11+00:00",
+  "news_updated_at_utc": "2026-12-23T15:28:24+00:00",
   "mode": "LIVE MARKET DATA \u2014 MANUAL EXECUTION; no orders are placed"
 }
