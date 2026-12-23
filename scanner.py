@@ -719,6 +719,9 @@ def main():
     dashboard_dir = Path("web")
     chart_dir = dashboard_dir / "charts"
     chart_dir.mkdir(parents=True, exist_ok=True)
+    # Remove old charts so a NO TRADE or FAILED scan cannot leave a stale chart visible.
+    for old_chart in chart_dir.glob("*.png"):
+        old_chart.unlink()
     dashboard_signals = []
     for row in results:
         public_row = {key: value for key, value in row.items() if not key.startswith("_")}
