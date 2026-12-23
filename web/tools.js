@@ -14,7 +14,7 @@ function calculate(){
  const warn=margin>balance?"Estimated margin exceeds your entered account balance. Reduce size or leverage only after checking exchange margin rules.":margin>balance*.8?"This position would use more than 80% of the entered balance as estimated initial margin. This is a high capital concentration.":"Estimated margin is within the entered balance. Actual exchange margin and liquidation depend on account mode, maintenance tiers and other positions.";
  set("marginWarning",warn);return {balance,riskPct,lev,entry,stop,feePct,side,risk,qty,notional,margin,fees,lossAtStop,distance};
 }
-function dailyGuard(){
+async function importLatestSignal(){\n const status=$("signalImportStatus");status.textContent="Checking the latest scanner report…";\n try{const response=await fetch("./data/latest.json?ts="+Date.now(),{cache:"no-store"});if(!response.ok)throw Error("Latest scanner data is unavailable");const data=await response.json();const signal=Array.isArray(data.signals)?data.signals[0]:null;\n if(data.scan_status!=="COMPLETE")throw Error("Latest scan is not COMPLETE. Do not import a partial or failed scan.");\n if(!data.scan_time_utc||Date.now()-Date.parse(data.scan_time_utc)>45*60*1000)throw Error("Latest scan is older than 45 minutes. Wait for a fresh scan.");\n if(!signal||!(Number(signal.entry_reference)>0&&Number(signal.stop_loss)>0))throw Error("There is no qualified setup with valid entry and stop levels. NO TRADE is valid.");\n $("direction").value=signal.side;$("entry").value=signal.entry_reference;$("stop").value=signal.stop_loss;$("journalSymbol").value=signal.symbol||"";$("journalSide").value=signal.side;$("journalEntry").value=signal.entry_reference;$("journalFee").value=$("feePct").value;calculate();dailyGuard();status.textContent="Loaded "+signal.side+" "+signal.symbol+" from scan at "+new Date(data.scan_time_utc).toLocaleString()+". Verify current OKX price, spread and contract details before using it.";\n }catch(error){status.textContent=error.message}\n}\nfunction dailyGuard(){
  const balance=n("balance"),loss=n("dailyLoss"),pct=n("dailyLimitPct");
  if(!(balance>0&&loss>=0&&pct>0&&pct<=100)){set("dailyBudget","—");set("dailyStatus","Enter valid balance, realized loss and limit.");return}
  const budget=balance*pct/100,remaining=Math.max(0,budget-loss);set("dailyBudget",money(budget));
@@ -44,5 +44,5 @@ function exportJournal(){
  const csv=[cols.join(","),...rows.map(r=>[r.time,r.symbol,r.side,r.entry,r.exit,r.qty,r.fee,r.pnl,r.notes].map(q).join(","))].join("\r\n");
  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="okx-trade-journal.csv";a.click();URL.revokeObjectURL(url);set("journalStatus","CSV export created. Keep it as a backup of this device's journal.")
 }
-$("saveTrade").addEventListener("click",saveTrade);$("exportJournal").addEventListener("click",exportJournal);
+$("importSignal").addEventListener("click",importLatestSignal);\n$("saveTrade").addEventListener("click",saveTrade);$("exportJournal").addEventListener("click",exportJournal);
 calculate();dailyGuard();renderJournal();
