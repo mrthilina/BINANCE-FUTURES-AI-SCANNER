@@ -60,3 +60,22 @@
 .live-placeholder{text-align:center!important;color:var(--muted);padding:18px!important}
 .monitor-footnote{font-size:10px;line-height:1.6;color:var(--muted);margin:12px 0 0}
 @media(max-width:600px){.monitor-stats{gap:6px}.monitor-stats>div{padding:8px}.monitor-stats b{font-size:10px}.monitor-summary strong{font-size:12px}}
+
+
+/* Scanned coins directory */
+.scanned-panel{margin:16px 0;overflow:hidden}
+.scanned-toolbar{display:grid;grid-template-columns:1fr minmax(160px,.55fr);gap:9px;margin:12px 0}
+.scanned-toolbar input,.scanned-toolbar select{min-width:0;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#091322;color:var(--text);font:inherit;font-size:12px}
+.scanned-meta{color:var(--muted);font-size:10px;margin:0 0 9px}
+.scanned-list-wrap{max-height:440px;overflow:auto;border:1px solid var(--line);border-radius:11px}
+.scanned-table{width:100%;border-collapse:collapse;font-size:11px}
+.scanned-table th,.scanned-table td{padding:10px 11px;text-align:right;border-bottom:1px solid #ffffff0d;white-space:nowrap}
+.scanned-table th{position:sticky;top:0;background:#101d30;color:var(--muted);font-size:8px;letter-spacing:.8px;z-index:1}
+.scanned-table th:first-child,.scanned-table td:first-child{text-align:left}
+.scanned-table tr:last-child td{border-bottom:0}
+.scanned-coin{display:flex;align-items:center;gap:9px;text-align:left!important}
+.scanned-coin b{font-size:9px;color:var(--muted);width:20px}
+.scanned-coin span{font-weight:850;color:#e3edff}
+.scanned-volume{font-variant-numeric:tabular-nums;color:#c9d9f3}
+.scanned-badge{display:inline-block;padding:4px 7px;border-radius:20px;background:#12352f;color:#83e5c4;font-size:8px;font-weight:850;letter-spacing:.5px}
+@media(max-width:480px){.scanned-toolbar{grid-template-columns:1fr}.scanned-table th,.scanned-table td{padding:9px 8px}}
