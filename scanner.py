@@ -289,13 +289,16 @@ def analyze_symbol(symbol, quote_volume, market_bias):
         macd = ema(close, 12) - ema(close, 26)
         signal_line = ema(macd, 9)
         hist = float((macd - signal_line).iloc[-1])
+        macd_value = float(macd.iloc[-1])
+        macd_signal_value = float(signal_line.iloc[-1])
         avg_vol = float(df["volume"].iloc[-21:-1].mean())
         vol_ratio = float(df["volume"].iloc[-1] / avg_vol) if avg_vol > 0 else 0.0
         atr = float(true_range_atr(df).iloc[-1])
         entry = float(close.iloc[-1])
         candle_open = float(df["open"].iloc[-1])
 
-        states = {tf: timeframe_state(frames[tf])[0] for tf in TIMEFRAMES}
+        timeframe_metrics = {tf: timeframe_state(frames[tf]) for tf in TIMEFRAMES}
+        states = {tf: timeframe_metrics[tf][0] for tf in TIMEFRAMES}
         funding, open_interest, open_interest_usd = market_context(symbol)
         OI_CURRENT[symbol] = (open_interest_usd, entry)
         oi_change_pct, oi_label = oi_trend_for(symbol, open_interest_usd, entry)
@@ -402,6 +405,15 @@ def analyze_symbol(symbol, quote_volume, market_bias):
             "tp3": round(tp3, 10),
             "risk_reward_tp1": "1:1",
             "rsi_15m": round(r, 2),
+            "macd_15m": round(macd_value, 10),
+            "macd_signal_15m": round(macd_signal_value, 10),
+            "macd_histogram_15m": round(hist, 10),
+            "ema20_15m": round(timeframe_metrics["15m"][2], 10),
+            "ema50_15m": round(timeframe_metrics["15m"][3], 10),
+            "ema20_1h": round(timeframe_metrics["1h"][2], 10),
+            "ema50_1h": round(timeframe_metrics["1h"][3], 10),
+            "ema20_4h": round(timeframe_metrics["4h"][2], 10),
+            "ema50_4h": round(timeframe_metrics["4h"][3], 10),
             "volume_ratio_15m": round(vol_ratio, 2),
             "funding_rate": funding,
             "open_interest": open_interest,
