@@ -9,7 +9,7 @@ on:
       - "web/data/latest.json"
       - "web/charts/**"
   schedule:
-    - cron: "*/15 * * * *
+    - cron: "*/15 * * * *"
 
 permissions:
   contents: write
