@@ -36,6 +36,12 @@ jobs:
         working-directory: mobile
         run: npm install
 
+      - name: Prepare app web assets
+        working-directory: mobile
+        run: |
+          mkdir -p www
+          cp -R ../web/. www/
+
       - name: Add Android platform
         working-directory: mobile
         run: npx cap add android
