@@ -1,4 +1,5 @@
 name: Build OKX Signal Desk Android APK
+# Generates a debug-installable APK for device testing.
 
 on:
   workflow_dispatch:
