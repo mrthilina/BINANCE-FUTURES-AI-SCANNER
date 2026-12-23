@@ -1,21 +1,18 @@
-name: OKX USDT Perpetual Paper Scanner
+name: OKX USDT Perpetual Live Market Signal Scanner
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
-      - scanner-mtf-improvements
   schedule:
     - cron: "*/15 * * * *"
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: futures-paper-scanner
+  group: okx-live-market-signal-scanner
   cancel-in-progress: false
 
 jobs:
@@ -43,7 +40,7 @@ jobs:
         run: python -m py_compile scanner.py
       - name: Run indicator unit tests
         run: python -m unittest discover -s tests -v
-      - name: Run public-market scanner (paper only)
+      - name: Scan live OKX market data (manual order execution only)
         env:
           OKX_API_BASE: ${{ vars.OKX_API_BASE }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
@@ -56,27 +53,13 @@ jobs:
         with:
           path: oi_history.json
           key: oi-history-${{ github.ref_name }}-${{ github.run_id }}
-      - name: Configure GitHub Pages
-        if: success()
-        id: pages
-        continue-on-error: true
-        uses: actions/configure-pages@v5
-      - name: Upload mobile dashboard
-        if: success() && steps.pages.outcome == 'success'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: web
-      - name: Deploy mobile dashboard
-        if: success() && steps.pages.outcome == 'success'
-        continue-on-error: true
-        id: deployment
-        uses: actions/deploy-pages@v4
-      - name: Upload scan results
+      - name: Upload private mobile dashboard and scan results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: futures-scan-results
+          name: okx-live-dashboard-and-scan-${{ github.run_number }}
           path: |
+            web/
             signals.csv
             scan_summary.txt
             chart_images/*.png
