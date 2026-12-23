@@ -165,6 +165,18 @@ def main():
                 trade["tracking_status"] = "TEMPORARILY_UNAVAILABLE"
                 trade["tracking_error"] = type(exc).__name__ + ": " + str(exc)[:180]
 
+    current_identity = history.get("current_signal_identity")
+    if current_identity:
+        current_symbol, current_side = current_identity.split("|", 1)
+        still_active = any(
+            t.get("symbol") == current_symbol
+            and t.get("side") == current_side
+            and t.get("status") in ("OPEN", "TP1_HIT", "TP2_HIT")
+            for t in trades
+        )
+        if not still_active:
+            history["current_signal_identity"] = None
+
     trades.sort(key=lambda item: item.get("opened_at_utc", ""), reverse=True)
     history = {
         "updated_at_utc": utc_now(),
