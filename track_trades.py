@@ -94,13 +94,16 @@ def evaluate_trade(trade, frame):
             )
             trade["closed_at_utc"] = dt.datetime.fromtimestamp(ts / 1000, dt.timezone.utc).isoformat(timespec="seconds")
             trade["last_checked_ms"] = ts
+            trade["last_checked_at_utc"] = dt.datetime.fromtimestamp((ts + 900000) / 1000, dt.timezone.utc).isoformat(timespec="seconds")
             break
         for i in target_hits_now:
             hits.append(str(i))
             trade["status"] = "TP" + str(i) + "_HIT"
             trade["last_target_touched"] = i
+            trade.setdefault("target_hit_times", {})[str(i)] = dt.datetime.fromtimestamp((ts + 900000) / 1000, dt.timezone.utc).isoformat(timespec="seconds")
             trade["outcome_note"] = "TP" + str(i) + " level touched by a completed 15m candle; actual fill is not verified."
         trade["last_checked_ms"] = ts
+        trade["last_checked_at_utc"] = dt.datetime.fromtimestamp((ts + 900000) / 1000, dt.timezone.utc).isoformat(timespec="seconds")
         if "3" in hits:
             trade["status"] = "TP3_HIT"
             trade["exit_reference"] = trade.get("tp3")
@@ -115,28 +118,25 @@ def main():
     if not isinstance(trades, list):
         trades = []
 
-    for signal in latest.get("signals", []) if isinstance(latest.get("signals"), list) else []:
-        if signal.get("side") not in ("LONG", "SHORT") or not signal.get("symbol"):
-            continue
-        active_same = any(
-            t.get("status") in ("OPEN", "TP1_HIT", "TP2_HIT")
-            and t.get("symbol") == signal.get("symbol")
-            and t.get("side") == signal.get("side")
-            and str(t.get("entry_reference")) == str(signal.get("entry_reference"))
-            and str(t.get("stop_loss")) == str(signal.get("stop_loss"))
-            for t in trades
-        )
-        if active_same:
-            continue
+    signals = latest.get("signals", []) if isinstance(latest.get("signals"), list) else []
+    signal = signals[0] if signals else None
+    identity = None
+    if signal and signal.get("side") in ("LONG", "SHORT") and signal.get("symbol"):
+        identity = signal["symbol"] + "|" + signal["side"]
+    current_identity = history.get("current_signal_identity")
+    if identity and identity != current_identity:
         seed = "|".join(str(signal.get(k, "")) for k in ("time_utc", "symbol", "side", "entry_reference", "stop_loss"))
         trade_id = hashlib.sha256(seed.encode()).hexdigest()[:16]
         record = dict(signal)
+        opened_at = signal.get("time_utc") or latest.get("scan_time_utc") or utc_now()
         record.update({
             "id": trade_id,
-            "opened_at_utc": signal.get("time_utc") or latest.get("scan_time_utc") or utc_now(),
-            "last_checked_ms": iso_ms(signal.get("time_utc") or latest.get("scan_time_utc")),
+            "opened_at_utc": opened_at,
+            "last_checked_ms": iso_ms(opened_at),
+            "last_checked_at_utc": opened_at,
             "status": "OPEN",
             "target_hits": [],
+            "target_hit_times": {},
             "same_candle_sl_tp_ambiguous": False,
             "outcome_note": "Waiting for completed 15m candles to touch a level.",
         })
@@ -149,6 +149,10 @@ def main():
                 shutil.copy2(source_path, saved)
                 record["chart_url"] = "./charts/history/" + saved.name
         trades.append(record)
+        history["current_signal_identity"] = identity
+    elif not identity and latest.get("scan_status") == "COMPLETE":
+        # A clean NO TRADE scan ends the previous signal episode.
+        history["current_signal_identity"] = None
 
     # Update every still-open historical signal, even when the latest scan is NO TRADE.
     for trade in trades:
@@ -164,6 +168,7 @@ def main():
     trades.sort(key=lambda item: item.get("opened_at_utc", ""), reverse=True)
     history = {
         "updated_at_utc": utc_now(),
+        "current_signal_identity": history.get("current_signal_identity"),
         "tracking_note": "Candle level touches are estimates, not verified fills. Same-candle SL/TP is resolved conservatively as SL first.",
         "trades": trades[:300],
     }
