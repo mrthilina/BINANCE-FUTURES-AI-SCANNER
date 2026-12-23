@@ -2,6 +2,13 @@ name: OKX Separate Historical Performance Test
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "backtest.py"
+      - "scanner.py"
+      - ".github/workflows/backtest.yml"
   schedule:
     - cron: "17 3 * * 1"
 
