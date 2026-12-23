@@ -1,6 +1,6 @@
 {
   "scan_status": "COMPLETE",
-  "scan_time_utc": "2026-12-23T11:32:42+00:00",
+  "scan_time_utc": "2026-12-23T11:49:49+00:00",
   "news_status": "AVAILABLE",
   "news_feed_status": {
     "CoinDesk": "AVAILABLE",
@@ -8,7 +8,7 @@
     "The Block": "AVAILABLE"
   },
   "btc_market_bias": "NEUTRAL",
-  "symbols_scanned": 106,
+  "symbols_scanned": 107,
   "candidate_count": 0,
   "analysis_error_count": 0,
   "signals": [],
@@ -275,15 +275,15 @@
       "high_risk": false
     },
     {
-      "source": "Cointelegraph",
-      "title": "South Korea\u2019s top Bitcoin treasury firm plans to sell all its Bitcoin",
-      "link": "https://cointelegraph.com/news/south-korea-bitmax-sell-551-5-btc?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-      "published_utc": "2026-12-22T11:40:44+00:00",
+      "source": "The Block",
+      "title": "\u2018No-fail mission\u2019: US lawmakers press financial and crypto firms on quantum readiness",
+      "link": "https://www.theblock.co/news/regulation/2026-12-23-us-lawmakers-press-financial-firms-quantum-readiness-456632",
+      "published_utc": "2026-12-23T07:31:47+00:00",
       "positive": 0,
       "negative": 0,
       "high_risk": false
     }
   ],
-  "news_updated_at_utc": "2026-12-23T11:32:42+00:00",
+  "news_updated_at_utc": "2026-12-23T11:49:49+00:00",
   "mode": "LIVE MARKET DATA \u2014 MANUAL EXECUTION; no orders are placed"
 }
