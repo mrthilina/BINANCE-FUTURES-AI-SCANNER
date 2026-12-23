@@ -792,6 +792,7 @@ def main():
         "news_feed_status": NEWS_FEED_STATUS,
         "btc_market_bias": market_bias,
         "symbols_scanned": len(liquid),
+        "scanned_coins": [{"symbol": symbol, "quote_volume_24h": round(volume, 2)} for symbol, volume in sorted(liquid, key=lambda item: item[1], reverse=True)],
         "candidate_count": candidate_count,
         "analysis_error_count": len(analysis_errors),
         "signals": dashboard_signals,
