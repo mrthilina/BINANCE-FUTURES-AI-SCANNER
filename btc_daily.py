@@ -50,7 +50,7 @@ def analyse():
     news_risk = False
     try:
         items, _errors = s.load_news()
-        news_status = "PARTIAL" if errors else "AVAILABLE"
+        news_status = "PARTIAL" if _errors else "AVAILABLE"
         news_feed_status = dict(s.NEWS_FEED_STATUS)
         news_titles = [x["title"] for x in items[:3]]
         news_risk = any(x["high_risk"] for x in items)
