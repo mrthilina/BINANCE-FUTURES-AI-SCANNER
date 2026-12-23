@@ -1,6 +1,6 @@
 {
   "scan_status": "COMPLETE",
-  "scan_time_utc": "2026-12-23T14:32:18+00:00",
+  "scan_time_utc": "2026-12-23T15:17:05+00:00",
   "news_status": "AVAILABLE",
   "news_feed_status": {
     "CoinDesk": "AVAILABLE",
@@ -8,7 +8,7 @@
     "The Block": "AVAILABLE"
   },
   "btc_market_bias": "NEUTRAL",
-  "symbols_scanned": 103,
+  "symbols_scanned": 99,
   "candidate_count": 0,
   "analysis_error_count": 0,
   "signals": [],
@@ -240,6 +240,15 @@
     },
     {
       "source": "The Block",
+      "title": "Ethereum Foundation tests whether AI can handle the network\u2019s future upgrades",
+      "link": "https://www.theblock.co/news/ecosystems/2026-12-23-ethereum-foundation-tests-whether-ai-can-handle-networks-future-upgrades-456647",
+      "published_utc": "2026-12-23T14:55:49+00:00",
+      "positive": 1,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "The Block",
       "title": "\u2018No-fail mission\u2019: US lawmakers press financial and crypto firms on quantum readiness",
       "link": "https://www.theblock.co/news/regulation/2026-12-23-us-lawmakers-press-financial-firms-quantum-readiness-456632",
       "published_utc": "2026-12-23T07:31:47+00:00",
@@ -273,17 +282,8 @@
       "positive": 0,
       "negative": 1,
       "high_risk": false
-    },
-    {
-      "source": "The Block",
-      "title": "Circle backs Variational with $300 million as Omni moves to Arc",
-      "link": "https://www.theblock.co/news/business/2026-12-22-circle-backs-variational-with-300-million-as-omni-moves-to-arc-456579",
-      "published_utc": "2026-12-22T15:07:29+00:00",
-      "positive": 1,
-      "negative": 0,
-      "high_risk": false
     }
   ],
-  "news_updated_at_utc": "2026-12-23T14:32:18+00:00",
+  "news_updated_at_utc": "2026-12-23T15:17:05+00:00",
   "mode": "LIVE MARKET DATA \u2014 MANUAL EXECUTION; no orders are placed"
 }
