@@ -108,7 +108,7 @@ def load_news():
                 if published_dt and published_dt < cutoff:
                     continue
                 text_blob = re.sub(r"<[^>]+>", " ", title + " " + description)
-                text_blob = re.sub(r"\\s+", " ", text_blob).strip()
+                text_blob = re.sub(r"\s+", " ", text_blob).strip()
                 lower = text_blob.lower()
                 pos = sum(term in lower for term in POSITIVE_NEWS)
                 neg = sum(term in lower for term in NEGATIVE_NEWS)
