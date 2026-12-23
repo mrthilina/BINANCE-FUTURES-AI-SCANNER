@@ -1,31 +1,31 @@
 {
   "report_type": "HISTORICAL_BACKTEST_SIMULATION",
-  "generated_utc": "2026-12-23T10:37:38.141848+00:00",
+  "generated_utc": "2026-12-23T15:31:34.916257+00:00",
   "symbols": [
     "BTC-USDT-SWAP",
     "ETH-USDT-SWAP",
     "ZEC-USDT-SWAP",
     "SOXL-USDT-SWAP",
-    "SOL-USDT-SWAP"
+    "ANTHROPIC-USDT-SWAP"
   ],
   "lookback": "up to 30 days of completed 15m candles",
-  "first_trade_utc": "2026-12-02 14:45:00+00:00",
+  "first_trade_utc": "2026-12-02 21:45:00+00:00",
   "last_trade_utc": "2026-12-22 13:30:00+00:00",
-  "trades": 77,
-  "wins": 47,
-  "losses": 30,
+  "trades": 61,
+  "wins": 39,
+  "losses": 22,
   "breakeven": 0,
-  "win_rate_pct": 61.04,
+  "win_rate_pct": 63.93,
   "win_rate_definition": "share of trades with positive net return after modeled fees and slippage; TIME_EXIT trades are classified by net result",
-  "profit_factor_net": 1.37,
-  "average_net_trade_pct": 0.1856,
-  "average_net_win_pct": 1.126,
-  "average_net_loss_pct": -1.2876,
-  "max_consecutive_net_losses": 6,
-  "max_consecutive_net_wins": 9,
-  "net_compounded_return_pct": 14.59,
+  "profit_factor_net": 1.297,
+  "average_net_trade_pct": 0.1536,
+  "average_net_win_pct": 1.0485,
+  "average_net_loss_pct": -1.4329,
+  "max_consecutive_net_losses": 5,
+  "max_consecutive_net_wins": 7,
+  "net_compounded_return_pct": 9.23,
   "return_method": "Illustrative sequential compounding in chronological trade order; overlapping symbol positions are not capital-netted and this is not a realizable portfolio equity curve.",
-  "max_drawdown_pct": 8.94,
+  "max_drawdown_pct": 7.69,
   "fees_per_side_pct": 0.05,
   "slippage_per_side_pct": 0.02,
   "execution_assumptions": [
@@ -36,10 +36,10 @@
   ],
   "symbols_breakdown": {
     "BTC-USDT-SWAP": {
-      "trades": 23,
+      "trades": 21,
       "net_positive": 15,
-      "net_negative": 8,
-      "mean_net_return_pct": 0.2579
+      "net_negative": 6,
+      "mean_net_return_pct": 0.3511
     },
     "ETH-USDT-SWAP": {
       "trades": 18,
@@ -47,17 +47,11 @@
       "net_negative": 7,
       "mean_net_return_pct": 0.1824
     },
-    "SOL-USDT-SWAP": {
-      "trades": 16,
-      "net_positive": 9,
-      "net_negative": 7,
-      "mean_net_return_pct": 0.386
-    },
     "SOXL-USDT-SWAP": {
-      "trades": 3,
-      "net_positive": 1,
-      "net_negative": 2,
-      "mean_net_return_pct": -1.4741
+      "trades": 5,
+      "net_positive": 2,
+      "net_negative": 3,
+      "mean_net_return_pct": -0.9229
     },
     "ZEC-USDT-SWAP": {
       "trades": 17,
