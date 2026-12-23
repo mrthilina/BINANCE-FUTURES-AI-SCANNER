@@ -1,6 +1,6 @@
 {
   "scan_status": "COMPLETE",
-  "scan_time_utc": "2026-12-23T15:26:15+00:00",
+  "scan_time_utc": "2026-12-23T15:27:11+00:00",
   "news_status": "AVAILABLE",
   "news_feed_status": {
     "CoinDesk": "AVAILABLE",
@@ -284,6 +284,6 @@
       "high_risk": false
     }
   ],
-  "news_updated_at_utc": "2026-12-23T15:26:15+00:00",
+  "news_updated_at_utc": "2026-12-23T15:27:11+00:00",
   "mode": "LIVE MARKET DATA \u2014 MANUAL EXECUTION; no orders are placed"
 }
