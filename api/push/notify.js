@@ -3,7 +3,7 @@ const { readJson, writeJson } = require("../../lib/push-store");
 
 function authorized(req) {
   const expected = process.env.PUSH_API_SECRET || "";
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  const supplied = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
   if (!expected || !supplied) return false;
   const a = Buffer.from(expected);
   const b = Buffer.from(supplied);
@@ -18,31 +18,52 @@ module.exports = async function handler(req, res) {
   }
   try {
     const payload = req.body && typeof req.body === "object" ? req.body : {};
+    const daily = payload.status === "COMPLETE" && payload.symbol === "BTC-USDT-SWAP" && payload.report_date_utc;
     const signal = Array.isArray(payload.signals) ? payload.signals[0] : null;
-    const previous = await readJson("push/last-signal.json", { key: "" });
-    if (!signal) {
-      if (previous.key) await writeJson("push/last-signal.json", { key: "" });
-      return res.status(200).json({ ok: true, sent: 0, reason: "No qualified signal" });
-    }
-    const key = [signal.symbol, signal.side, signal.stop_loss, signal.tp1].join("|");
-    if (key === previous.key) return res.status(200).json({ ok: true, sent: 0, reason: "Signal already notified" });
-
     const data = await readJson("push/subscriptions.json", { subscriptions: [] });
     const subscriptions = Array.isArray(data.subscriptions) ? data.subscriptions : [];
     if (!subscriptions.length) {
-      await writeJson("push/last-signal.json", { key });
       return res.status(200).json({ ok: true, sent: 0, reason: "No subscribed devices" });
     }
 
     webpush.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
     const origin = "https://binance-futures-ai-scanner-mrthilina.vercel.app";
-    const message = JSON.stringify({
-      title: (signal.side || "NEW") + " · " + (signal.symbol || "OKX signal"),
-      body: "Entry " + (signal.entry_reference ?? "—") + " | SL " + (signal.stop_loss ?? "—") + " | TP1 " + (signal.tp1 ?? "—"),
-      url: origin + "/",
-      image: signal.chart_url ? new URL(signal.chart_url, origin + "/").href : undefined
-    });
-    await writeJson("push/last-signal.json", { key, notifiedAt: new Date().toISOString() });
+    let dedupeKey;
+    let message;
+
+    if (daily) {
+      const previous = await readJson("push/last-btc-daily.json", { date: "" });
+      if (payload.report_date_utc === previous.date) {
+        return res.status(200).json({ ok: true, sent: 0, reason: "BTC daily report already sent" });
+      }
+      const bias = payload.bias || "NO TRADE";
+      const levels = bias === "NO TRADE"
+        ? "Reference " + (payload.price_reference ?? "—") + " | No entry setup"
+        : "Entry " + (payload.entry_reference ?? "—") + " | SL " + (payload.stop_loss ?? "—") + " | TP1 " + (payload.tp1 ?? "—");
+      message = JSON.stringify({
+        title: "Daily BTC · " + bias,
+        body: levels + " | 1D " + (payload.trend_1d || "—") + " · 4H " + (payload.trend_4h || "—") + " · 1H " + (payload.trend_1h || "—"),
+        url: origin + "/"
+      });
+      dedupeKey = payload.report_date_utc;
+      await writeJson("push/last-btc-daily.json", { date: dedupeKey, notifiedAt: new Date().toISOString() });
+    } else if (signal) {
+      const previous = await readJson("push/last-signal.json", { key: "" });
+      const key = [signal.symbol, signal.side, signal.stop_loss, signal.tp1].join("|");
+      if (key === previous.key) return res.status(200).json({ ok: true, sent: 0, reason: "Signal already notified" });
+      message = JSON.stringify({
+        title: (signal.side || "NEW") + " · " + (signal.symbol || "OKX signal"),
+        body: "Entry " + (signal.entry_reference ?? "—") + " | SL " + (signal.stop_loss ?? "—") + " | TP1 " + (signal.tp1 ?? "—"),
+        url: origin + "/",
+        image: signal.chart_url ? new URL(signal.chart_url, origin + "/").href : undefined
+      });
+      dedupeKey = key;
+      await writeJson("push/last-signal.json", { key, notifiedAt: new Date().toISOString() });
+    } else {
+      const previous = await readJson("push/last-signal.json", { key: "" });
+      if (previous.key) await writeJson("push/last-signal.json", { key: "" });
+      return res.status(200).json({ ok: true, sent: 0, reason: "No qualified signal" });
+    }
 
     let sent = 0;
     const remaining = [];
@@ -55,6 +76,7 @@ module.exports = async function handler(req, res) {
         if (error.statusCode !== 404 && error.statusCode !== 410) remaining.push(subscription);
       }
     }
+    if (!daily) await writeJson("push/last-signal.json", { key: dedupeKey, notifiedAt: new Date().toISOString() });
     await writeJson("push/subscriptions.json", { subscriptions: remaining });
     return res.status(200).json({ ok: true, sent, total: subscriptions.length });
   } catch (error) {
