@@ -45,11 +45,13 @@ def analyse():
         raise RuntimeError("Invalid BTC indicator values")
 
     news_status = "UNAVAILABLE"
+    news_feed_status = dict(s.NEWS_FEED_STATUS)
     news_titles = []
     news_risk = False
     try:
         items, _errors = s.load_news()
-        news_status = "AVAILABLE"
+        news_status = "PARTIAL" if errors else "AVAILABLE"
+        news_feed_status = dict(s.NEWS_FEED_STATUS)
         news_titles = [x["title"] for x in items[:3]]
         news_risk = any(x["high_risk"] for x in items)
     except Exception:
@@ -96,6 +98,7 @@ def analyse():
         "trend_4h": trends["4H"],
         "trend_1h": trends["1H"],
         "news_status": news_status,
+        "news_feed_status": news_feed_status,
         "news_headlines": news_titles,
         "news_high_risk": news_risk,
         "report_date_utc": now.date().isoformat(),
