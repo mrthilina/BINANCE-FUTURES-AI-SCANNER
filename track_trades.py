@@ -107,7 +107,7 @@ def evaluate_trade(trade, frame):
         if "3" in hits:
             trade["status"] = "TP3_HIT"
             trade["exit_reference"] = trade.get("tp3")
-            trade["closed_at_utc"] = dt.datetime.fromtimestamp(ts / 1000, dt.timezone.utc).isoformat(timespec="seconds")
+            trade["closed_at_utc"] = dt.datetime.fromtimestamp((ts + 900000) / 1000, dt.timezone.utc).isoformat(timespec="seconds")
             break
 
 
