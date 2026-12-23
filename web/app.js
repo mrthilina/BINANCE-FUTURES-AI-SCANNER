@@ -103,7 +103,17 @@ function render(d){
 async function load(){try{const r=await fetch("./data/latest.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("Latest scan data is not available");const d=await r.json();if(!d||typeof d!=="object"||!Array.isArray(d.signals))throw Error("Scan data format is invalid");render(d)}catch(e){$("connection").textContent="Waiting for scan artifact";$("statusDot").className="offline";$("scanStatus").textContent="NO DATA";$("scanTime").textContent=e.message}}
 const alertButton=$("enableAlerts");
 if(alertButton){
- if("Notification" in window&&Notification.permission==="granted"){navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription()).then(sub=>{if(sub){alertButton.textContent="Background alerts ON";$("testAlerts").hidden=false;setAlertStatus("Background push is registered on this device.")}else{alertButton.textContent="Enable background alerts";setAlertStatus("Notification permission is already allowed. Tap to register this device for background push.")}}).catch(()=>{})}
+ if("Notification" in window&&Notification.permission==="granted"){
+  navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription()).then(async sub=>{
+   if(sub){
+    const saved=await fetch("/api/push/subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(sub.toJSON())});
+    if(!saved.ok)throw Error("Device registration could not be confirmed");
+    alertButton.textContent="Background alerts ON";$("testAlerts").hidden=false;setAlertStatus("This device is registered for background push. Send a test notification to verify delivery.");
+   }else{
+    alertButton.textContent="Enable background alerts";setAlertStatus("Notification permission is already allowed. Tap to register this device for background push.");
+   }
+  }).catch(e=>setAlertStatus("Push registration check failed: "+e.message));
+ }
  alertButton.addEventListener("click",enableAlerts);
  const testButton=$("testAlerts");if(testButton)testButton.addEventListener("click",sendTestAlert);
 }
