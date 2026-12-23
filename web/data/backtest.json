@@ -1,0 +1,10 @@
+{
+  "report_type": "HISTORICAL_BACKTEST_SIMULATION",
+  "status": "NOT_RUN",
+  "generated_utc": null,
+  "trades": 0,
+  "symbols": [],
+  "limitations": [
+    "No historical performance run has completed yet. This is not a live result."
+  ]
+}

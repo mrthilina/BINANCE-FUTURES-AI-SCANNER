@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches:
-      - feature/mobile-dashboard-full-analysis
+      - main
 
 permissions:
   contents: read
@@ -23,10 +23,13 @@ jobs:
         run: python -m py_compile scanner.py backtest.py
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
-      - name: Validate dashboard assets
+      - name: Validate dashboard assets and JSON
         run: |
           test -s web/index.html
           test -s web/app.js
+          test -s web/performance.html
+          test -s web/performance.js
           test -s web/styles.css
           python -m json.tool web/manifest.webmanifest >/dev/null
           python -m json.tool web/data/latest.json >/dev/null
+          python -m json.tool web/data/backtest.json >/dev/null

@@ -5,11 +5,15 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - "web/data/latest.json"
+      - "web/charts/**"
+      - "web/data/backtest.json"
   schedule:
     - cron: "*/15 * * * *"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: okx-live-market-signal-scanner
@@ -41,25 +45,68 @@ jobs:
       - name: Run indicator unit tests
         run: python -m unittest discover -s tests -v
       - name: Scan live OKX market data (manual order execution only)
+        id: live_scan
         env:
           OKX_API_BASE: ${{ vars.OKX_API_BASE }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_APP_PASSWORD: ${{ secrets.SMTP_APP_PASSWORD }}
           ALERT_TO: ${{ secrets.ALERT_TO }}
         run: python scanner.py
+      - name: Publish explicit failed status when scanner did not complete
+        if: always() && steps.live_scan.outcome != 'success'
+        env:
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          path = Path("web/data/latest.json")
+          path.parent.mkdir(parents=True, exist_ok=True)
+          payload = {
+              "scan_status": "FAILED",
+              "scan_time_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+              "news_status": "NOT_CONFIRMED",
+              "btc_market_bias": None,
+              "symbols_scanned": 0,
+              "candidate_count": 0,
+              "analysis_error_count": 0,
+              "signals": [],
+              "failure_reason": "Scanner workflow did not complete successfully. Previous signal deliberately withheld.",
+              "workflow_run_id": os.environ.get("RUN_ID"),
+              "workflow_run_attempt": os.environ.get("RUN_ATTEMPT"),
+              "mode": "LIVE MARKET DATA — MANUAL EXECUTION; no orders are placed"
+          }
+          path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+          PY
       - name: Save open-interest history for next scheduled scan
         if: always() && hashFiles('oi_history.json') != ''
         uses: actions/cache/save@v4
         with:
           path: oi_history.json
           key: oi-history-${{ github.ref_name }}-${{ github.run_id }}
-      - name: Upload private mobile dashboard and scan results
+      - name: Publish latest public-safe dashboard data to private source repository
+        if: always()
+        run: |
+          mkdir -p web/data web/charts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A web/data/latest.json
+          git add -A web/charts || true
+          if git diff --cached --quiet; then
+            echo "Dashboard data unchanged; no publication commit needed."
+          else
+            git commit -m "Publish latest public-safe OKX dashboard snapshot"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - name: Upload private scan diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: okx-live-dashboard-and-scan-${{ github.run_number }}
+          name: okx-live-scan-diagnostics-${{ github.run_number }}
           path: |
-            web/
             signals.csv
             scan_summary.txt
             chart_images/*.png
