@@ -92,7 +92,7 @@ def evaluate_trade(trade, frame):
                 "Stop assumed first: this candle also touched a target, but OHLC data cannot show intrabar order."
                 if target_hits_now else "Stop-loss level touched by a completed 15m candle."
             )
-            trade["closed_at_utc"] = dt.datetime.fromtimestamp(ts / 1000, dt.timezone.utc).isoformat(timespec="seconds")
+            trade["closed_at_utc"] = dt.datetime.fromtimestamp((ts + 900000) / 1000, dt.timezone.utc).isoformat(timespec="seconds")
             trade["last_checked_ms"] = ts
             trade["last_checked_at_utc"] = dt.datetime.fromtimestamp((ts + 900000) / 1000, dt.timezone.utc).isoformat(timespec="seconds")
             break
