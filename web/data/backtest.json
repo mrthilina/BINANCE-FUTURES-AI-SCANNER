@@ -1,10 +1,76 @@
 {
   "report_type": "HISTORICAL_BACKTEST_SIMULATION",
-  "status": "NOT_RUN",
-  "generated_utc": null,
-  "trades": 0,
-  "symbols": [],
+  "generated_utc": "2026-12-23T04:44:10.334480+00:00",
+  "symbols": [
+    "BTC-USDT-SWAP",
+    "ETH-USDT-SWAP",
+    "ZEC-USDT-SWAP",
+    "SOXL-USDT-SWAP",
+    "SOL-USDT-SWAP"
+  ],
+  "lookback": "up to 30 days of completed 15m candles",
+  "first_trade_utc": "2026-12-02 14:45:00+00:00",
+  "last_trade_utc": "2026-12-22 13:30:00+00:00",
+  "trades": 77,
+  "wins": 47,
+  "losses": 30,
+  "breakeven": 0,
+  "win_rate_pct": 61.04,
+  "win_rate_definition": "share of trades with positive net return after modeled fees and slippage; TIME_EXIT trades are classified by net result",
+  "profit_factor_net": 1.37,
+  "average_net_trade_pct": 0.1856,
+  "average_net_win_pct": 1.126,
+  "average_net_loss_pct": -1.2876,
+  "max_consecutive_net_losses": 6,
+  "max_consecutive_net_wins": 9,
+  "net_compounded_return_pct": 14.59,
+  "return_method": "Illustrative sequential compounding in chronological trade order; overlapping symbol positions are not capital-netted and this is not a realizable portfolio equity curve.",
+  "max_drawdown_pct": 8.94,
+  "fees_per_side_pct": 0.05,
+  "slippage_per_side_pct": 0.02,
+  "execution_assumptions": [
+    "Signal evaluated on a completed 15m candle; entry assumed at the next 15m candle open.",
+    "One target and one stop are used for the simplified test; live TP1/TP2/TP3 management is not replayed.",
+    "If stop and target are both touched in one candle, stop is counted first.",
+    "Modeled fees and slippage are charged on entry and exit."
+  ],
+  "symbols_breakdown": {
+    "BTC-USDT-SWAP": {
+      "trades": 23,
+      "net_positive": 15,
+      "net_negative": 8,
+      "mean_net_return_pct": 0.2579
+    },
+    "ETH-USDT-SWAP": {
+      "trades": 18,
+      "net_positive": 11,
+      "net_negative": 7,
+      "mean_net_return_pct": 0.1824
+    },
+    "SOL-USDT-SWAP": {
+      "trades": 16,
+      "net_positive": 9,
+      "net_negative": 7,
+      "mean_net_return_pct": 0.386
+    },
+    "SOXL-USDT-SWAP": {
+      "trades": 3,
+      "net_positive": 1,
+      "net_negative": 2,
+      "mean_net_return_pct": -1.4741
+    },
+    "ZEC-USDT-SWAP": {
+      "trades": 17,
+      "net_positive": 11,
+      "net_negative": 6,
+      "mean_net_return_pct": 0.1955
+    }
+  },
   "limitations": [
-    "No historical performance run has completed yet. This is not a live result."
+    "Approximate price/volume core test, not an exact replay of the live scanner.",
+    "Historical funding, open-interest trend and news are not included.",
+    "Small symbol sample and short lookback; results do not predict future performance.",
+    "Sequential compounding is illustrative; concurrent trades and portfolio capital allocation are not modeled.",
+    "The live scanner requires an OI baseline and news checks that this historical proxy cannot reproduce."
   ]
 }
