@@ -1,11 +1,284 @@
 {
   "scan_status": "COMPLETE",
-  "scan_time_utc": "2026-12-23T10:01:09+00:00",
+  "scan_time_utc": "2026-12-23T10:15:37+00:00",
   "news_status": "AVAILABLE",
   "btc_market_bias": "NEUTRAL",
   "symbols_scanned": 107,
   "candidate_count": 0,
   "analysis_error_count": 0,
   "signals": [],
+  "news_items": [
+    {
+      "source": "CoinDesk",
+      "title": "Inside Claude's review of bitcoin's quantum defenses and the gaps it found",
+      "link": "https://www.coindesk.com/tech/2026/12/23/anthropic-s-claude-flags-gaps-in-bitcoin-s-plan-to-guard-against-quantum-computers",
+      "published_utc": "2026-12-23T06:43:02+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Ethereum's plan to survive quantum computers favors its biggest ETH stakers",
+      "link": "https://www.coindesk.com/tech/2026/12/23/ethereum-s-plan-to-survive-quantum-computers-favors-its-biggest-eth-stakers",
+      "published_utc": "2026-12-23T06:02:31+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Zcash outperformed bitcoin in crypto's latest bounce. That's only half the story.",
+      "link": "https://www.coindesk.com/markets/2026/12/23/zcash-outperformed-bitcoin-in-crypto-s-latest-bounce-that-s-only-half-the-story",
+      "published_utc": "2026-12-23T05:21:39+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Bitcoin jumps to $48,000 as Anthropic's Claude has good things to say on cryptography upgrades",
+      "link": "https://www.coindesk.com/markets/2026/12/22/bitcoin-jumps-to-usd48-000-as-anthropic-s-claude-has-good-things-to-say-on-cryptography-upgrades",
+      "published_utc": "2026-12-22T22:04:29+00:00",
+      "positive": 1,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "CoinDesk",
+      "title": "CFTC sues California over Kalshi legal action, adding to slate of states it's fighting",
+      "link": "https://www.coindesk.com/policy/2026/12/22/cftc-sues-california-over-kalshi-legal-action-adding-to-slate-of-states-it-s-fighting",
+      "published_utc": "2026-12-22T16:39:20+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Circle bets on booming crypto-style trading of stocks, oil with $300 million Variational deal",
+      "link": "https://www.coindesk.com/business/2026/12/22/circle-bets-on-booming-crypto-style-trading-of-stocks-oil-with-usd300-million-variational-deal",
+      "published_utc": "2026-12-22T16:28:39+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Kraken parent names Abra, Virgo as first firms to raise capital through tokenization platform",
+      "link": "https://www.coindesk.com/tokenization/2026/12/22/kraken-parent-names-abra-virgo-as-first-firms-to-raise-capital-through-tokenization-platform",
+      "published_utc": "2026-12-22T13:42:49+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Live updates: Bitcoin jolted higher after Anthropic research note on cryptography",
+      "link": "https://www.coindesk.com/tech/2026/12/22/live-updates-bitcoin-steady-near-usd45-000-as-tech-sector-stumbles",
+      "published_utc": "2026-12-22T12:58:36+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "CoinDesk",
+      "title": "VanEck targets fintechs, stablecoin firms with new tokenized money market fund",
+      "link": "https://www.coindesk.com/tokenization/2026/12/22/vaneck-targets-fintechs-stablecoin-firms-with-new-tokenized-money-market-fund",
+      "published_utc": "2026-12-22T12:23:21+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "CoinDesk",
+      "title": "BitGo wins $100 million in lawsuit against Galaxy Digital",
+      "link": "https://www.coindesk.com/policy/2026/12/22/bitgo-wins-usd100-million-in-lawsuit-against-galaxy-digital",
+      "published_utc": "2026-12-22T11:55:12+00:00",
+      "positive": 0,
+      "negative": 1,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Bitcoin pares gains after rallying to $49K on Anthropic quantum review",
+      "link": "https://cointelegraph.com/markets/bitcoin-pares-rallying-49k-anthropic-quantum-review?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-23T09:38:14+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "China takes another swing at Bitcoin mining, this time targets rig production",
+      "link": "https://cointelegraph.com/news/china-hardware-sales-crypto-mining-ban?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-23T09:00:17+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Here\u2019s what happened in crypto today",
+      "link": "https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-23T05:57:22+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Governments take services offline as AI hackers threaten Christmas",
+      "link": "https://cointelegraph.com/news/governments-take-services-offline-as-ai-hackers-threaten-christmas?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-23T04:07:23+00:00",
+      "positive": 0,
+      "negative": 2,
+      "high_risk": true
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "US lawmakers urge crypto, banks to go post-quantum in \u2018no-fail mission\u2019",
+      "link": "https://cointelegraph.com/news/us-lawmakers-urge-crypto-banks-to-go-post-quantum-in-no-fail-mission?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-23T00:55:18+00:00",
+      "positive": 0,
+      "negative": 1,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Crypto exchange Paribu to cover losses after hot wallet theft",
+      "link": "https://cointelegraph.com/news/crypto-exchange-paribu-halts-withdrawals-after-hot-wallet-incident?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-22T23:02:28+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Gemini expands prediction market business as crypto trading slows",
+      "link": "https://cointelegraph.com/news/gemini-expands-prediction-market-business-crypto-trading-slows?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-22T20:29:20+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Nomura\u2019s crypto trading freeze sends staff to padel courts: Report",
+      "link": "https://cointelegraph.com/news/nomuras-crypto-trading-freeze-sends-staff-padel-courts-report?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-22T19:45:13+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "CoinDesk sale talk surfaces 3 years after Bullish takeover",
+      "link": "https://cointelegraph.com/news/coindesk-sale-talk-surfaces-3-years-after-bullish-takeover?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-22T19:22:24+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "VanEck joins race for stablecoin reserves ahead of GENIUS Act rollout",
+      "link": "https://cointelegraph.com/news/vaneck-tokenized-money-market-fund-stablecoin-genius-act?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-22T19:09:44+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Bitcoin holds near $45K as chip stocks fall, investors await US inflation data",
+      "link": "https://cointelegraph.com/markets/bitcoin-holds-45k-chip-stocks-fall-investors-us-inflation-data?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-22T17:15:35+00:00",
+      "positive": 0,
+      "negative": 1,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "USDC issuer Circle commits $300M to Arc derivatives deal with Variational",
+      "link": "https://cointelegraph.com/news/circle-300-million-variational-arc-derivatives-deal?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-22T14:04:58+00:00",
+      "positive": 1,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Stacks moves up post-quantum upgrade target to Q1 2027",
+      "link": "https://cointelegraph.com/news/stacks-quantum-resistant-bitcoin-transactions-q1-2027?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-22T13:32:19+00:00",
+      "positive": 2,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Bitcoin\u2019s quantum dilemma could split the network in two, Shaulov says",
+      "link": "https://cointelegraph.com/magazine/bitcoin-split-freezing-coins-risk-quantum-theft-shaulov?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-22T13:00:00+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Russia passes bill with up to 5 years in prison for illegal crypto mining",
+      "link": "https://cointelegraph.com/news/russia-pass-bill-prison-illegal-crypto-mining?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-22T12:21:50+00:00",
+      "positive": 1,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Banks vs crypto: Who is more resilient to AI and quantum threats?",
+      "link": "https://cointelegraph.com/news/banks-vs-crypto-ai-quantum-threats?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-22T12:01:57+00:00",
+      "positive": 0,
+      "negative": 1,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "South Korea\u2019s top Bitcoin treasury firm plans to sell all its Bitcoin",
+      "link": "https://cointelegraph.com/news/south-korea-bitmax-sell-551-5-btc?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-22T11:40:44+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Eclipse announces wind-down 2 years after mainnet launch",
+      "link": "https://cointelegraph.com/news/eclipse-wind-down-two-years-mainnet-launch?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-22T10:53:12+00:00",
+      "positive": 1,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "The Block",
+      "title": "\u2018No-fail mission\u2019: US lawmakers press financial and crypto firms on quantum readiness",
+      "link": "https://www.theblock.co/news/regulation/2026-12-23-us-lawmakers-press-financial-firms-quantum-readiness-456632",
+      "published_utc": "2026-12-23T07:31:47+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "The Block",
+      "title": "Zcash, bitcoin jump after Anthropic publishes cryptography research, Circle bets $300 million on Variational, and more",
+      "link": "https://www.theblock.co/newsletters/the-daily/2026-12-23-zcash-bitcoin-jump-anthropic-cryptography-research-circle-300-million-variational-more-crypto-news-456621",
+      "published_utc": "2026-12-23T06:00:00+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    }
+  ],
+  "news_updated_at_utc": "2026-12-23T10:15:37+00:00",
   "mode": "LIVE MARKET DATA \u2014 MANUAL EXECUTION; no orders are placed"
 }
