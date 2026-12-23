@@ -49,10 +49,11 @@ async function notifyNewSignal(s,key){
 }
 function checkForNewSignal(d){
  const s=Array.isArray(d.signals)?d.signals[0]:null;
- if(!s||!d.scan_time_utc)return;
- const key=[d.scan_time_utc,s.symbol,s.side,s.entry_reference].join("|");
+ if(!d.scan_time_utc)return;
+ const key=s?[d.scan_time_utc,s.symbol,s.side,s.entry_reference].join("|"):"";
  if(!firstScanSeen){firstScanSeen=true;lastSignalKey=key;return}
- if(key!==lastSignalKey){lastSignalKey=key;notifyNewSignal(s,key)}
+ if(s&&key!==lastSignalKey){lastSignalKey=key;notifyNewSignal(s,key)}
+ else if(!s){lastSignalKey=""}
 }
 function render(d){
  checkForNewSignal(d);$("connection").textContent="Data loaded";$("statusDot").className="online";$("scanStatus").textContent=d.scan_status||"—";$("scanTime").textContent=d.scan_time_utc?new Date(d.scan_time_utc).toLocaleString()+" local":"Time unavailable";$("btcBias").textContent=d.btc_market_bias||"—";$("setups").textContent=fmt(d.candidate_count??0,0);$("coverage").textContent=fmt(d.symbols_scanned,0);$("scanTag").textContent=d.scan_status||"UNKNOWN";$("newsTag").textContent="NEWS "+(d.news_status||"UNKNOWN");$("refreshed").textContent="Last refreshed: "+new Date().toLocaleTimeString();renderSignal(d);
