@@ -22,7 +22,7 @@ function renderSignal(d){
  [["15 MIN",s.trend_15m],["1 HOUR",s.trend_1h],["4 HOURS",s.trend_4h]].forEach(([tf,v])=>{const tile=el("div","trend-tile");tile.append(el("small","",tf),el("b","trend-"+String(v||"neutral").toLowerCase(),v||"UNKNOWN"));trendGrid.append(tile)});trends.append(trendGrid);
  const ema=section("EMA 20 / EMA 50","Price and moving-average alignment used to classify trend.");const emaGrid=el("div","ema-grid");
  [["15m",s.ema20_15m,s.ema50_15m],["1h",s.ema20_1h,s.ema50_1h],["4h",s.ema20_4h,s.ema50_4h]].forEach(([tf,a,b])=>{const tile=el("div","ema-tile");tile.append(el("b","",tf),row("EMA 20",fmt(a)),row("EMA 50",fmt(b)));emaGrid.append(tile)});ema.append(emaGrid);
- const momentum=section("Momentum & participation","Indicator readings from the latest completed 15-minute candle.");momentum.append(row("MACD line",fmt(s.macd_15m)),row("MACD signal",fmt(s.macd_signal_15m)),row("MACD histogram",fmt(s.macd_histogram_15m)),row("RSI 14",fmt(s.rsi_15m,2)),row("Relative volume",fmt(s.volume_ratio_15m,2)+"x"),row("ATR",fmt(s.atr_percent,3)+"%"));
+ const momentum=section("Momentum & participation","Indicator readings from the latest completed 15-minute candle.");momentum.append(row("RSI 14 · 15m",fmt(s.rsi_15m,2)),row("RSI 14 · 1h",fmt(s.rsi_1h,2)),row("RSI 14 · 4h",fmt(s.rsi_4h,2)),row("MACD histogram · 15m",fmt(s.macd_histogram_15m)),row("MACD histogram · 1h",fmt(s.macd_histogram_1h)),row("MACD histogram · 4h",fmt(s.macd_histogram_4h)),row("Relative volume · 15m",fmt(s.volume_ratio_15m,2)+"x"),row("ATR · 15m",fmt(s.atr_percent,3)+"%"));
  const context=section("Market, positioning & news","Context checks are disclosed separately; headlines are keyword-filtered, not AI-verified.");context.append(row("BTC regime",s.btc_market_bias||d.btc_market_bias||"—"),row("Funding rate",s.funding_rate==null?"—":pct(Number(s.funding_rate)*100)),row("Open interest USD",fmt(s.open_interest_usd,0)),row("OI trend",s.oi_trend||"—"),row("OI change",pct(s.oi_change_pct)),row("News check",s.news_status||d.news_status||"UNKNOWN"),row("News headlines",s.news_headlines||"No matched headline"));
  analysis.append(trends,ema,momentum,context);root.append(analysis);
  root.append(el("p","reason","Why this setup qualified: "+(s.reasons||"No rationale supplied.")),el("p","muted tiny","Signal timestamp (UTC): "+(s.time_utc||d.scan_time_utc||"—")+" · Reference prices only; verify live order book and spread before any manual decision."));
@@ -78,7 +78,7 @@ async function notifyNewSignal(s,key){
 function checkForNewSignal(d){
  const s=Array.isArray(d.signals)?d.signals[0]:null;
  if(!d.scan_time_utc)return;
- const key=s?[d.scan_time_utc,s.symbol,s.side,s.entry_reference].join("|"):"";
+ const key=s?[s.symbol,s.side,s.stop_loss,s.tp1].join("|"):"";
  if(!firstScanSeen){firstScanSeen=true;lastSignalKey=key;return}
  if(s&&key!==lastSignalKey){lastSignalKey=key;notifyNewSignal(s,key)}
  else if(!s){lastSignalKey=""}

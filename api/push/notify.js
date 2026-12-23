@@ -46,7 +46,6 @@ module.exports = async function handler(req, res) {
         url: origin + "/"
       });
       dedupeKey = payload.report_date_utc;
-      await writeJson("push/last-btc-daily.json", { date: dedupeKey, notifiedAt: new Date().toISOString() });
     } else if (signal) {
       const previous = await readJson("push/last-signal.json", { key: "" });
       const key = [signal.symbol, signal.side, signal.stop_loss, signal.tp1].join("|");
@@ -76,7 +75,13 @@ module.exports = async function handler(req, res) {
         if (error.statusCode !== 404 && error.statusCode !== 410) remaining.push(subscription);
       }
     }
-    if (!daily) await writeJson("push/last-signal.json", { key: dedupeKey, notifiedAt: new Date().toISOString() });
+    if (sent > 0) {
+      if (daily) {
+        await writeJson("push/last-btc-daily.json", { date: dedupeKey, notifiedAt: new Date().toISOString() });
+      } else {
+        await writeJson("push/last-signal.json", { key: dedupeKey, notifiedAt: new Date().toISOString() });
+      }
+    }
     await writeJson("push/subscriptions.json", { subscriptions: remaining });
     return res.status(200).json({ ok: true, sent, total: subscriptions.length });
   } catch (error) {
