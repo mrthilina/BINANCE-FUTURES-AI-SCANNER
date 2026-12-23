@@ -1,37 +1,36 @@
-# USDT Perpetual Futures Paper Scanner
+# OKX USDT Perpetual Live Market Signal Scanner
 
-Experimental paper-only scanner using OKX public market data. It never places orders.
+A private-repository scanner that analyses **live OKX public market data** and sends at most one ranked signal per completed scan. It is designed for **manual execution by the user in OKX**: it does not place orders and does not need exchange API keys.
 
-## Live scanner
-- Scans active USDT-settled perpetual swaps with at least 5,000,000 USDT estimated 24h quote volume.
-- Requires completed 15m, 1h and 4h trend alignment, plus BTC 1h/4h market-regime agreement.
-- Uses EMA20/50, RSI, MACD histogram, relative volume, ATR and funding rate.
-- Requires relative volume >=1.5x and score >=8/9; selects at most one highest-ranked candidate per scan.
-- Fetches recent public RSS headlines from CoinDesk, Cointelegraph and The Block. A keyword-based risk filter can block a candidate on severe negative headlines. This is not an AI model or guaranteed news coverage.
-- Compares current open interest and price with the prior scheduled-run snapshot. It requires OI expansion with price-direction confirmation. The first run waits for a baseline.
-- Generates an annotated chart and compact HTML email with Entry, Stop Loss, TP1/TP2/TP3, trends, RSI, volume, OI and relevant headlines.
-- News is optional: if RSS sources are unavailable, the email/dashboard explicitly marks NEWS UNAVAILABLE while all mandatory market-data, BTC-regime, timeframe, funding, open-interest, and risk checks remain required. Severe negative matched headlines still block a candidate when news is available.\n- Chart rendering is optional: a qualified data-backed signal can still be sent as text if chart generation fails; the missing chart is disclosed. Missing core market data or an incomplete universe still prevents a market-wide best-pick claim.
+## What it checks
+- Active USDT-settled perpetual swaps with at least 5,000,000 USDT estimated 24h quote volume.
+- Completed 15m, 1h and 4h candles, plus BTC 1h/4h market-regime agreement.
+- EMA20/50, RSI, MACD histogram, relative volume, ATR, funding rate and open interest.
+- Recent public RSS headlines from CoinDesk, Cointelegraph and The Block. The risk filter is keyword-based, not AI sentiment or comprehensive news coverage.
+- Open-interest/price change against the previous scheduled-run snapshot. The first run establishes a baseline.
+- Entry reference, stop loss, TP1/TP2/TP3 and an annotated chart where chart generation succeeds.
 
-## Scheduled email
-The live scanner workflow is configured for every 15 minutes (UTC). On successful scans it also deploys the mobile dashboard. It sends email when Gmail Actions secrets are configured:
-- SMTP_USER: Gmail sender address
-- SMTP_APP_PASSWORD: Google App Password
-- ALERT_TO: destination address
+## Signal and execution model
+- **Live market data; manual order entry.** A signal is an analysis result, not an order. The user must independently verify the current OKX price, spread, liquidity, contract settings and risk before deciding whether to enter.
+- The scanner never places, modifies or closes exchange orders. No OKX API credentials are used.
+- It selects at most one highest-ranked candidate per scan. If no candidate meets every filter, it reports NO TRADE rather than forcing a setup.
+- A score is not a win probability. This is an experimental rule-based scanner, not a validated predictive AI system. No accuracy, win rate or profit is guaranteed.
+- If news feeds are unavailable, the output explicitly reports NEWS UNAVAILABLE; missing critical market data or an incomplete market scan prevents a market-wide best-pick claim.
+- If chart rendering fails, a data-backed signal may be delivered without a chart and the missing chart is disclosed.
 
-GitHub-hosted scheduled workflows run from the repository default branch. Therefore this schedule becomes active only after the reviewed pull request is merged into the default branch. Schedules can be delayed by GitHub and are not a guaranteed real-time or 24/7 alert service. A run cannot send a valid signal if market/news data is unavailable.
+## Scheduled email and scan artifacts
+The GitHub Actions workflow runs every 15 minutes (UTC), subject to GitHub schedule delays, and can also be started manually. Gmail notifications require these repository Actions secrets:
+- `SMTP_USER`: Gmail sender address
+- `SMTP_APP_PASSWORD`: Google App Password
+- `ALERT_TO`: destination address
 
-## Historical backtest
-The backtest implementation lives in backtest.py. It fetches up to 30 days of completed 15m candles for the top five liquid USDT perpetuals and tests the price/volume multi-timeframe core with conservative same-candle stop-first handling. It estimates fees and slippage and reports trade count, win rate, compounded return and max drawdown.
+Each run uploads a **private GitHub Actions artifact** containing the mobile dashboard files, scan summary, CSV and available charts. Download it from the successful workflow run while signed into GitHub. Artifacts are retained for 7 days.
 
-The backtest is an approximation, not an exact replay of the live scanner: historical OI snapshots, funding history and historical news are not included. It has a separate daily workflow and can also be run manually from Actions. Treat a small-sample win rate as descriptive only, not predictive.
+## Dashboard hosting and repository privacy
+The source repository remains private. GitHub Pages deployment has deliberately been removed because Pages is not enabled for this private repository/account, and enabling a public deployment would risk exposing dashboard data. The dashboard is currently packaged as a private Actions artifact, not published at a public URL. A persistent hosted URL requires a separately connected hosting account with private-repository deployment and appropriate access controls; do not make this repository public just to enable Pages.
+
+## Historical testing and limitations
+The separate `backtest.py` is an approximate historical test. It does not replay historical funding, open-interest snapshots or news and must not be treated as proof of live performance. Scheduled scans may be delayed or fail. Always check the live OKX order book and define your own position size and loss limit.
 
 ## Run manually
-Open Actions:
-- Select OKX USDT Perpetual Paper Scanner and choose Run workflow for a live scan.
-- Select Daily Futures Historical Backtest and choose Run workflow for the historical test.
-- Download the corresponding artifacts to inspect CSV/JSON reports and charts.
-
-## API and safety
-The scanner uses OKX public endpoints and does not need exchange API credentials or trading permissions. If a runner receives HTTP 403/451 or another access error, it marks the scan failed; it does not bypass regional restrictions.
-
-A score is not a win probability. No accuracy, win rate or profit is guaranteed. Keep this project in paper mode and independently verify results before considering any real-money use.
+Open the private repository's Actions tab, select **OKX USDT Perpetual Live Market Signal Scanner**, then choose **Run workflow**. Download the private dashboard/scan artifact from that run to inspect its output.
