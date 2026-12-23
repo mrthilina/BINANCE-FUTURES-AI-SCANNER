@@ -1,0 +1,16 @@
+{
+  "appId": "com.thilina.okxsignaldsk",
+  "appName": "OKX Signal Desk",
+  "webDir": "www",
+  "server": {
+    "url": "https://binance-futures-ai-scanner-mrthilina.vercel.app",
+    "cleartext": false,
+    "allowNavigation": [
+      "binance-futures-ai-scanner-mrthilina.vercel.app",
+      "*.vercel.app"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
