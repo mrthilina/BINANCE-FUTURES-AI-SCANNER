@@ -1,6 +1,6 @@
 {
   "scan_status": "COMPLETE",
-  "scan_time_utc": "2026-12-23T10:15:37+00:00",
+  "scan_time_utc": "2026-12-23T10:16:31+00:00",
   "news_status": "AVAILABLE",
   "btc_market_bias": "NEUTRAL",
   "symbols_scanned": 107,
@@ -279,6 +279,6 @@
       "high_risk": false
     }
   ],
-  "news_updated_at_utc": "2026-12-23T10:15:37+00:00",
+  "news_updated_at_utc": "2026-12-23T10:16:31+00:00",
   "mode": "LIVE MARKET DATA \u2014 MANUAL EXECUTION; no orders are placed"
 }
