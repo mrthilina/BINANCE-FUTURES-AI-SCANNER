@@ -1,0 +1,58 @@
+name: Daily BTC Market Analysis and Push Alert
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 08:00 Asia/Dubai (UTC+4)
+    - cron: "0 4 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-btc-market-analysis
+  cancel-in-progress: false
+
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Validate and run daily BTC analysis
+        run: |
+          python -m py_compile scanner.py btc_daily.py
+          python btc_daily.py
+      - name: Publish daily BTC report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/data/btc-daily.json
+          if git diff --cached --quiet; then
+            echo "BTC daily report unchanged."
+          else
+            git commit -m "Publish daily BTC market analysis"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+      - name: Send daily BTC push notification
+        env:
+          PUSH_API_SECRET: ${{ secrets.PUSH_API_SECRET }}
+        run: |
+          if [ -z "$PUSH_API_SECRET" ]; then
+            echo "PUSH_API_SECRET is missing; daily push skipped."
+            exit 0
+          fi
+          curl --silent --show-error --fail-with-body \
+            -X POST "https://binance-futures-ai-scanner-mrthilina.vercel.app/api/push/notify" \
+            -H "Authorization: Bearer $PUSH_API_SECRET" \
+            -H "Content-Type: application/json" \
+            --data-binary @web/data/btc-daily.json
