@@ -9,6 +9,9 @@ on:
       - "web/data/latest.json"
       - "web/charts/**"
       - "web/data/backtest.json"
+      - "web/data/trade-history.json"
+      - "web/charts/history/**"
+      - "web/data/btc-daily.json"
   schedule:
     - cron: "*/15 * * * *"
 
@@ -80,6 +83,11 @@ jobs:
           }
           path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
           PY
+      - name: Update persistent trade outcome history
+        if: always()
+        run: |
+          python -m py_compile track_trades.py
+          python track_trades.py
       - name: Save open-interest history for next scheduled scan
         if: always() && hashFiles('oi_history.json') != ''
         uses: actions/cache/save@v4
