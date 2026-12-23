@@ -1,1 +1,11 @@
-{"scan_status":"WAITING","scan_time_utc":null,"btc_market_bias":null,"news_status":"NOT_CHECKED","symbols_scanned":0,"candidate_count":0,"signals":[]}
+{
+  "scan_status": "COMPLETE",
+  "scan_time_utc": "2026-12-23T04:42:43+00:00",
+  "news_status": "AVAILABLE",
+  "btc_market_bias": "NEUTRAL",
+  "symbols_scanned": 107,
+  "candidate_count": 0,
+  "analysis_error_count": 0,
+  "signals": [],
+  "mode": "LIVE MARKET DATA \u2014 MANUAL EXECUTION; no orders are placed"
+}
