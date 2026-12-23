@@ -101,6 +101,20 @@ jobs:
             git pull --rebase origin "${GITHUB_REF_NAME}"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
+      - name: Send background push notification for a newly qualified signal
+        if: always()
+        env:
+          PUSH_API_SECRET: ${{ secrets.PUSH_API_SECRET }}
+        run: |
+          if [ -z "$PUSH_API_SECRET" ]; then
+            echo "PUSH_API_SECRET is not configured in GitHub Actions; background push dispatch skipped."
+            exit 0
+          fi
+          curl --silent --show-error --fail-with-body \
+            -X POST "https://binance-futures-ai-scanner-mrthilina.vercel.app/api/push/notify" \
+            -H "Authorization: Bearer $PUSH_API_SECRET" \
+            -H "Content-Type: application/json" \
+            --data-binary @web/data/latest.json || echo "Push dispatch failed; scanner result remains published."
       - name: Upload private scan diagnostics
         if: always()
         uses: actions/upload-artifact@v4
