@@ -45,6 +45,7 @@ OI_HISTORY_PATH = Path("oi_history.json")
 OI_HISTORY = {}
 NEWS_ITEMS = []
 NEWS_STATUS = "NOT_CHECKED"
+NEWS_FEED_STATUS = {}
 OI_CURRENT = {}
 NEWS_FEEDS = {
     "CoinDesk": "https://www.coindesk.com/arc/outboundfeeds/rss/?outputType=xml",
@@ -56,62 +57,75 @@ NEGATIVE_NEWS = ("hack", "exploit", "lawsuit", "ban", "banned", "outflow", "liqu
 HIGH_RISK_NEWS = ("hack", "exploit", "breach", "bankruptcy", "insolvency", "exchange suspends", "withdrawals halted", "stablecoin depeg")
 
 
+def parse_news_datetime(value):
+    """Parse RSS RFC-822 or Atom ISO-8601 timestamps as aware UTC datetimes."""
+    if not value:
+        return None
+    from email.utils import parsedate_to_datetime
+    try:
+        parsed = parsedate_to_datetime(value)
+    except (TypeError, ValueError, OverflowError):
+        try:
+            parsed = dt.datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        except (TypeError, ValueError, OverflowError):
+            return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=dt.timezone.utc)
+    return parsed.astimezone(dt.timezone.utc)
+
+
 def load_news():
-    """Fetch recent public crypto headlines; use keyword scoring as a risk flag, not AI."""
+    """Fetch recent crypto headlines; disclose per-feed health and use keyword flags only."""
+    global NEWS_FEED_STATUS
     found = []
     errors = []
+    feed_status = {}
     cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=24)
+    atom_ns = "{http://www.w3.org/2005/Atom}"
     for source, url in NEWS_FEEDS.items():
         try:
             response = session.get(url, timeout=TIMEOUT)
             response.raise_for_status()
             root = ET.fromstring(response.content)
             entries = root.findall(".//item")
+            atom_feed = False
             if not entries:
-                ns = {"a": "http://www.w3.org/2005/Atom"}
-                entries = root.findall(".//a:entry", ns)
-            for entry in entries[:35]:
-                title = (entry.findtext("title") or entry.findtext("{http://www.w3.org/2005/Atom}title") or "").strip()
-                description = (entry.findtext("description") or entry.findtext("{http://www.w3.org/2005/Atom}summary") or "").strip()
-                published = (entry.findtext("pubDate") or entry.findtext("{http://www.w3.org/2005/Atom}updated") or "")
+                entries = root.findall(".//" + atom_ns + "entry")
+                atom_feed = True
+            source_count = 0
+            for entry in entries[:50]:
+                title = (entry.findtext("title") or entry.findtext(atom_ns + "title") or "").strip()
+                description = (entry.findtext("description") or entry.findtext(atom_ns + "summary") or "").strip()
+                published = (entry.findtext("pubDate") or entry.findtext(atom_ns + "updated") or entry.findtext(atom_ns + "published") or "").strip()
                 link = (entry.findtext("link") or "").strip()
-                if not link:
-                    link_node = entry.find("{http://www.w3.org/2005/Atom}link")
+                if not link and atom_feed:
+                    link_node = entry.find(atom_ns + "link")
                     if link_node is not None:
                         link = (link_node.attrib.get("href") or "").strip()
-                published_utc = None
-                try:
-                    from email.utils import parsedate_to_datetime
-                    parsed_published = parsedate_to_datetime(published)
-                    if parsed_published.tzinfo is None:
-                        parsed_published = parsed_published.replace(tzinfo=dt.timezone.utc)
-                    published_utc = parsed_published.astimezone(dt.timezone.utc).isoformat(timespec="seconds")
-                except Exception:
-                    pass
-                text_blob = re.sub(r"<[^>]+>", " ", title + " " + description)
-                text_blob = re.sub(r"\s+", " ", text_blob).strip()
                 if not title:
                     continue
-                # Ignore dated headlines older than one day; retain undated items but label them.
-                try:
-                    from email.utils import parsedate_to_datetime
-                    published_dt = parsedate_to_datetime(published).astimezone(dt.timezone.utc)
-                    if published_dt < cutoff:
-                        continue
-                except Exception:
-                    pass
+                published_dt = parse_news_datetime(published)
+                if published_dt and published_dt < cutoff:
+                    continue
+                text_blob = re.sub(r"<[^>]+>", " ", title + " " + description)
+                text_blob = re.sub(r"\\s+", " ", text_blob).strip()
                 lower = text_blob.lower()
                 pos = sum(term in lower for term in POSITIVE_NEWS)
                 neg = sum(term in lower for term in NEGATIVE_NEWS)
                 risk = any(term in lower for term in HIGH_RISK_NEWS)
-                found.append({"source": source, "title": title[:300], "text": text_blob[:1200],
-                              "link": link, "published_utc": published_utc,
-                              "positive": pos, "negative": neg, "high_risk": risk})
+                found.append({
+                    "source": source, "title": title[:300], "text": text_blob[:1200],
+                    "link": link, "published_utc": published_dt.isoformat(timespec="seconds") if published_dt else None,
+                    "positive": pos, "negative": neg, "high_risk": risk,
+                })
+                source_count += 1
+            feed_status[source] = "AVAILABLE" if source_count else "NO_RECENT_HEADLINES"
         except Exception as exc:
+            feed_status[source] = "UNAVAILABLE"
             errors.append(f"{source}: {type(exc).__name__}: {exc}")
+    NEWS_FEED_STATUS = feed_status
     if not found:
-        raise RuntimeError("All crypto news feeds failed or returned no recent headlines: " + "; ".join(errors))
-    # Deduplicate near-identical headlines across publishers.
+        raise RuntimeError("No recent headlines could be loaded from any crypto news feed: " + "; ".join(errors))
     unique, seen = [], set()
     for item in found:
         key = re.sub(r"[^a-z0-9]", "", item["title"].lower())[:100]
@@ -380,7 +394,7 @@ def analyze_symbol(symbol, quote_volume, market_bias):
         # Require a prior OI snapshot, expanding OI with price confirmation, and no severe negative headline.
         if oi_change_pct is None or oi_change_pct < 0.2:
             return None
-        if NEWS_STATUS == "AVAILABLE" and (news_risk or news_score <= -2):
+        if NEWS_STATUS in ("AVAILABLE", "PARTIAL") and (news_risk or news_score <= -2):
             return None
         if (market_bias == "BULLISH" and oi_label != "OI_UP_PRICE_UP") or (market_bias == "BEARISH" and oi_label != "OI_UP_PRICE_DOWN"):
             return None
@@ -675,7 +689,7 @@ def main():
     try:
         try:
             NEWS_ITEMS, news_feed_errors = load_news()
-            NEWS_STATUS = "AVAILABLE"
+            NEWS_STATUS = "PARTIAL" if news_feed_errors else "AVAILABLE"
             print(f"Recent crypto headlines loaded: {len(NEWS_ITEMS)}; feed errors: {len(news_feed_errors)}")
         except Exception as news_exc:
             NEWS_ITEMS = []
@@ -764,6 +778,7 @@ def main():
         "scan_status": scan_status,
         "scan_time_utc": scan_time,
         "news_status": NEWS_STATUS,
+        "news_feed_status": NEWS_FEED_STATUS,
         "btc_market_bias": market_bias,
         "symbols_scanned": len(liquid),
         "candidate_count": candidate_count,
@@ -773,7 +788,7 @@ def main():
             {key: item.get(key) for key in ("source", "title", "link", "published_utc", "positive", "negative", "high_risk")}
             for item in NEWS_ITEMS[:30]
         ],
-        "news_updated_at_utc": scan_time if NEWS_STATUS == "AVAILABLE" else None,
+        "news_updated_at_utc": scan_time if NEWS_STATUS in ("AVAILABLE", "PARTIAL") else None,
         "mode": "LIVE MARKET DATA — MANUAL EXECUTION; no orders are placed"
     }
     (dashboard_dir / "data").mkdir(parents=True, exist_ok=True)
