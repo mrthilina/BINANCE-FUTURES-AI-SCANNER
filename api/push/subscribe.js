@@ -1,7 +1,6 @@
-const { readJson, writeJson } = require("../_lib/push-store");
+const { readJson, writeJson } = require("../../lib/push-store");
 
 const ALLOWED_ORIGINS = new Set([
-  "https://binance-futures-ai-scanner-mrthilina.vercel.app",
   "https://binance-futures-ai-scanner-mrthilina.vercel.app"
 ]);
 
