@@ -95,7 +95,23 @@ function checkForNewSignal(d){
  if(s&&key!==lastSignalKey){lastSignalKey=key;notifyNewSignal(s,key)}
  else if(!s){lastSignalKey=""}
 }
+function renderScannedCoins(d){
+ const body=$("scannedCoins");if(!body)return;
+ const coins=Array.isArray(d.scanned_coins)?d.scanned_coins:[];
+ const search=($("coinSearch")?.value||"").trim().toUpperCase();
+ const sort=$("coinSort")?.value||"volume";
+ const filtered=coins.filter(c=>String(c.symbol||"").toUpperCase().includes(search));
+ filtered.sort((a,b)=>sort==="name"?String(a.symbol).localeCompare(String(b.symbol)):Number(b.quote_volume_24h||0)-Number(a.quote_volume_24h||0));
+ $("scannedCount").textContent=coins.length+" MARKETS";
+ $("scannedMeta").textContent=coins.length?("Completed scan · "+(d.scan_time_utc?new Date(d.scan_time_utc).toLocaleString():"time unavailable")+" · Showing "+filtered.length+" of "+coins.length):"This scan artifact does not contain a coin list. It will appear after the next scanner run.";
+ body.replaceChildren();
+ if(!filtered.length){const tr=el("tr");const td=el("td","live-placeholder",coins.length?"No matching coins.":"No scanned coin list published yet.");td.colSpan=3;tr.append(td);body.append(tr);return}
+ filtered.forEach((coin,i)=>{const tr=el("tr");const name=String(coin.symbol||"").replace("-USDT-SWAP","");const first=el("td","scanned-coin");first.append(el("b","",String(i+1).padStart(2,"0")),el("span","",name));const vol=el("td","scanned-volume",fmt(coin.quote_volume_24h,0)+" USDT");const status=el("td");status.append(el("span","scanned-badge","ANALYSED"));tr.append(first,vol,status);body.append(tr)});
+}
+$("coinSearch")?.addEventListener("input",()=>{if(window.latestScanData)renderScannedCoins(window.latestScanData)});
+$("coinSort")?.addEventListener("change",()=>{if(window.latestScanData)renderScannedCoins(window.latestScanData)});
 function render(d){
+ window.latestScanData=d;renderScannedCoins(d);
  checkForNewSignal(d);$("connection").textContent="Data loaded";$("statusDot").className="online";$("scanStatus").textContent=d.scan_status||"—";$("scanTime").textContent=d.scan_time_utc?new Date(d.scan_time_utc).toLocaleString()+" local":"Time unavailable";$("btcBias").textContent=d.btc_market_bias||"—";$("setups").textContent=fmt(d.candidate_count??0,0);$("coverage").textContent=fmt(d.symbols_scanned,0);$("scanTag").textContent=d.scan_status||"UNKNOWN";$("newsTag").textContent="NEWS "+(d.news_status||"UNKNOWN");$("refreshed").textContent="Last refreshed: "+new Date().toLocaleTimeString();renderSignal(d);
  const checks=$("checks");checks.replaceChildren(row("News headlines",d.news_status||"UNKNOWN"),row("BTC 1H / 4H regime",d.btc_market_bias||"—"),row("Eligible liquid markets",fmt(d.symbols_scanned,0)),row("Qualified candidates",fmt(d.candidate_count,0)),row("Symbol analysis errors",fmt(d.analysis_error_count,0)),row("Chart generation",d.signals?.[0]?.chart_status||(d.signals?.length?"UNKNOWN":"No signal chart")),row("Execution","Manual only · no orders sent"));
  const context=$("context");context.replaceChildren(row("Scan completeness",d.scan_status||"UNKNOWN"),row("Data timestamp (UTC)",d.scan_time_utc||"—"),row("News coverage",d.news_status==="AVAILABLE"?"Recent RSS headlines found; keyword risk filter only":"UNAVAILABLE — not treated as clear"),row("OI baseline","Compared with previous scheduled scan"),row("Signal policy","Strict filters; no forced trade"));
