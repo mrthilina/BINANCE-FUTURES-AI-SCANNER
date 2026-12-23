@@ -315,6 +315,13 @@ def analyze_symbol(symbol, quote_volume, market_bias):
         df = frames["15m"]
         close = df["close"]
         r = float(rsi(close).iloc[-1])
+        rsi_1h = float(rsi(frames["1h"]["close"]).iloc[-1])
+        rsi_4h = float(rsi(frames["4h"]["close"]).iloc[-1])
+        macd_histograms = {}
+        for tf in ("1h", "4h"):
+            tf_macd = ema(frames[tf]["close"], 12) - ema(frames[tf]["close"], 26)
+            tf_signal = ema(tf_macd, 9)
+            macd_histograms[tf] = float((tf_macd - tf_signal).iloc[-1])
         macd = ema(close, 12) - ema(close, 26)
         signal_line = ema(macd, 9)
         hist = float((macd - signal_line).iloc[-1])
@@ -332,7 +339,7 @@ def analyze_symbol(symbol, quote_volume, market_bias):
         OI_CURRENT[symbol] = (open_interest_usd, entry)
         oi_change_pct, oi_label = oi_trend_for(symbol, open_interest_usd, entry)
         news_score, news_risk, news_matches = news_for_symbol(symbol)
-        values = [r, hist, vol_ratio, atr, entry, funding, open_interest, open_interest_usd]
+        values = [r, rsi_1h, rsi_4h, macd_histograms["1h"], macd_histograms["4h"], hist, vol_ratio, atr, entry, funding, open_interest, open_interest_usd]
         if not all(math.isfinite(x) for x in values) or atr <= 0 or entry <= 0:
             return None
 
@@ -434,6 +441,10 @@ def analyze_symbol(symbol, quote_volume, market_bias):
             "tp3": round(tp3, 10),
             "risk_reward_tp1": "1:1",
             "rsi_15m": round(r, 2),
+            "rsi_1h": round(rsi_1h, 2),
+            "rsi_4h": round(rsi_4h, 2),
+            "macd_histogram_1h": round(macd_histograms["1h"], 10),
+            "macd_histogram_4h": round(macd_histograms["4h"], 10),
             "macd_15m": round(macd_value, 10),
             "macd_signal_15m": round(macd_signal_value, 10),
             "macd_histogram_15m": round(hist, 10),
@@ -746,7 +757,7 @@ def main():
 
     fields = [
         "time_utc", "symbol", "side", "score_9", "entry_reference", "stop_loss",
-        "tp1", "tp2", "tp3", "risk_reward_tp1", "rsi_15m", "volume_ratio_15m",
+        "tp1", "tp2", "tp3", "risk_reward_tp1", "rsi_15m", "rsi_1h", "rsi_4h", "macd_histogram_1h", "macd_histogram_4h", "volume_ratio_15m",
         "funding_rate", "open_interest", "trend_15m", "trend_1h", "trend_4h",
         "btc_market_bias", "atr_percent", "open_interest_usd", "oi_change_pct", "oi_trend", "news_score", "news_status", "news_headlines", "quote_volume_24h", "reasons", "mode", "chart_file", "chart_status",
     ]
