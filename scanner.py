@@ -661,7 +661,7 @@ def main():
         message = f"BTC market-regime check failed: {type(exc).__name__}: {exc}"
         Path("scan_summary.txt").write_text(f"Scan status: FAILED\n{message}\nNo signal sent because broad-market context is unavailable.\nLIVE MARKET DATA — MANUAL EXECUTION ONLY.\n", encoding="utf-8")
         try:
-            send_email_alert("OKX Futures Paper Scanner: FAILED", message)
+            send_email_alert("OKX Live Market Signal Scanner: FAILED", message)
         except Exception as alert_exc:
             print(f"Failure email alert failed: {alert_exc}")
         raise SystemExit(message)
