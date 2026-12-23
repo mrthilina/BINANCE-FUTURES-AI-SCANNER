@@ -87,7 +87,7 @@ function render(d){
 async function load(){try{const r=await fetch("./data/latest.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("Latest scan data is not available");const d=await r.json();if(!d||typeof d!=="object"||!Array.isArray(d.signals))throw Error("Scan data format is invalid");render(d)}catch(e){$("connection").textContent="Waiting for scan artifact";$("statusDot").className="offline";$("scanStatus").textContent="NO DATA";$("scanTime").textContent=e.message}}
 const alertButton=$("enableAlerts");
 if(alertButton){
- if(alertEnabled()&&"Notification" in window&&Notification.permission==="granted"){alertButton.textContent="Alerts enabled";setAlertStatus("Alerts are ON. New qualified signals notify while this app is open.")}
+ if("Notification" in window&&Notification.permission==="granted"){navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription()).then(sub=>{if(sub){alertButton.textContent="Background alerts ON";setAlertStatus("Background push is registered on this device.")}else{alertButton.textContent="Enable background alerts";setAlertStatus("Notification permission is already allowed. Tap to register this device for background push.")}}).catch(()=>{})}
  alertButton.addEventListener("click",enableAlerts);
 }
 load();setInterval(load,60000);
