@@ -23,6 +23,15 @@ jobs:
         run: python -m py_compile scanner.py backtest.py
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+      - name: Validate JavaScript API and dashboard syntax
+        run: |
+          node --check web/app.js
+          node --check web/sw.js
+          node --check api/push/public-key.js
+          node --check api/push/subscribe.js
+          node --check api/push/notify.js
+          node --check lib/push-store.js
+          python -m json.tool package.json >/dev/null
       - name: Validate dashboard assets and JSON
         run: |
           test -s web/index.html
