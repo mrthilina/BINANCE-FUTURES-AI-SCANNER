@@ -1,6 +1,6 @@
 {
   "scan_status": "COMPLETE",
-  "scan_time_utc": "2026-12-23T10:45:11+00:00",
+  "scan_time_utc": "2026-12-23T11:10:15+00:00",
   "news_status": "AVAILABLE",
   "news_feed_status": {
     "CoinDesk": "AVAILABLE",
@@ -8,11 +8,20 @@
     "The Block": "AVAILABLE"
   },
   "btc_market_bias": "NEUTRAL",
-  "symbols_scanned": 106,
+  "symbols_scanned": 107,
   "candidate_count": 0,
   "analysis_error_count": 0,
   "signals": [],
   "news_items": [
+    {
+      "source": "CoinDesk",
+      "title": "Bitcoin traders cling to hedges down to $35,000 as $10.6 billion expiry nears",
+      "link": "https://www.coindesk.com/markets/2026/12/23/bitcoin-traders-cling-to-hedges-down-to-usd35-000-as-usd10-6-billion-expiry-nears",
+      "published_utc": "2026-12-23T11:05:30+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
     {
       "source": "CoinDesk",
       "title": "Inside Claude's review of bitcoin's quantum defenses and the gaps it found",
@@ -101,6 +110,24 @@
       "published_utc": "2026-12-22T11:55:12+00:00",
       "positive": 0,
       "negative": 1,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "How to survive a merry little crypto interrogation this Christmas",
+      "link": "https://cointelegraph.com/magazine/how-to-survive-a-merry-little-crypto-interrogation-this-christmas?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-23T11:00:00+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "French working group wants Paris to become a tokenized stock hub by 2030",
+      "link": "https://cointelegraph.com/news/paris-tokenized-stock-hub-2030-working-group?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-23T10:44:56+00:00",
+      "positive": 0,
+      "negative": 0,
       "high_risk": false
     },
     {
@@ -255,35 +282,8 @@
       "positive": 0,
       "negative": 0,
       "high_risk": false
-    },
-    {
-      "source": "Cointelegraph",
-      "title": "Eclipse announces wind-down 2 years after mainnet launch",
-      "link": "https://cointelegraph.com/news/eclipse-wind-down-two-years-mainnet-launch?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-      "published_utc": "2026-12-22T10:53:12+00:00",
-      "positive": 1,
-      "negative": 0,
-      "high_risk": false
-    },
-    {
-      "source": "The Block",
-      "title": "\u2018No-fail mission\u2019: US lawmakers press financial and crypto firms on quantum readiness",
-      "link": "https://www.theblock.co/news/regulation/2026-12-23-us-lawmakers-press-financial-firms-quantum-readiness-456632",
-      "published_utc": "2026-12-23T07:31:47+00:00",
-      "positive": 0,
-      "negative": 0,
-      "high_risk": false
-    },
-    {
-      "source": "The Block",
-      "title": "Zcash, bitcoin jump after Anthropic publishes cryptography research, Circle bets $300 million on Variational, and more",
-      "link": "https://www.theblock.co/newsletters/the-daily/2026-12-23-zcash-bitcoin-jump-anthropic-cryptography-research-circle-300-million-variational-more-crypto-news-456621",
-      "published_utc": "2026-12-23T06:00:00+00:00",
-      "positive": 0,
-      "negative": 0,
-      "high_risk": false
     }
   ],
-  "news_updated_at_utc": "2026-12-23T10:45:11+00:00",
+  "news_updated_at_utc": "2026-12-23T11:10:15+00:00",
   "mode": "LIVE MARKET DATA \u2014 MANUAL EXECUTION; no orders are placed"
 }
