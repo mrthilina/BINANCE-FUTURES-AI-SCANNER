@@ -23,10 +23,47 @@ function renderSignal(d){
  analysis.append(trends,ema,momentum,context);root.append(analysis);
  root.append(el("p","reason","Why this setup qualified: "+(s.reasons||"No rationale supplied.")),el("p","muted tiny","Signal timestamp (UTC): "+(s.time_utc||d.scan_time_utc||"—")+" · Reference prices only; verify live order book and spread before any manual decision."));
 }
+let swRegistration=null;let firstScanSeen=false;let lastSignalKey="";
+function alertEnabled(){try{return localStorage.getItem("okx-alerts-enabled")==="yes"}catch{return false}}
+function setAlertStatus(message){const n=$("alertStatus");if(n)n.textContent=message}
+async function enableAlerts(){
+ if(!("Notification" in window)){setAlertStatus("This browser does not support notifications. Try installing the app from Safari Share → Add to Home Screen.");return}
+ if(!("serviceWorker" in navigator)){setAlertStatus("Service workers are unavailable in this browser.");return}
+ try{
+  const permission=await Notification.requestPermission();
+  if(permission!=="granted"){setAlertStatus("Notifications were not allowed. Enable them in iPhone Settings and try again.");return}
+  swRegistration=swRegistration||await navigator.serviceWorker.ready;
+  localStorage.setItem("okx-alerts-enabled","yes");
+  $("enableAlerts").textContent="Alerts enabled";
+  setAlertStatus("Alerts are ON. New qualified signals notify while this app is open. Background alerts need a push server setup.");
+ }catch(e){setAlertStatus("Could not enable notifications: "+e.message)}
+}
+async function notifyNewSignal(s,key){
+ if(!alertEnabled()||!("Notification" in window)||Notification.permission!=="granted")return;
+ const title=(s.side||"NEW")+" · "+(s.symbol||"OKX signal");
+ const body="Entry "+fmt(s.entry_reference)+" | SL "+fmt(s.stop_loss)+" | TP1 "+fmt(s.tp1)+" · Check full chart and risk before acting.";
+ try{
+  swRegistration=swRegistration||await navigator.serviceWorker.ready;
+  await swRegistration.showNotification(title,{body,icon:"./icon.svg",badge:"./icon.svg",tag:"okx-"+key,renotify:false,data:{url:"./"}});
+ }catch(e){try{new Notification(title,{body,icon:"./icon.svg",tag:"okx-"+key})}catch{}}
+}
+function checkForNewSignal(d){
+ const s=Array.isArray(d.signals)?d.signals[0]:null;
+ if(!s||!d.scan_time_utc)return;
+ const key=[d.scan_time_utc,s.symbol,s.side,s.entry_reference].join("|");
+ if(!firstScanSeen){firstScanSeen=true;lastSignalKey=key;return}
+ if(key!==lastSignalKey){lastSignalKey=key;notifyNewSignal(s,key)}
+}
 function render(d){
- $("connection").textContent="Data loaded";$("statusDot").className="online";$("scanStatus").textContent=d.scan_status||"—";$("scanTime").textContent=d.scan_time_utc?new Date(d.scan_time_utc).toLocaleString()+" local":"Time unavailable";$("btcBias").textContent=d.btc_market_bias||"—";$("setups").textContent=fmt(d.candidate_count??0,0);$("coverage").textContent=fmt(d.symbols_scanned,0);$("scanTag").textContent=d.scan_status||"UNKNOWN";$("newsTag").textContent="NEWS "+(d.news_status||"UNKNOWN");$("refreshed").textContent="Last refreshed: "+new Date().toLocaleTimeString();renderSignal(d);
+ checkForNewSignal(d);$("connection").textContent="Data loaded";$("statusDot").className="online";$("scanStatus").textContent=d.scan_status||"—";$("scanTime").textContent=d.scan_time_utc?new Date(d.scan_time_utc).toLocaleString()+" local":"Time unavailable";$("btcBias").textContent=d.btc_market_bias||"—";$("setups").textContent=fmt(d.candidate_count??0,0);$("coverage").textContent=fmt(d.symbols_scanned,0);$("scanTag").textContent=d.scan_status||"UNKNOWN";$("newsTag").textContent="NEWS "+(d.news_status||"UNKNOWN");$("refreshed").textContent="Last refreshed: "+new Date().toLocaleTimeString();renderSignal(d);
  const checks=$("checks");checks.replaceChildren(row("News headlines",d.news_status||"UNKNOWN"),row("BTC 1H / 4H regime",d.btc_market_bias||"—"),row("Eligible liquid markets",fmt(d.symbols_scanned,0)),row("Qualified candidates",fmt(d.candidate_count,0)),row("Symbol analysis errors",fmt(d.analysis_error_count,0)),row("Chart generation",d.signals?.[0]?.chart_status||(d.signals?.length?"UNKNOWN":"No signal chart")),row("Execution","Manual only · no orders sent"));
  const context=$("context");context.replaceChildren(row("Scan completeness",d.scan_status||"UNKNOWN"),row("Data timestamp (UTC)",d.scan_time_utc||"—"),row("News coverage",d.news_status==="AVAILABLE"?"Recent RSS headlines found; keyword risk filter only":"UNAVAILABLE — not treated as clear"),row("OI baseline","Compared with previous scheduled scan"),row("Signal policy","Strict filters; no forced trade"));
 }
 async function load(){try{const r=await fetch("./data/latest.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("Latest scan data is not available");const d=await r.json();if(!d||typeof d!=="object"||!Array.isArray(d.signals))throw Error("Scan data format is invalid");render(d)}catch(e){$("connection").textContent="Waiting for scan artifact";$("statusDot").className="offline";$("scanStatus").textContent="NO DATA";$("scanTime").textContent=e.message}}
-load();setInterval(load,60000);if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+const alertButton=$("enableAlerts");
+if(alertButton){
+ if(alertEnabled()&&"Notification" in window&&Notification.permission==="granted"){alertButton.textContent="Alerts enabled";setAlertStatus("Alerts are ON. New qualified signals notify while this app is open.")}
+ alertButton.addEventListener("click",enableAlerts);
+}
+load();setInterval(load,60000);
+if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").then(r=>{swRegistration=r}).catch(()=>{});
