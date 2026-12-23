@@ -55,7 +55,7 @@ def analyse():
         news_titles = [x["title"] for x in items[:3]]
         news_risk = any(x["high_risk"] for x in items)
     except Exception:
-        pass
+        news_feed_status = dict(s.NEWS_FEED_STATUS)
 
     side = "NO TRADE"
     reason = "Higher-timeframe trend or momentum is not sufficiently aligned."
