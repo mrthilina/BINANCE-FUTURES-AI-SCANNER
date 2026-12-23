@@ -1,9 +1,9 @@
 const webpush = require("web-push");
-const { readJson, writeJson } = require("../_lib/push-store");
+const { readJson, writeJson } = require("../../lib/push-store");
 
 function authorized(req) {
   const expected = process.env.PUSH_API_SECRET || "";
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!expected || !supplied) return false;
   const a = Buffer.from(expected);
   const b = Buffer.from(supplied);
