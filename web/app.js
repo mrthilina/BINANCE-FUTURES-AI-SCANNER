@@ -26,17 +26,41 @@ function renderSignal(d){
 let swRegistration=null;let firstScanSeen=false;let lastSignalKey="";
 function alertEnabled(){try{return localStorage.getItem("okx-alerts-enabled")==="yes"}catch{return false}}
 function setAlertStatus(message){const n=$("alertStatus");if(n)n.textContent=message}
+function decodeVapidKey(base64String){
+ const padding="=".repeat((4-base64String.length%4)%4);
+ const base64=(base64String+padding).replace(/-/g,"+").replace(/_/g,"/");
+ const raw=atob(base64);const output=new Uint8Array(raw.length);
+ for(let i=0;i<raw.length;i++)output[i]=raw.charCodeAt(i);
+ return output;
+}
 async function enableAlerts(){
- if(!("Notification" in window)){setAlertStatus("This browser does not support notifications. Try installing the app from Safari Share → Add to Home Screen.");return}
- if(!("serviceWorker" in navigator)){setAlertStatus("Service workers are unavailable in this browser.");return}
+ if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window)){
+  setAlertStatus("Background notifications are not supported by this browser. Use the installed Safari/Chrome app.");
+  return;
+ }
+ const isAppleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent);
+ if(isAppleMobile&&!navigator.standalone){
+  setAlertStatus("On iPhone, first use Safari → Share → Add to Home Screen. Open the installed app, then enable alerts here.");
+  return;
+ }
  try{
   const permission=await Notification.requestPermission();
   if(permission!=="granted"){setAlertStatus("Notifications were not allowed. Enable them in iPhone Settings and try again.");return}
   swRegistration=swRegistration||await navigator.serviceWorker.ready;
+  const keyResponse=await fetch("/api/push/public-key",{cache:"no-store"});
+  if(!keyResponse.ok)throw Error("Push service is not ready yet");
+  const keyData=await keyResponse.json();
+  if(!keyData.publicKey)throw Error("Push public key is missing");
+  let subscription=await swRegistration.pushManager.getSubscription();
+  if(!subscription){
+   subscription=await swRegistration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeVapidKey(keyData.publicKey)});
+  }
+  const save=await fetch("/api/push/subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(subscription.toJSON())});
+  if(!save.ok){const error=await save.json().catch(()=>({}));throw Error(error.error||"Could not register this device")}
   localStorage.setItem("okx-alerts-enabled","yes");
-  $("enableAlerts").textContent="Alerts enabled";
-  setAlertStatus("Alerts are ON. New qualified signals notify while this app is open. Background alerts need a push server setup.");
- }catch(e){setAlertStatus("Could not enable notifications: "+e.message)}
+  $("enableAlerts").textContent="Background alerts ON";
+  setAlertStatus("Background alerts are enabled on this device. New qualified signals can arrive even when the app is closed, if your phone allows notifications.");
+ }catch(e){setAlertStatus("Could not enable background alerts: "+e.message)}
 }
 async function notifyNewSignal(s,key){
  if(!alertEnabled()||!("Notification" in window)||Notification.permission!=="granted")return;
