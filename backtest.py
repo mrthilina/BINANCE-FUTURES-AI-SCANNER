@@ -173,31 +173,73 @@ def main():
         writer.writeheader()
         writer.writerows(all_trades)
     returns = [t["net_return_pct"] / 100 for t in all_trades]
-    wins = sum(x > 0 for x in returns)
+    positive = [x for x in returns if x > 0]
+    negative = [x for x in returns if x < 0]
+    wins, losses = len(positive), len(negative)
+    breakeven = len(returns) - wins - losses
     equity, peak, max_dd = 1.0, 1.0, 0.0
+    max_losing_streak = losing_streak = winning_streak = 0
+    max_winning_streak = 0
     for ret in returns:
         equity *= (1 + ret)
         peak = max(peak, equity)
         max_dd = max(max_dd, (peak - equity) / peak if peak else 0)
+        if ret < 0:
+            losing_streak += 1
+            winning_streak = 0
+        elif ret > 0:
+            winning_streak += 1
+            losing_streak = 0
+        else:
+            losing_streak = winning_streak = 0
+        max_losing_streak = max(max_losing_streak, losing_streak)
+        max_winning_streak = max(max_winning_streak, winning_streak)
+    per_symbol = {}
+    for symbol in sorted({t["symbol"] for t in all_trades}):
+        subset = [t["net_return_pct"] for t in all_trades if t["symbol"] == symbol]
+        per_symbol[symbol] = {
+            "trades": len(subset),
+            "net_positive": sum(x > 0 for x in subset),
+            "net_negative": sum(x < 0 for x in subset),
+            "mean_net_return_pct": round(sum(subset) / len(subset), 4) if subset else None
+        }
     report = {
+        "report_type": "HISTORICAL_BACKTEST_SIMULATION",
         "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "symbols": [x[0] for x in universe],
         "lookback": "up to 30 days of completed 15m candles",
+        "first_trade_utc": all_trades[0]["entry_time"] if all_trades else None,
+        "last_trade_utc": all_trades[-1]["entry_time"] if all_trades else None,
         "trades": len(all_trades),
         "wins": wins,
-        "losses": len(all_trades) - wins,
+        "losses": losses,
+        "breakeven": breakeven,
         "win_rate_pct": round(100 * wins / len(all_trades), 2) if all_trades else None,
-        "win_rate_definition": "share of trades with positive net return after modeled fees and slippage",
+        "win_rate_definition": "share of trades with positive net return after modeled fees and slippage; TIME_EXIT trades are classified by net result",
+        "profit_factor_net": round(sum(positive) / abs(sum(negative)), 3) if negative else (None if not positive else "infinite_no_losses"),
+        "average_net_trade_pct": round(sum(returns) * 100 / len(returns), 4) if returns else None,
+        "average_net_win_pct": round(sum(positive) * 100 / len(positive), 4) if positive else None,
+        "average_net_loss_pct": round(sum(negative) * 100 / len(negative), 4) if negative else None,
+        "max_consecutive_net_losses": max_losing_streak,
+        "max_consecutive_net_wins": max_winning_streak,
         "net_compounded_return_pct": round((equity - 1) * 100, 2),
-        "return_method": "sequential trade-by-trade compounding; not a live portfolio simulation and concurrent positions are not capital-netted",
+        "return_method": "Illustrative sequential compounding in chronological trade order; overlapping symbol positions are not capital-netted and this is not a realizable portfolio equity curve.",
         "max_drawdown_pct": round(max_dd * 100, 2),
         "fees_per_side_pct": FEE_PER_SIDE * 100,
         "slippage_per_side_pct": SLIPPAGE_PER_SIDE * 100,
+        "execution_assumptions": [
+            "Signal evaluated on a completed 15m candle; entry assumed at the next 15m candle open.",
+            "One target and one stop are used for the simplified test; live TP1/TP2/TP3 management is not replayed.",
+            "If stop and target are both touched in one candle, stop is counted first.",
+            "Modeled fees and slippage are charged on entry and exit."
+        ],
+        "symbols_breakdown": per_symbol,
         "limitations": [
             "Approximate price/volume core test, not an exact replay of the live scanner.",
             "Historical funding, open-interest trend and news are not included.",
-            "Short lookback and small symbol sample; results do not predict future performance.",
-            "Sequential compounding is illustrative; concurrent trades and portfolio capital allocation are not modeled."
+            "Small symbol sample and short lookback; results do not predict future performance.",
+            "Sequential compounding is illustrative; concurrent trades and portfolio capital allocation are not modeled.",
+            "The live scanner requires an OI baseline and news checks that this historical proxy cannot reproduce."
         ]
     }
     Path("backtest/report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
