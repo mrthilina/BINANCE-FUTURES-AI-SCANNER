@@ -1,0 +1,34 @@
+{
+  "status": "COMPLETE",
+  "symbol": "BTC-USDT-SWAP",
+  "bias": "NO TRADE",
+  "reason": "A high-risk headline was detected; wait for conditions to settle.",
+  "price_reference": 47146.8,
+  "entry_reference": null,
+  "stop_loss": null,
+  "tp1": null,
+  "tp2": null,
+  "tp3": null,
+  "support_20d": 40762.0,
+  "resistance_20d": 55029.5,
+  "rsi_1h": 55.7,
+  "atr_4h": 969.32,
+  "trend_1d": "BEARISH",
+  "trend_4h": "BULLISH",
+  "trend_1h": "BULLISH",
+  "news_status": "AVAILABLE",
+  "news_feed_status": {
+    "CoinDesk": "AVAILABLE",
+    "Cointelegraph": "AVAILABLE",
+    "The Block": "AVAILABLE"
+  },
+  "news_headlines": [
+    "Live updates: Bitcoin slips back to $47,000 as inflation data points to more rate hikes",
+    "XRP falls 19% in a month as sellers keep the upper hand on Binance",
+    "Bitcoin traders cling to hedges down to $35,000 as $10.6 billion expiry nears"
+  ],
+  "news_high_risk": true,
+  "report_date_utc": "2026-12-24",
+  "updated_at_utc": "2026-12-24T04:44:45+00:00",
+  "mode": "Analysis only; manual execution; no orders placed."
+}
