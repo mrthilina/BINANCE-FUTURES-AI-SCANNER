@@ -9,20 +9,21 @@ header{height:54px;flex:none;display:flex;align-items:center;justify-content:spa
 a{color:var(--blue);text-decoration:none}.back{border:1px solid var(--line);border-radius:18px;padding:7px 12px;font-size:11px}
 .controls{display:flex;gap:8px;overflow:auto;padding:9px 12px;flex:none;background:#0b1321;border-bottom:1px solid #ffffff12}
 select,button{background:#14233a;color:var(--text);border:1px solid #314968;border-radius:10px;padding:9px 11px;font:700 12px system-ui;white-space:nowrap}
-.chart{position:relative;flex:1 1 56vh;min-height:52vh;background:#080d18}
-#marketChart{display:block;width:100%;height:100%;min-height:52vh}
+.chart{position:relative;flex:1 1 auto;min-height:230px;background:#080d18;overflow:hidden}
+#marketChart{display:block;width:100%;height:100%;min-height:230px}
+.feed-pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:20px;padding:7px 9px;font-size:10px;font-weight:800;color:var(--amber);white-space:nowrap}.feed-pill.connected{color:var(--green);border-color:#276b58}.feed-pill.error{color:var(--red);border-color:#7c3443}.live-readout{font-size:10px;color:var(--muted);white-space:nowrap}.live-readout b{color:var(--text);font-size:12px}
 .bottom{flex:0 1 auto;max-height:42vh;overflow:auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#101b2d,#0b1321);border-top:1px solid #2b3d58}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}.title{font-weight:900;font-size:13px;letter-spacing:.5px}.status{font-size:11px;font-weight:900;letter-spacing:1px;padding:6px 11px;border-radius:20px;background:#24334a;color:var(--amber)}
 .status.buy{background:#0d3b31;color:var(--green)}.status.sell{background:#421e2b;color:var(--red)}.status.wait{background:#3a3020;color:var(--amber)}
 .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:9px}
 .metric{background:#0b1423;border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0}.metric small{display:block;color:var(--muted);font-size:9px;letter-spacing:.8px}.metric b{display:block;font-size:13px;margin-top:4px;overflow:hidden;text-overflow:ellipsis}
 .forecast{margin-top:10px;padding:9px;background:#0b1423;border:1px solid var(--line);border-radius:11px}.forecast-head{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:900;font-size:11px}.forecast-note{font-size:9px;color:var(--muted);margin:4px 0 8px}.forecast-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fc{background:#111e31;border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0;text-align:left}.fc small{display:block;color:var(--muted);font-size:10px;letter-spacing:.5px}.fc b{display:block;font-size:15px;margin:4px 0 8px}.fc-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.fc-values span{display:block;background:#0b1423;border-radius:6px;padding:5px;font-size:10px;color:var(--muted);overflow-wrap:anywhere}.fc-values strong{display:block;color:var(--text);font-size:11px;margin-top:2px}.fc.up b{color:var(--green)}.fc.down b{color:var(--red)}.fc.flat b{color:var(--amber)}.sr-panel{margin-top:10px;padding:10px;background:#0b1423;border:1px solid var(--line);border-radius:11px}.sr-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;font-weight:900}.sr-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.sr-col{min-width:0}.sr-label{font-size:10px;font-weight:900;margin-bottom:5px}.sr-level{display:flex;justify-content:space-between;gap:5px;padding:7px;margin-top:5px;border-radius:7px;background:#111e31;font-size:10px}.sr-level strong{font-size:11px;overflow-wrap:anywhere}.sr-level small{color:var(--muted);white-space:nowrap}.sr-support{border-left:3px solid var(--green)}.sr-resistance{border-left:3px solid var(--red)}.sr-empty{font-size:10px;color:var(--muted);padding:8px;background:#111e31;border-radius:7px}.explain{font-size:10px;color:var(--muted);margin:9px 1px 0}.levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:8px}.level{padding:7px;border-radius:9px;background:#0b1423;border:1px solid var(--line)}.level small{display:block;color:var(--muted);font-size:9px}.level b{font-size:11px}
-@media(min-width:850px){.app{max-width:1500px;margin:auto}.bottom{max-height:32vh}.chart{min-height:52vh}.controls{justify-content:center}}
-@media(max-width:390px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.bottom{max-height:42vh}.chart{min-height:50vh}.levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:850px){.app{max-width:1500px;margin:auto}.bottom{max-height:34dvh}.controls{justify-content:center}}
+@media(max-width:390px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.bottom{max-height:38dvh}.chart{min-height:210px}.levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body><div class="app">
 <header><div class="brand">◈ OKX SIGNAL DESK<small>FULL-SCREEN LIVE CHART</small></div><a class="back" href="./index.html">← Dashboard</a></header>
 <div class="controls"><select id="symbol" aria-label="Market"><option value="OKX:BTCUSDT.P">BTC / USDT</option><option value="OKX:ETHUSDT.P">ETH / USDT</option><option value="OKX:SOLUSDT.P">SOL / USDT</option><option value="OKX:XRPUSDT.P">XRP / USDT</option><option value="OKX:BNBUSDT.P">BNB / USDT</option><option value="OKX:DOGEUSDT.P">DOGE / USDT</option><option value="OKX:ADAUSDT.P">ADA / USDT</option><option value="OKX:LINKUSDT.P">LINK / USDT</option></select>
-<select id="interval" aria-label="Timeframe"><option value="1">1 minute</option><option value="5">5 minutes</option><option value="15" selected>15 minutes</option><option value="60">1 hour</option><option value="240">4 hours</option><option value="D">1 day</option></select><button id="reload" type="button">↻ Refresh chart</button></div>
+<select id="interval" aria-label="Timeframe"><option value="1">1 minute</option><option value="5">5 minutes</option><option value="15" selected>15 minutes</option><option value="60">1 hour</option><option value="240">4 hours</option><option value="D">1 day</option></select><button id="reload" type="button">↻ Refresh</button><span class="feed-pill" id="liveFeed">● CONNECTING</span><span class="live-readout">LIVE <b id="livePrice">—</b></span><span class="live-readout" id="lastTick">Waiting…</span></div>
 <div class="chart"><div id="marketChart" role="img" aria-label="Interactive live candlestick chart with support and resistance price lines"></div></div>
 <section class="bottom"><div class="row"><div class="title">TREND + MOMENTUM CONFIRMATION</div><span class="status wait" id="signal">WAIT · LOADING</span></div>
 <div class="forecast"><div class="forecast-head"><span>NEXT 5 CANDLE SCENARIO</span><span id="forecastBias">WAIT</span></div><p class="forecast-note">Estimated OHLC ranges for the selected timeframe · illustrative scenario, not actual future candles.</p><div class="forecast-grid" id="forecastGrid"><div class="fc"><small>1</small><b>—</b><em>Waiting for data</em></div><div class="fc"><small>2</small><b>—</b><em>—</em></div><div class="fc"><small>3</small><b>—</b><em>—</em></div><div class="fc"><small>4</small><b>—</b><em>—</em></div><div class="fc"><small>5</small><b>—</b><em>—</em></div></div>
@@ -134,7 +135,8 @@ function renderChartLevels(candles){
 }
 function drawMarketCandles(candles){
  if(!candleSeries)return;
- candleSeries.setData(candles.map(x=>({time:Math.floor(x.time/1000),open:x.open,high:x.high,low:x.low,close:x.close})));
+ liveCandles=candles.map(x=>({time:Math.floor(x.time/1000),open:x.open,high:x.high,low:x.low,close:x.close,volume:x.volume,confirmed:true}));
+ candleSeries.setData(liveCandles.map(x=>({time:x.time,open:x.open,high:x.high,low:x.low,close:x.close})));
  if(!chartApi._hasInitialFit){chartApi.timeScale().fitContent();chartApi._hasInitialFit=true;}
 }
 async function scan(){
@@ -147,6 +149,7 @@ async function scan(){
   if(c15.length<60||c1.length<60||c4.length<60)throw Error("Not enough confirmed candles for reliable EMA 50 calculations");
   const a=indicators(c15),b=indicators(c1),c=indicators(c4),selected=indicators(cSelected);
   drawMarketCandles(cSelected);
+  connectLiveCandle(instId,selectedBar);
   forecastCandles(cSelected,selected.atr);
   renderChartLevels(cSelected);
   put("t15",a.trend);put("t1",b.trend);put("t4",c.trend);put("rsi",fmt(a.rsi));
