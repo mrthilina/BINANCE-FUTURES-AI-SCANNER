@@ -36,7 +36,29 @@ select,button{background:#14233a;color:var(--text);border:1px solid #314968;bord
 <script>
 const $=id=>document.getElementById(id);
 const fmt=v=>v===null||v===undefined||!Number.isFinite(Number(v))?"—":Number(v).toLocaleString(undefined,{maximumFractionDigits:6});
-let chartApi=null,candleSeries=null,priceLines=[];
+let chartApi=null,candleSeries=null,priceLines=[],livePriceLine=null;
+let liveSocket=null,liveSocketKey="",liveReconnectTimer=null,liveRetry=0,liveCandles=[],scanBusy=false,scanQueued=false;
+function feedStatus(label,state=""){const el=$("liveFeed");el.textContent="● "+label;el.className="feed-pill "+state;}
+function connectLiveCandle(instId,bar){
+ const key=instId+"|"+bar;
+ if(liveSocketKey===key&&liveSocket&&(liveSocket.readyState===WebSocket.OPEN||liveSocket.readyState===WebSocket.CONNECTING))return;
+ if(liveReconnectTimer){clearTimeout(liveReconnectTimer);liveReconnectTimer=null;}
+ if(liveSocket){try{liveSocket.onclose=null;liveSocket.close();}catch(_){}liveSocket=null;}
+ liveSocketKey=key;liveRetry=0;feedStatus("CONNECTING");
+ const open=()=>{if(liveSocketKey!==key)return;const ws=new WebSocket("wss://ws.okx.com:8443/ws/v5/business");liveSocket=ws;feedStatus("CONNECTING");
+  ws.onopen=()=>{if(liveSocket!==ws||liveSocketKey!==key)return;liveRetry=0;feedStatus("LIVE · OKX","connected");ws.send(JSON.stringify({op:"subscribe",args:[{channel:"candle"+bar,instId:instId}]}));};
+  ws.onmessage=event=>{if(liveSocket!==ws||liveSocketKey!==key)return;if(event.data==="ping"){ws.send("pong");return;}let msg;try{msg=JSON.parse(event.data);}catch(_){return;}if(msg.event==="error"){feedStatus("FEED ERROR","error");return;}if(!msg.arg||!Array.isArray(msg.data)||msg.arg.instId!==instId)return;
+   for(const row of msg.data){if(!Array.isArray(row)||row.length<6)continue;const t=Math.floor(Number(row[0])/1000),o=Number(row[1]),h=Number(row[2]),l=Number(row[3]),cl=Number(row[4]);if(![t,o,h,l,cl].every(Number.isFinite))continue;
+    const candle={time:t,open:o,high:h,low:l,close:cl,volume:Number(row[5]),confirmed:row[8]==="1"};const last=liveCandles.at(-1);if(last&&t<last.time)continue;if(last&&t===last.time)liveCandles[liveCandles.length-1]=candle;else liveCandles.push(candle);if(liveCandles.length>300)liveCandles=liveCandles.slice(-300);
+    if(candleSeries)candleSeries.update({time:t,open:o,high:h,low:l,close:cl});
+    if(candleSeries){if(!livePriceLine)livePriceLine=candleSeries.createPriceLine({price:cl,color:"#91b9ff",lineWidth:1,lineStyle:LightweightCharts.LineStyle.Solid,axisLabelVisible:true,title:"LIVE"});else livePriceLine.applyOptions({price:cl});}
+    put("livePrice",fmt(cl));put("lastTick",new Date(Number(row[0])).toLocaleTimeString());if(row[8]==="1")setTimeout(()=>{if(liveSocketKey===key)scan();},350);
+   }
+  };
+  ws.onerror=()=>{if(liveSocket===ws)feedStatus("RECONNECTING","error");};
+  ws.onclose=()=>{if(liveSocket===ws)liveSocket=null;if(liveSocketKey!==key)return;feedStatus("RECONNECTING","error");const delay=Math.min(30000,1500*Math.pow(2,Math.min(liveRetry++,5)));liveReconnectTimer=setTimeout(open,delay);};
+ };open();
+}
 function initMarketChart(){
  const el=$("marketChart");
  if(!window.LightweightCharts){el.innerHTML='<div style="padding:18px;color:#f1c477">Chart library could not load. Check your connection and refresh.</div>';return;}
