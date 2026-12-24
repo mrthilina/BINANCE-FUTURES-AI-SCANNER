@@ -10,7 +10,7 @@ a{color:var(--blue);text-decoration:none}.back{border:1px solid var(--line);bord
 .controls{display:flex;gap:8px;overflow:auto;padding:9px 12px;flex:none;background:#0b1321;border-bottom:1px solid #ffffff12}
 select,button{background:#14233a;color:var(--text);border:1px solid #314968;border-radius:10px;padding:9px 11px;font:700 12px system-ui;white-space:nowrap}
 .chart{position:relative;flex:1 1 56vh;min-height:52vh;background:#080d18}
-iframe{display:block;width:100%;height:100%;border:0}
+#marketChart{display:block;width:100%;height:100%;min-height:52vh}
 .bottom{flex:0 1 auto;max-height:42vh;overflow:auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#101b2d,#0b1321);border-top:1px solid #2b3d58}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}.title{font-weight:900;font-size:13px;letter-spacing:.5px}.status{font-size:11px;font-weight:900;letter-spacing:1px;padding:6px 11px;border-radius:20px;background:#24334a;color:var(--amber)}
 .status.buy{background:#0d3b31;color:var(--green)}.status.sell{background:#421e2b;color:var(--red)}.status.wait{background:#3a3020;color:var(--amber)}
@@ -23,7 +23,7 @@ iframe{display:block;width:100%;height:100%;border:0}
 <header><div class="brand">◈ OKX SIGNAL DESK<small>FULL-SCREEN LIVE CHART</small></div><a class="back" href="./index.html">← Dashboard</a></header>
 <div class="controls"><select id="symbol" aria-label="Market"><option value="OKX:BTCUSDT.P">BTC / USDT</option><option value="OKX:ETHUSDT.P">ETH / USDT</option><option value="OKX:SOLUSDT.P">SOL / USDT</option><option value="OKX:XRPUSDT.P">XRP / USDT</option><option value="OKX:BNBUSDT.P">BNB / USDT</option><option value="OKX:DOGEUSDT.P">DOGE / USDT</option><option value="OKX:ADAUSDT.P">ADA / USDT</option><option value="OKX:LINKUSDT.P">LINK / USDT</option></select>
 <select id="interval" aria-label="Timeframe"><option value="1">1 minute</option><option value="5">5 minutes</option><option value="15" selected>15 minutes</option><option value="60">1 hour</option><option value="240">4 hours</option><option value="D">1 day</option></select><button id="reload" type="button">↻ Refresh chart</button></div>
-<div class="chart"><iframe id="tv" title="Full-screen TradingView live chart" allowfullscreen loading="eager"></iframe></div>
+<div class="chart"><div id="marketChart" role="img" aria-label="Interactive live candlestick chart with support and resistance price lines"></div></div>
 <section class="bottom"><div class="row"><div class="title">TREND + MOMENTUM CONFIRMATION</div><span class="status wait" id="signal">WAIT · LOADING</span></div>
 <div class="forecast"><div class="forecast-head"><span>NEXT 5 CANDLE SCENARIO</span><span id="forecastBias">WAIT</span></div><p class="forecast-note">Estimated OHLC ranges for the selected timeframe · illustrative scenario, not actual future candles.</p><div class="forecast-grid" id="forecastGrid"><div class="fc"><small>1</small><b>—</b><em>Waiting for data</em></div><div class="fc"><small>2</small><b>—</b><em>—</em></div><div class="fc"><small>3</small><b>—</b><em>—</em></div><div class="fc"><small>4</small><b>—</b><em>—</em></div><div class="fc"><small>5</small><b>—</b><em>—</em></div></div>
 <div class="sr-panel"><div class="sr-head"><span>SUPPORT &amp; RESISTANCE · SELECTED TIMEFRAME</span><span id="srTimeframe">—</span></div><div class="sr-grid"><div class="sr-col"><div class="sr-label" style="color:var(--green)">SUPPORT</div><div id="chartSupports" class="sr-empty">Waiting for confirmed candles…</div></div><div class="sr-col"><div class="sr-label" style="color:var(--red)">RESISTANCE</div><div id="chartResistances" class="sr-empty">Waiting for confirmed candles…</div></div></div><p class="forecast-note">Confirmed swing pivots grouped into nearby price zones. These are reference levels, not guaranteed reversals.</p></div>
@@ -32,10 +32,21 @@ iframe{display:block;width:100%;height:100%;border:0}
 </div>
 <p class="explain" id="reason">Loading latest completed scanner analysis. The chart is live; indicator readings are from the last scheduled scan, not tick-by-tick calculations.</p>
 </section></div>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const fmt=v=>v===null||v===undefined||!Number.isFinite(Number(v))?"—":Number(v).toLocaleString(undefined,{maximumFractionDigits:6});
-function chart(){const s=$("symbol").value,t=$("interval").value;$("tv").src="https://www.tradingview.com/widgetembed/?symbol="+encodeURIComponent(s)+"&interval="+encodeURIComponent(t)+"&theme=dark&style=1&timezone=Etc%2FUTC&withdateranges=1&hide_side_toolbar=0&allow_symbol_change=1&save_image=0&hideideas=1&locale=en";}
+let chartApi=null,candleSeries=null,priceLines=[];
+function initMarketChart(){
+ const el=$("marketChart");
+ if(!window.LightweightCharts){el.innerHTML='<div style="padding:18px;color:#f1c477">Chart library could not load. Check your connection and refresh.</div>';return;}
+ chartApi=LightweightCharts.createChart(el,{width:el.clientWidth,height:el.clientHeight,layout:{background:{color:"#080d18"},textColor:"#c8d5e8"},grid:{vertLines:{color:"#17243a"},horzLines:{color:"#17243a"}},rightPriceScale:{borderColor:"#263954"},timeScale:{borderColor:"#263954",timeVisible:true,secondsVisible:false},crosshair:{mode:LightweightCharts.CrosshairMode.Normal}});
+ candleSeries=chartApi.addCandlestickSeries({upColor:"#4ce0ad",downColor:"#ff7888",borderUpColor:"#4ce0ad",borderDownColor:"#ff7888",wickUpColor:"#4ce0ad",wickDownColor:"#ff7888"});
+ const ro=new ResizeObserver(entries=>{for(const e of entries){chartApi.applyOptions({width:e.contentRect.width,height:e.contentRect.height});}});
+ ro.observe(el);
+}
+function chart(){if(chartApi)chartApi.applyOptions({});}
+initMarketChart();
 $("symbol").addEventListener("change",()=>{chart();scan()});$("interval").addEventListener("change",()=>{chart();scan()});$("reload").addEventListener("click",()=>{chart();scan()});chart();
 function ema(values,period){if(values.length<period)return null;const k=2/(period+1);let v=values.slice(0,period).reduce((a,b)=>a+b,0)/period;for(let i=period;i<values.length;i++)v=values[i]*k+v*(1-k);return v}
 function rsi(values,p=14){if(values.length<=p)return null;let gain=0,loss=0;for(let i=1;i<=p;i++){const d=values[i]-values[i-1];if(d>0)gain+=d;else loss-=d}let ag=gain/p,al=loss/p;for(let i=p+1;i<values.length;i++){const d=values[i]-values[i-1];ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p}return al===0?100:100-100/(1+ag/al)}
@@ -89,8 +100,20 @@ function renderChartLevels(candles){
  for(let i=3;i<candles.length-3;i++){let hi=true,lo=true;for(let k=1;k<=3;k++){if(highs[i]<=highs[i-k]||highs[i]<=highs[i+k])hi=false;if(lows[i]>=lows[i-k]||lows[i]>=lows[i+k])lo=false;}if(hi)pivots.push({p:highs[i],type:"R",i});if(lo)pivots.push({p:lows[i],type:"S",i});}
  function zones(type){const pts=pivots.filter(x=>x.type===type).sort((a,b)=>a.p-b.p),groups=[];for(const p of pts){let g=groups.find(z=>Math.abs(z.sum/z.n-p.p)<=tol);if(!g)groups.push(g={sum:0,n:0,last:0});g.sum+=p.p;g.n++;g.last=Math.max(g.last,p.i);}return groups.map(g=>({price:g.sum/g.n,touches:g.n,age:candles.length-g.last})).filter(x=>type==="S"?x.price<price:x.price>price).sort((a,b)=>Math.abs(a.price-price)-Math.abs(b.price-price)).slice(0,3);}
  function paint(id,arr,cls){$(id).innerHTML=arr.length?arr.map(x=>'<div class="sr-level '+cls+'"><strong>'+fmt(x.price)+'</strong><small>'+x.touches+' touches</small></div>').join(""):'<div class="sr-empty">No clear nearby level</div>';}
- paint("chartSupports",zones("S"),"sr-support");paint("chartResistances",zones("R"),"sr-resistance");
+ const supports=zones("S"),resistances=zones("R");
+ paint("chartSupports",supports,"sr-support");paint("chartResistances",resistances,"sr-resistance");
  put("srTimeframe", $("interval").selectedOptions[0].text.toUpperCase());
+ if(candleSeries){
+  for(const line of priceLines)candleSeries.removePriceLine(line);
+  priceLines=[];
+  supports.forEach((z,i)=>priceLines.push(candleSeries.createPriceLine({price:z.price,color:"#4ce0ad",lineWidth:2,lineStyle:LightweightCharts.LineStyle.Dashed,axisLabelVisible:true,title:"S"+(i+1)})));
+  resistances.forEach((z,i)=>priceLines.push(candleSeries.createPriceLine({price:z.price,color:"#ff7888",lineWidth:2,lineStyle:LightweightCharts.LineStyle.Dashed,axisLabelVisible:true,title:"R"+(i+1)})));
+ }
+}
+function drawMarketCandles(candles){
+ if(!candleSeries)return;
+ candleSeries.setData(candles.map(x=>({time:Math.floor(x.time/1000),open:x.open,high:x.high,low:x.low,close:x.close})));
+ if(!chartApi._hasInitialFit){chartApi.timeScale().fitContent();chartApi._hasInitialFit=true;}
 }
 async function scan(){
  const tvSymbol=$("symbol").value.split(":")[1];
@@ -101,6 +124,7 @@ async function scan(){
   const [c15,c1,c4,cSelected]=await Promise.all([getCandles(instId,"15m"),getCandles(instId,"1H"),getCandles(instId,"4H"),getCandles(instId,selectedBar)]);
   if(c15.length<60||c1.length<60||c4.length<60)throw Error("Not enough confirmed candles for reliable EMA 50 calculations");
   const a=indicators(c15),b=indicators(c1),c=indicators(c4),selected=indicators(cSelected);
+  drawMarketCandles(cSelected);
   forecastCandles(cSelected,selected.atr);
   renderChartLevels(cSelected);
   put("t15",a.trend);put("t1",b.trend);put("t4",c.trend);put("rsi",fmt(a.rsi));
@@ -115,7 +139,7 @@ async function scan(){
   put("age",new Date(c15.at(-1).time).toLocaleTimeString());
   const details=" · 15m EMA20 "+fmt(a.e20)+" / EMA50 "+fmt(a.e50)+" · MACD hist "+fmt(a.macd)+" · ATR "+fmt(a.atr)+" · Vol "+fmt(a.volumeRatio)+"x";
   $("reason").textContent+details;
- }catch(e){setStatus("WAIT · DATA ERROR","wait");put("forecastBias","WAIT · NO DATA");$("chartSupports").innerHTML='<div class="sr-empty">No verified data</div>';$("chartResistances").innerHTML='<div class="sr-empty">No verified data</div>';$("srTimeframe").textContent="WAIT";$("forecastGrid").innerHTML=Array.from({length:5},(_,i)=>`<div class="fc"><small>FUTURE CANDLE ${i+1}</small><b>WAITING</b><div class="fc-values"><span>OPEN<strong>—</strong></span><span>HIGH<strong>—</strong></span><span>LOW<strong>—</strong></span><span>CLOSE<strong>—</strong></span></div></div>`).join("");put("t15","—");put("t1","—");put("t4","—");put("rsi","—");put("entry","—");put("sl","—");put("tp","—");put("age","—");put("reason",e.message+". Live TradingView chart remains available; indicator status is withheld rather than guessed.")}
+ }catch(e){setStatus("WAIT · DATA ERROR","wait");put("forecastBias","WAIT · NO DATA");$("chartSupports").innerHTML='<div class="sr-empty">No verified data</div>';$("chartResistances").innerHTML='<div class="sr-empty">No verified data</div>';$("srTimeframe").textContent="WAIT";$("forecastGrid").innerHTML=Array.from({length:5},(_,i)=>`<div class="fc"><small>FUTURE CANDLE ${i+1}</small><b>WAITING</b><div class="fc-values"><span>OPEN<strong>—</strong></span><span>HIGH<strong>—</strong></span><span>LOW<strong>—</strong></span><span>CLOSE<strong>—</strong></span></div></div>`).join("");put("t15","—");put("t1","—");put("t4","—");put("rsi","—");put("entry","—");put("sl","—");put("tp","—");put("age","—");put("reason",e.message+". Live chart remains visible; indicator status is withheld rather than guessed.")}
 }
 scan();setInterval(scan,60000);
 </script></body></html>
