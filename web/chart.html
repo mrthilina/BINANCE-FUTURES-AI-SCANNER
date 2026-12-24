@@ -140,6 +140,7 @@ function drawMarketCandles(candles){
  if(!chartApi._hasInitialFit){chartApi.timeScale().fitContent();chartApi._hasInitialFit=true;}
 }
 async function scan(){
+ if(scanBusy){scanQueued=true;return;}scanBusy=true;
  const tvSymbol=$("symbol").value.split(":")[1];
  const instId=tvSymbol.replace(/\.P$/,"").replace(/USDT$/,"-USDT-SWAP");
  setStatus("WAIT · CALCULATING","wait");put("reason","Fetching confirmed OKX candles for the selected perpetual market…");
@@ -164,7 +165,8 @@ async function scan(){
   put("age",new Date(c15.at(-1).time).toLocaleTimeString());
   const details=" · 15m EMA20 "+fmt(a.e20)+" / EMA50 "+fmt(a.e50)+" · MACD hist "+fmt(a.macd)+" · ATR "+fmt(a.atr)+" · Vol "+fmt(a.volumeRatio)+"x";
   $("reason").textContent+details;
- }catch(e){setStatus("WAIT · DATA ERROR","wait");put("forecastBias","WAIT · NO DATA");$("chartSupports").innerHTML='<div class="sr-empty">No verified data</div>';$("chartResistances").innerHTML='<div class="sr-empty">No verified data</div>';$("srTimeframe").textContent="WAIT";$("forecastGrid").innerHTML=Array.from({length:5},(_,i)=>`<div class="fc"><small>FUTURE CANDLE ${i+1}</small><b>WAITING</b><div class="fc-values"><span>OPEN<strong>—</strong></span><span>HIGH<strong>—</strong></span><span>LOW<strong>—</strong></span><span>CLOSE<strong>—</strong></span></div></div>`).join("");put("t15","—");put("t1","—");put("t4","—");put("rsi","—");put("entry","—");put("sl","—");put("tp","—");put("age","—");put("reason",e.message+". Live chart remains visible; indicator status is withheld rather than guessed.")}
+ }catch(e){setStatus("WAIT · DATA ERROR","wait");put("forecastBias","WAIT · NO DATA");$("chartSupports").innerHTML='<div class="sr-empty">No verified data</div>';$("chartResistances").innerHTML='<div class="sr-empty">No verified data</div>';$("srTimeframe").textContent="WAIT";$("forecastGrid").innerHTML=Array.from({length:5},(_,i)=>`<div class="fc"><small>FUTURE CANDLE ${i+1}</small><b>WAITING</b><div class="fc-values"><span>OPEN<strong>—</strong></span><span>HIGH<strong>—</strong></span><span>LOW<strong>—</strong></span><span>CLOSE<strong>—</strong></span></div></div>`).join("");put("t15","—");put("t1","—");put("t4","—");put("rsi","—");put("entry","—");put("sl","—");put("tp","—");put("age","—");put("reason",e.message+". Live chart remains visible; indicator status is withheld rather than guessed.")
+ }finally{scanBusy=false;if(scanQueued){scanQueued=false;scan();}}
 }
 scan();setInterval(scan,60000);
 </script></body></html>
