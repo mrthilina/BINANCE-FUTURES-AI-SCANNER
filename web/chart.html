@@ -40,6 +40,7 @@ const fmt=v=>v===null||v===undefined||!Number.isFinite(Number(v))?"—":Number(v
 let chartApi=null,candleSeries=null,priceLines=[],livePriceLine=null;
 let liveSocket=null,liveSocketKey="",liveReconnectTimer=null,liveRetry=0,liveCandles=[],scanBusy=false,scanQueued=false;
 function feedStatus(label,state=""){const el=$("liveFeed");el.textContent="● "+label;el.className="feed-pill "+state;}
+function resetLiveFeed(){if(liveReconnectTimer){clearTimeout(liveReconnectTimer);liveReconnectTimer=null;}if(liveSocket){try{liveSocket.onclose=null;liveSocket.close();}catch(_){}liveSocket=null;}liveSocketKey="";if(livePriceLine&&candleSeries){candleSeries.removePriceLine(livePriceLine);livePriceLine=null;}put("livePrice","—");put("lastTick","Waiting…");feedStatus("CONNECTING");}
 function connectLiveCandle(instId,bar){
  const key=instId+"|"+bar;
  if(liveSocketKey===key&&liveSocket&&(liveSocket.readyState===WebSocket.OPEN||liveSocket.readyState===WebSocket.CONNECTING))return;
@@ -70,7 +71,7 @@ function initMarketChart(){
 }
 function chart(){if(chartApi)chartApi.applyOptions({});}
 initMarketChart();
-$("symbol").addEventListener("change",()=>{chart();scan()});$("interval").addEventListener("change",()=>{chart();scan()});$("reload").addEventListener("click",()=>{chart();scan()});chart();
+$("symbol").addEventListener("change",()=>{resetLiveFeed();chart();scan()});$("interval").addEventListener("change",()=>{resetLiveFeed();chart();scan()});$("reload").addEventListener("click",()=>{resetLiveFeed();chart();scan()});chart();
 function ema(values,period){if(values.length<period)return null;const k=2/(period+1);let v=values.slice(0,period).reduce((a,b)=>a+b,0)/period;for(let i=period;i<values.length;i++)v=values[i]*k+v*(1-k);return v}
 function rsi(values,p=14){if(values.length<=p)return null;let gain=0,loss=0;for(let i=1;i<=p;i++){const d=values[i]-values[i-1];if(d>0)gain+=d;else loss-=d}let ag=gain/p,al=loss/p;for(let i=p+1;i<values.length;i++){const d=values[i]-values[i-1];ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p}return al===0?100:100-100/(1+ag/al)}
 function indicators(c){
