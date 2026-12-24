@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080d18"><title>Full-screen Live Chart · OKX Signal Desk</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#101a2b;--line:#263954;--muted:#94a5bd;--text:#edf3ff;--blue:#91b9ff;--green:#4ce0ad;--red:#ff7888;--amber:#f1c477}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+.app{height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{height:54px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid #ffffff16;background:#0b1321}
+.brand{font-weight:900;letter-spacing:1.5px;font-size:12px}.brand small{display:block;color:var(--muted);font-size:9px;font-weight:600;letter-spacing:1px}
+a{color:var(--blue);text-decoration:none}.back{border:1px solid var(--line);border-radius:18px;padding:7px 12px;font-size:11px}
+.controls{display:flex;gap:8px;overflow:auto;padding:9px 12px;flex:none;background:#0b1321;border-bottom:1px solid #ffffff12}
+select,button{background:#14233a;color:var(--text);border:1px solid #314968;border-radius:10px;padding:9px 11px;font:700 12px system-ui;white-space:nowrap}
+.chart{position:relative;flex:1;min-height:180px;background:#080d18}
+iframe{display:block;width:100%;height:100%;border:0}
+.bottom{flex:none;max-height:34vh;overflow:auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#101b2d,#0b1321);border-top:1px solid #2b3d58}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.title{font-weight:900;font-size:13px;letter-spacing:.5px}.status{font-size:11px;font-weight:900;letter-spacing:1px;padding:6px 11px;border-radius:20px;background:#24334a;color:var(--amber)}
+.status.buy{background:#0d3b31;color:var(--green)}.status.sell{background:#421e2b;color:var(--red)}.status.wait{background:#3a3020;color:var(--amber)}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:9px}
+.metric{background:#0b1423;border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0}.metric small{display:block;color:var(--muted);font-size:9px;letter-spacing:.8px}.metric b{display:block;font-size:13px;margin-top:4px;overflow:hidden;text-overflow:ellipsis}
+.explain{font-size:10px;color:var(--muted);margin:9px 1px 0}.levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:8px}.level{padding:7px;border-radius:9px;background:#0b1423;border:1px solid var(--line)}.level small{display:block;color:var(--muted);font-size:9px}.level b{font-size:11px}
+@media(min-width:850px){.app{max-width:1500px;margin:auto}.bottom{max-height:24vh}.chart{min-height:300px}.controls{justify-content:center}}
+@media(max-width:390px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.bottom{max-height:38vh}.levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body><div class="app">
+<header><div class="brand">◈ OKX SIGNAL DESK<small>FULL-SCREEN LIVE CHART</small></div><a class="back" href="./index.html">← Dashboard</a></header>
+<div class="controls"><select id="symbol" aria-label="Market"><option value="OKX:BTCUSDT.P">BTC / USDT</option><option value="OKX:ETHUSDT.P">ETH / USDT</option><option value="OKX:SOLUSDT.P">SOL / USDT</option><option value="OKX:XRPUSDT.P">XRP / USDT</option><option value="OKX:BNBUSDT.P">BNB / USDT</option><option value="OKX:DOGEUSDT.P">DOGE / USDT</option><option value="OKX:ADAUSDT.P">ADA / USDT</option><option value="OKX:LINKUSDT.P">LINK / USDT</option></select>
+<select id="interval" aria-label="Timeframe"><option value="1">1 minute</option><option value="5">5 minutes</option><option value="15" selected>15 minutes</option><option value="60">1 hour</option><option value="240">4 hours</option><option value="D">1 day</option></select><button id="reload" type="button">↻ Refresh chart</button></div>
+<div class="chart"><iframe id="tv" title="Full-screen TradingView live chart" allowfullscreen loading="eager"></iframe></div>
+<section class="bottom"><div class="row"><div class="title">TREND + MOMENTUM CONFIRMATION</div><span class="status wait" id="signal">WAIT · LOADING</span></div>
+<div class="metrics"><div class="metric"><small>15M TREND</small><b id="t15">—</b></div><div class="metric"><small>1H TREND</small><b id="t1">—</b></div><div class="metric"><small>4H TREND</small><b id="t4">—</b></div><div class="metric"><small>RSI · 15M</small><b id="rsi">—</b></div></div>
+<div class="levels"><div class="level"><small>ENTRY REF</small><b id="entry">—</b></div><div class="level"><small>STOP LOSS</small><b id="sl">—</b></div><div class="level"><small>TAKE PROFIT 1</small><b id="tp">—</b></div><div class="level"><small>SCAN AGE</small><b id="age">—</b></div></div>
+<p class="explain" id="reason">Loading latest completed scanner analysis. The chart is live; indicator readings are from the last scheduled scan, not tick-by-tick calculations.</p>
+</section></div>
+<script>
+const $=id=>document.getElementById(id);
+function chart(){const s=$("symbol").value,t=$("interval").value;$("tv").src="https://www.tradingview.com/widgetembed/?symbol="+encodeURIComponent(s)+"&interval="+encodeURIComponent(t)+"&theme=dark&style=1&timezone=Etc%2FUTC&withdateranges=1&hide_side_toolbar=0&allow_symbol_change=1&save_image=0&hideideas=1&locale=en";}
+$("symbol").addEventListener("change",chart);$("interval").addEventListener("change",chart);$("reload").addEventListener("click",chart);chart();
+const fmt=v=>v===null||v===undefined||v===""?"—":Number.isFinite(Number(v))?Number(v).toLocaleString(undefined,{maximumFractionDigits:6}):String(v);
+function trend(v){return String(v||"UNKNOWN").toUpperCase()}
+async function scan(){try{const r=await fetch("./data/latest.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("Latest scan unavailable");const d=await r.json();const s=d.signals?.[0];$("t15").textContent=trend(s?.trend_15m||d.btc_market_bias);$("t1").textContent=trend(s?.trend_1h||d.btc_market_bias);$("t4").textContent=trend(s?.trend_4h||d.btc_market_bias);$("rsi").textContent=fmt(s?.rsi_15m);
+if(s){$("signal").textContent=s.side+" · QUALIFIED";$("signal").className="status "+(s.side==="LONG"?"buy":"sell");$("entry").textContent=fmt(s.entry_reference);$("sl").textContent=fmt(s.stop_loss);$("tp").textContent=fmt(s.tp1);$("reason").textContent="Latest scanner-qualified "+s.side+" setup for "+s.symbol+". Score "+fmt(s.score_9)+"/9 (not a win probability). Levels are reference values; verify live price and risk before any manual trade."}
+else{$("signal").textContent=d.scan_status==="FAILED"?"NO CONCLUSION":"WAIT · NO SETUP";$("signal").className="status wait";$("entry").textContent="—";$("sl").textContent="—";$("tp").textContent="—";$("reason").textContent="No market passed all scanner filters in the latest completed scan. WAIT is intentional; no trade levels are invented. "+(d.scan_status||"Scan status unavailable")+". These indicator readings update with the scheduled scan."}
+$("age").textContent=d.scan_time_utc?new Date(d.scan_time_utc).toLocaleTimeString():"—";
+}catch(e){$("signal").textContent="WAIT · NO DATA";$("reason").textContent=e.message+" — chart remains available, but no indicator conclusion is shown."}}
+scan();setInterval(scan,60000);
+</script></body></html>
