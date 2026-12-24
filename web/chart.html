@@ -27,7 +27,8 @@ iframe{display:block;width:100%;height:100%;border:0}
 <section class="bottom"><div class="row"><div class="title">TREND + MOMENTUM CONFIRMATION</div><span class="status wait" id="signal">WAIT · LOADING</span></div>
 <div class="metrics"><div class="metric"><small>15M TREND</small><b id="t15">—</b></div><div class="metric"><small>1H TREND</small><b id="t1">—</b></div><div class="metric"><small>4H TREND</small><b id="t4">—</b></div><div class="metric"><small>RSI · 15M</small><b id="rsi">—</b></div></div>
 <div class="levels"><div class="level"><small>ENTRY REF</small><b id="entry">—</b></div><div class="level"><small>STOP LOSS</small><b id="sl">—</b></div><div class="level"><small>TAKE PROFIT 1</small><b id="tp">—</b></div><div class="level"><small>SCAN AGE</small><b id="age">—</b></div></div>
-<div class="forecast"><div class="forecast-head"><span>NEXT 5 CANDLE SCENARIO</span><span id="forecastBias">WAIT</span></div><p class="forecast-note">Estimated OHLC ranges for the selected timeframe · illustrative scenario, not actual future candles.</p><div class="forecast-grid" id="forecastGrid"><div class="fc"><small>1</small><b>—</b><em>Waiting for data</em></div><div class="fc"><small>2</small><b>—</b><em>—</em></div><div class="fc"><small>3</small><b>—</b><em>—</em></div><div class="fc"><small>4</small><b>—</b><em>—</em></div><div class="fc"><small>5</small><b>—</b><em>—</em></div></div></div>\n<p class="explain" id="reason">Loading latest completed scanner analysis. The chart is live; indicator readings are from the last scheduled scan, not tick-by-tick calculations.</p>
+<div class="forecast"><div class="forecast-head"><span>NEXT 5 CANDLE SCENARIO</span><span id="forecastBias">WAIT</span></div><p class="forecast-note">Estimated OHLC ranges for the selected timeframe · illustrative scenario, not actual future candles.</p><div class="forecast-grid" id="forecastGrid"><div class="fc"><small>1</small><b>—</b><em>Waiting for data</em></div><div class="fc"><small>2</small><b>—</b><em>—</em></div><div class="fc"><small>3</small><b>—</b><em>—</em></div><div class="fc"><small>4</small><b>—</b><em>—</em></div><div class="fc"><small>5</small><b>—</b><em>—</em></div></div></div>
+<p class="explain" id="reason">Loading latest completed scanner analysis. The chart is live; indicator readings are from the last scheduled scan, not tick-by-tick calculations.</p>
 </section></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -80,9 +81,11 @@ async function scan(){
  const instId=$("symbol").value.split(":")[1].replace(".","").replace("USDT","-USDT-SWAP");
  setStatus("WAIT · CALCULATING","wait");put("reason","Fetching confirmed OKX candles for the selected perpetual market…");
  try{
-  const selectedBar=$("interval").value==="D"?"1D":$("interval").value==="240"?"4H":$("interval").value==="60"?"1H":$("interval").value+"m";\n  const [c15,c1,c4,cSelected]=await Promise.all([getCandles(instId,"15m"),getCandles(instId,"1H"),getCandles(instId,"4H"),getCandles(instId,selectedBar)]);
+  const selectedBar=$("interval").value==="D"?"1D":$("interval").value==="240"?"4H":$("interval").value==="60"?"1H":$("interval").value+"m";
+  const [c15,c1,c4,cSelected]=await Promise.all([getCandles(instId,"15m"),getCandles(instId,"1H"),getCandles(instId,"4H"),getCandles(instId,selectedBar)]);
   if(c15.length<60||c1.length<60||c4.length<60)throw Error("Not enough confirmed candles for reliable EMA 50 calculations");
-  const a=indicators(c15),b=indicators(c1),c=indicators(c4),selected=indicators(cSelected);\n  forecastCandles(cSelected,selected.atr);
+  const a=indicators(c15),b=indicators(c1),c=indicators(c4),selected=indicators(cSelected);
+  forecastCandles(cSelected,selected.atr);
   put("t15",a.trend);put("t1",b.trend);put("t4",c.trend);put("rsi",fmt(a.rsi));
   const allBull=[a,b,c].every(x=>x.trend==="BULLISH"),allBear=[a,b,c].every(x=>x.trend==="BEARISH");
   const longMomentum=a.rsi>=52&&a.rsi<=70&&a.macd>0&&a.volumeRatio>=1.1;
