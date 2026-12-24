@@ -31,14 +31,51 @@ iframe{display:block;width:100%;height:100%;border:0}
 </section></div>
 <script>
 const $=id=>document.getElementById(id);
+const fmt=v=>v===null||v===undefined||!Number.isFinite(Number(v))?"—":Number(v).toLocaleString(undefined,{maximumFractionDigits:6});
 function chart(){const s=$("symbol").value,t=$("interval").value;$("tv").src="https://www.tradingview.com/widgetembed/?symbol="+encodeURIComponent(s)+"&interval="+encodeURIComponent(t)+"&theme=dark&style=1&timezone=Etc%2FUTC&withdateranges=1&hide_side_toolbar=0&allow_symbol_change=1&save_image=0&hideideas=1&locale=en";}
-$("symbol").addEventListener("change",chart);$("interval").addEventListener("change",chart);$("reload").addEventListener("click",chart);chart();
-const fmt=v=>v===null||v===undefined||v===""?"—":Number.isFinite(Number(v))?Number(v).toLocaleString(undefined,{maximumFractionDigits:6}):String(v);
-function trend(v){return String(v||"UNKNOWN").toUpperCase()}
-async function scan(){try{const r=await fetch("./data/latest.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("Latest scan unavailable");const d=await r.json();const s=d.signals?.[0];$("t15").textContent=trend(s?.trend_15m||d.btc_market_bias);$("t1").textContent=trend(s?.trend_1h||d.btc_market_bias);$("t4").textContent=trend(s?.trend_4h||d.btc_market_bias);$("rsi").textContent=fmt(s?.rsi_15m);
-if(s){$("signal").textContent=s.side+" · QUALIFIED";$("signal").className="status "+(s.side==="LONG"?"buy":"sell");$("entry").textContent=fmt(s.entry_reference);$("sl").textContent=fmt(s.stop_loss);$("tp").textContent=fmt(s.tp1);$("reason").textContent="Latest scanner-qualified "+s.side+" setup for "+s.symbol+". Score "+fmt(s.score_9)+"/9 (not a win probability). Levels are reference values; verify live price and risk before any manual trade."}
-else{$("signal").textContent=d.scan_status==="FAILED"?"NO CONCLUSION":"WAIT · NO SETUP";$("signal").className="status wait";$("entry").textContent="—";$("sl").textContent="—";$("tp").textContent="—";$("reason").textContent="No market passed all scanner filters in the latest completed scan. WAIT is intentional; no trade levels are invented. "+(d.scan_status||"Scan status unavailable")+". These indicator readings update with the scheduled scan."}
-$("age").textContent=d.scan_time_utc?new Date(d.scan_time_utc).toLocaleTimeString():"—";
-}catch(e){$("signal").textContent="WAIT · NO DATA";$("reason").textContent=e.message+" — chart remains available, but no indicator conclusion is shown."}}
+$("symbol").addEventListener("change",()=>{chart();scan()});$("interval").addEventListener("change",chart);$("reload").addEventListener("click",()=>{chart();scan()});chart();
+function ema(values,period){if(values.length<period)return null;const k=2/(period+1);let v=values.slice(0,period).reduce((a,b)=>a+b,0)/period;for(let i=period;i<values.length;i++)v=values[i]*k+v*(1-k);return v}
+function rsi(values,p=14){if(values.length<=p)return null;let gain=0,loss=0;for(let i=1;i<=p;i++){const d=values[i]-values[i-1];if(d>0)gain+=d;else loss-=d}let ag=gain/p,al=loss/p;for(let i=p+1;i<values.length;i++){const d=values[i]-values[i-1];ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p}return al===0?100:100-100/(1+ag/al)}
+function indicators(c){
+ const close=c.map(x=>x.close),high=c.map(x=>x.high),low=c.map(x=>x.low),vol=c.map(x=>x.volume);
+ const e20=ema(close,20),e50=ema(close,50),r=rsi(close);
+ const macdLine=close.map((_,i)=>{const a=ema(close.slice(0,i+1),12),b=ema(close.slice(0,i+1),26);return a===null||b===null?null:a-b}).filter(x=>x!==null);
+ const signal=ema(macdLine,9),hist=macdLine.length?macdLine[macdLine.length-1]-signal:null;
+ const trs=close.map((v,i)=>i===0?high[i]-low[i]:Math.max(high[i]-low[i],Math.abs(high[i]-close[i-1]),Math.abs(low[i]-close[i-1])));
+ const atr=trs.length>=14?trs.slice(-14).reduce((a,b)=>a+b,0)/14:null;
+ const avgVol=vol.length>=21?vol.slice(-21,-1).reduce((a,b)=>a+b,0)/20:null;
+ const vr=avgVol?vol[vol.length-1]/avgVol:null,price=close.at(-1);
+ const trend=price>e20&&e20>e50?"BULLISH":price<e20&&e20<e50?"BEARISH":"SIDEWAYS";
+ return {price,e20,e50,rsi:r,macd:hist,atr,volumeRatio:vr,trend};
+}
+async function getCandles(instId,bar){
+ const url="https://www.okx.com/api/v5/market/candles?instId="+encodeURIComponent(instId)+"&bar="+bar+"&limit=120";
+ const res=await fetch(url,{cache:"no-store"});if(!res.ok)throw Error("OKX candle request failed ("+res.status+")");
+ const j=await res.json();if(j.code!=="0"||!Array.isArray(j.data))throw Error(j.msg||"OKX candle data unavailable");
+ return j.data.filter(x=>x[8]==="1").map(x=>({time:+x[0],open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[7]})).reverse();
+}
+function put(id,value){$(id).textContent=value}
+function setStatus(text,cls){$("signal").textContent=text;$("signal").className="status "+cls}
+async function scan(){
+ const instId=$("symbol").value.split(":")[1].replace(".","").replace("USDT","-USDT-SWAP");
+ setStatus("WAIT · CALCULATING","wait");put("reason","Fetching confirmed OKX candles for the selected perpetual market…");
+ try{
+  const [c15,c1,c4]=await Promise.all([getCandles(instId,"15m"),getCandles(instId,"1H"),getCandles(instId,"4H")]);
+  if(c15.length<60||c1.length<60||c4.length<60)throw Error("Not enough confirmed candles for reliable EMA 50 calculations");
+  const a=indicators(c15),b=indicators(c1),c=indicators(c4);
+  put("t15",a.trend);put("t1",b.trend);put("t4",c.trend);put("rsi",fmt(a.rsi));
+  const allBull=[a,b,c].every(x=>x.trend==="BULLISH"),allBear=[a,b,c].every(x=>x.trend==="BEARISH");
+  const longMomentum=a.rsi>=52&&a.rsi<=70&&a.macd>0&&a.volumeRatio>=1.1;
+  const shortMomentum=a.rsi>=30&&a.rsi<=48&&a.macd<0&&a.volumeRatio>=1.1;
+  let side=null,entry=null,sl=null,tp=null;
+  if(allBull&&longMomentum)side="LONG";else if(allBear&&shortMomentum)side="SHORT";
+  if(side&&a.atr){entry=a.price;sl=side==="LONG"?entry-1.5*a.atr:entry+1.5*a.atr;tp=side==="LONG"?entry+3*a.atr:entry-3*a.atr}
+  if(side&&entry!==null){setStatus(side+" · SETUP CHECK","buy");if(side==="SHORT")$("signal").className="status sell";put("entry",fmt(entry));put("sl",fmt(sl));put("tp",fmt(tp));put("reason",side+" conditions aligned across 15m / 1H / 4H. Entry is the latest confirmed candle close; SL = 1.5× ATR(14), TP1 = 3× ATR(14). Check live price, spread and risk; this is an experimental rule-based setup, not a guaranteed signal.")}
+  else{setStatus("WAIT · NO CONFIRMATION","wait");put("entry","—");put("sl","—");put("tp","—");put("reason","No trade: multi-timeframe trend, RSI, MACD and relative-volume filters are not all aligned. WAIT is intentional; no levels are invented.")}
+  put("age",new Date(c15.at(-1).time).toLocaleTimeString());
+  const details=" · 15m EMA20 "+fmt(a.e20)+" / EMA50 "+fmt(a.e50)+" · MACD hist "+fmt(a.macd)+" · ATR "+fmt(a.atr)+" · Vol "+fmt(a.volumeRatio)+"x";
+  $("reason").textContent+details;
+ }catch(e){setStatus("WAIT · DATA ERROR","wait");put("t15","—");put("t1","—");put("t4","—");put("rsi","—");put("entry","—");put("sl","—");put("tp","—");put("age","—");put("reason",e.message+". Live TradingView chart remains available; indicator status is withheld rather than guessed.")}
+}
 scan();setInterval(scan,60000);
 </script></body></html>
