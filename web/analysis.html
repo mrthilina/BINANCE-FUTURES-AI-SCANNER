@@ -20,7 +20,7 @@ select,button{background:#14233a;color:var(--text);border:1px solid #314968;bord
 .forecast{margin-top:10px;padding:9px;background:#0b1423;border:1px solid var(--line);border-radius:11px}.forecast-head{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:900;font-size:11px}.forecast-note{font-size:9px;color:var(--muted);margin:4px 0 8px}.forecast-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fc{background:#111e31;border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0;text-align:left}.fc small{display:block;color:var(--muted);font-size:10px;letter-spacing:.5px}.fc b{display:block;font-size:15px;margin:4px 0 8px}.fc-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.fc-values span{display:block;background:#0b1423;border-radius:6px;padding:5px;font-size:10px;color:var(--muted);overflow-wrap:anywhere}.fc-values strong{display:block;color:var(--text);font-size:11px;margin-top:2px}.fc.up b{color:var(--green)}.fc.down b{color:var(--red)}.fc.flat b{color:var(--amber)}.sr-panel{margin-top:10px;padding:10px;background:#0b1423;border:1px solid var(--line);border-radius:11px}.sr-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;font-weight:900}.sr-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.sr-col{min-width:0}.sr-label{font-size:10px;font-weight:900;margin-bottom:5px}.sr-level{display:flex;justify-content:space-between;gap:5px;padding:7px;margin-top:5px;border-radius:7px;background:#111e31;font-size:10px}.sr-level strong{font-size:11px;overflow-wrap:anywhere}.sr-level small{color:var(--muted);white-space:nowrap}.sr-support{border-left:3px solid var(--green)}.sr-resistance{border-left:3px solid var(--red)}.sr-empty{font-size:10px;color:var(--muted);padding:8px;background:#111e31;border-radius:7px}.explain{font-size:10px;color:var(--muted);margin:9px 1px 0}.levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:8px}.level{padding:7px;border-radius:9px;background:#0b1423;border:1px solid var(--line)}.level small{display:block;color:var(--muted);font-size:9px}.level b{font-size:11px}
 @media(min-width:850px){.app{max-width:1500px;margin:auto}.bottom{max-height:34dvh}.controls{justify-content:center}}
 @media(max-width:390px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.bottom{max-height:38dvh}.chart{min-height:210px}.levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:900px){.app{max-width:1500px;margin:0 auto}.chart{min-height:330px}.bottom{max-height:46vh;padding:14px 18px}.metrics{gap:10px}.metric{padding:11px}.forecast-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.forecast{padding:12px}.sr-panel{padding:13px}}\n</style></head><body><div class="app">
+@media(min-width:900px){.app{max-width:1500px;margin:0 auto}.chart{min-height:330px}.bottom{max-height:46vh;padding:14px 18px}.metrics{gap:10px}.metric{padding:11px}.forecast-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.forecast{padding:12px}.sr-panel{padding:13px}}\n.indicator-panel{margin-top:10px;padding:10px;background:#0b1423;border:1px solid var(--line);border-radius:11px}.indicator-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;font-weight:900}.indicator-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:8px}.indicator{min-width:0;padding:8px;background:#111e31;border:1px solid var(--line);border-radius:9px}.indicator small{display:block;color:var(--muted);font-size:9px;letter-spacing:.5px}.indicator b{display:block;margin-top:4px;font-size:12px;overflow-wrap:anywhere}.indicator em{display:block;margin-top:3px;color:var(--muted);font-size:9px;font-style:normal}.bull{color:var(--green)!important}.bear{color:var(--red)!important}.neutral{color:var(--amber)!important}@media(max-width:390px){.indicator-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}</style></head><body><div class="app">
 <header><div class="brand">◈ OKX SIGNAL DESK<small>PROFESSIONAL MARKET ANALYSIS</small></div><a class="back" href="./radar.html">← Market Radar</a></header>
 <div class="controls"><select id="symbol" aria-label="Market"><option value="OKX:BTCUSDT.P">BTC / USDT</option><option value="OKX:ETHUSDT.P">ETH / USDT</option><option value="OKX:SOLUSDT.P">SOL / USDT</option><option value="OKX:XRPUSDT.P">XRP / USDT</option><option value="OKX:BNBUSDT.P">BNB / USDT</option><option value="OKX:DOGEUSDT.P">DOGE / USDT</option><option value="OKX:ADAUSDT.P">ADA / USDT</option><option value="OKX:LINKUSDT.P">LINK / USDT</option></select>
 <select id="interval" aria-label="Timeframe"><option value="1">1 minute</option><option value="5">5 minutes</option><option value="15" selected>15 minutes</option><option value="60">1 hour</option><option value="240">4 hours</option><option value="D">1 day</option></select><button id="reload" type="button">↻ Refresh</button><span class="feed-pill" id="liveFeed">● CONNECTING</span><span class="live-readout">LIVE <b id="livePrice">—</b></span><span class="live-readout" id="lastTick">Waiting…</span></div>
@@ -28,6 +28,7 @@ select,button{background:#14233a;color:var(--text);border:1px solid #314968;bord
 <section class="bottom"><div class="row"><div class="title">MARKET ANALYSIS · TREND + MOMENTUM</div><span class="status wait" id="signal">WAIT · LOADING</span></div>
 <div class="forecast"><div class="forecast-head"><span>NEXT 5 CANDLE SCENARIO</span><span id="forecastBias">WAIT</span></div><p class="forecast-note">Estimated OHLC ranges for the selected timeframe · illustrative scenario, not actual future candles.</p><div class="forecast-grid" id="forecastGrid"><div class="fc"><small>1</small><b>—</b><em>Waiting for data</em></div><div class="fc"><small>2</small><b>—</b><em>—</em></div><div class="fc"><small>3</small><b>—</b><em>—</em></div><div class="fc"><small>4</small><b>—</b><em>—</em></div><div class="fc"><small>5</small><b>—</b><em>—</em></div></div>
 <div class="sr-panel"><div class="sr-head"><span>SUPPORT &amp; RESISTANCE · SELECTED TIMEFRAME</span><span id="srTimeframe">—</span></div><div class="sr-grid"><div class="sr-col"><div class="sr-label" style="color:var(--green)">SUPPORT</div><div id="chartSupports" class="sr-empty">Waiting for confirmed candles…</div></div><div class="sr-col"><div class="sr-label" style="color:var(--red)">RESISTANCE</div><div id="chartResistances" class="sr-empty">Waiting for confirmed candles…</div></div></div><p class="forecast-note">Confirmed swing pivots grouped into nearby price zones. These are reference levels, not guaranteed reversals.</p></div>
+<div class="indicator-panel"><div class="indicator-head"><span>TECHNICAL INDICATORS · SELECTED TIMEFRAME</span><span id="indicatorTimeframe">—</span></div><div class="indicator-grid" id="indicatorGrid"><div class="indicator"><small>RSI 14</small><b>—</b><em>Waiting for candles</em></div></div><p class="forecast-note">Values update from completed candles; live price is streamed separately. EMA 20/50 and Bollinger Bands are drawn over the price chart.</p></div>
 <div class="metrics"><div class="metric"><small>15M TREND</small><b id="t15">—</b></div><div class="metric"><small>1H TREND</small><b id="t1">—</b></div><div class="metric"><small>4H TREND</small><b id="t4">—</b></div><div class="metric"><small>RSI · 15M</small><b id="rsi">—</b></div></div>
 <div class="levels"><div class="level"><small>ENTRY REF</small><b id="entry">—</b></div><div class="level"><small>STOP LOSS</small><b id="sl">—</b></div><div class="level"><small>TAKE PROFIT 1</small><b id="tp">—</b></div><div class="level"><small>SCAN AGE</small><b id="age">—</b></div></div>
 </div>
@@ -37,7 +38,7 @@ select,button{background:#14233a;color:var(--text);border:1px solid #314968;bord
 <script>
 const $=id=>document.getElementById(id);
 const fmt=v=>v===null||v===undefined||!Number.isFinite(Number(v))?"—":Number(v).toLocaleString(undefined,{maximumFractionDigits:6});
-let chartApi=null,candleSeries=null,priceLines=[],livePriceLine=null;\nconst requestedMarket=new URLSearchParams(location.search).get("instId");\nif(requestedMarket&&/^[A-Z0-9]+-USDT-SWAP$/.test(requestedMarket)){const value="OKX:"+requestedMarket.replace("-USDT-SWAP","USDT")+".P";const select=document.getElementById("symbol");if(!Array.from(select.options).some(o=>o.value===value)){const option=document.createElement("option");option.value=value;option.textContent=requestedMarket.replace("-USDT-SWAP"," / USDT")+" · PERP";select.add(option);}select.value=value;}
+let chartApi=null,candleSeries=null,priceLines=[],livePriceLine=null,indicatorSeries={};\nconst requestedMarket=new URLSearchParams(location.search).get("instId");\nif(requestedMarket&&/^[A-Z0-9]+-USDT-SWAP$/.test(requestedMarket)){const value="OKX:"+requestedMarket.replace("-USDT-SWAP","USDT")+".P";const select=document.getElementById("symbol");if(!Array.from(select.options).some(o=>o.value===value)){const option=document.createElement("option");option.value=value;option.textContent=requestedMarket.replace("-USDT-SWAP"," / USDT")+" · PERP";select.add(option);}select.value=value;}
 let liveSocket=null,liveSocketKey="",liveReconnectTimer=null,liveRetry=0,liveCandles=[],scanBusy=false,scanQueued=false;
 function feedStatus(label,state=""){const el=$("liveFeed");el.textContent="● "+label;el.className="feed-pill "+state;}
 function resetLiveFeed(){if(liveReconnectTimer){clearTimeout(liveReconnectTimer);liveReconnectTimer=null;}if(liveSocket){try{liveSocket.onclose=null;liveSocket.close();}catch(_){}liveSocket=null;}liveSocketKey="";if(livePriceLine&&candleSeries){candleSeries.removePriceLine(livePriceLine);livePriceLine=null;}put("livePrice","—");put("lastTick","Waiting…");feedStatus("CONNECTING");}
@@ -74,17 +75,51 @@ initMarketChart();
 $("symbol").addEventListener("change",()=>{resetLiveFeed();chart();scan()});$("interval").addEventListener("change",()=>{resetLiveFeed();chart();scan()});$("reload").addEventListener("click",()=>{resetLiveFeed();chart();scan()});chart();
 function ema(values,period){if(values.length<period)return null;const k=2/(period+1);let v=values.slice(0,period).reduce((a,b)=>a+b,0)/period;for(let i=period;i<values.length;i++)v=values[i]*k+v*(1-k);return v}
 function rsi(values,p=14){if(values.length<=p)return null;let gain=0,loss=0;for(let i=1;i<=p;i++){const d=values[i]-values[i-1];if(d>0)gain+=d;else loss-=d}let ag=gain/p,al=loss/p;for(let i=p+1;i<values.length;i++){const d=values[i]-values[i-1];ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p}return al===0?100:100-100/(1+ag/al)}
+function sma(values,period){if(values.length<period)return null;return values.slice(-period).reduce((a,b)=>a+b,0)/period}
+function stdev(values,period){if(values.length<period)return null;const a=values.slice(-period),m=a.reduce((x,y)=>x+y,0)/period;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/period)}
+function stochastic(c,period=14){if(c.length<period)return null;const a=c.slice(-period),hi=Math.max(...a.map(x=>x.high)),lo=Math.min(...a.map(x=>x.low));return hi===lo?50:(c.at(-1).close-lo)/(hi-lo)*100}
+function adx(c,period=14){if(c.length<period+1)return null;let tr=0,pdm=0,mdm=0;for(let i=c.length-period;i<c.length;i++){const p=c[i-1],x=c[i],up=x.high-p.high,down=p.low-x.low;tr+=Math.max(x.high-x.low,Math.abs(x.high-p.close),Math.abs(x.low-p.close));pdm+=up>down&&up>0?up:0;mdm+=down>up&&down>0?down:0;}if(!tr)return 0;const pdi=100*pdm/tr,mdi=100*mdm/tr;return pdi+mdi?100*Math.abs(pdi-mdi)/(pdi+mdi):0}
+function vwap(c){let pv=0,v=0;for(const x of c.slice(-Math.min(c.length,96))){const vol=Number(x.volume)||0;pv+=((x.high+x.low+x.close)/3)*vol;v+=vol;}return v?pv/v:null}
 function indicators(c){
  const close=c.map(x=>x.close),high=c.map(x=>x.high),low=c.map(x=>x.low),vol=c.map(x=>x.volume);
  const e20=ema(close,20),e50=ema(close,50),r=rsi(close);
  const macdLine=close.map((_,i)=>{const a=ema(close.slice(0,i+1),12),b=ema(close.slice(0,i+1),26);return a===null||b===null?null:a-b}).filter(x=>x!==null);
- const signal=ema(macdLine,9),hist=macdLine.length?macdLine[macdLine.length-1]-signal:null;
+ const signal=ema(macdLine,9),hist=macdLine.length&&signal!==null?macdLine.at(-1)-signal:null;
  const trs=close.map((v,i)=>i===0?high[i]-low[i]:Math.max(high[i]-low[i],Math.abs(high[i]-close[i-1]),Math.abs(low[i]-close[i-1])));
  const atr=trs.length>=14?trs.slice(-14).reduce((a,b)=>a+b,0)/14:null;
  const avgVol=vol.length>=21?vol.slice(-21,-1).reduce((a,b)=>a+b,0)/20:null;
- const vr=avgVol?vol[vol.length-1]/avgVol:null,price=close.at(-1);
+ const vr=avgVol?vol.at(-1)/avgVol:null,price=close.at(-1),mid=sma(close,20),sd=stdev(close,20),upper=mid!==null&&sd!==null?mid+2*sd:null,lower=mid!==null&&sd!==null?mid-2*sd:null;
+ const k=stochastic(c),vw=vwap(c),aDX=adx(c);
+ const obv=c.reduce((acc,x,i)=>i===0?x.volume:acc+(x.close>c[i-1].close?x.volume:x.close<c[i-1].close?-x.volume:0),0);
  const trend=price>e20&&e20>e50?"BULLISH":price<e20&&e20<e50?"BEARISH":"SIDEWAYS";
- return {price,e20,e50,rsi:r,macd:hist,atr,volumeRatio:vr,trend};
+ return {price,e20,e50,rsi:r,macd:hist,atr,volumeRatio:vr,trend,bbUpper:upper,bbMid:mid,bbLower:lower,stoch:k,adx:aDX,vwap:vw,obv};
+}
+function paintIndicators(a,bar){
+ const items=[
+ ["RSI · 14",fmt(a.rsi,2),a.rsi>=70?"Overbought":a.rsi<=30?"Oversold":a.rsi>=50?"Positive momentum":"Negative momentum",a.rsi>=55&&a.rsi<70?"bull":a.rsi<=45&&a.rsi>30?"bear":"neutral"],
+ ["MACD · Histogram",fmt(a.macd),a.macd>0?"Above signal":a.macd<0?"Below signal":"Flat",a.macd>0?"bull":a.macd<0?"bear":"neutral"],
+ ["EMA · 20 / 50",fmt(a.e20)+" / "+fmt(a.e50),a.trend,a.trend==="BULLISH"?"bull":a.trend==="BEARISH"?"bear":"neutral"],
+ ["Bollinger · 20,2",fmt(a.bbLower)+" – "+fmt(a.bbUpper),"Middle "+fmt(a.bbMid),"neutral"],
+ ["Stochastic · %K",fmt(a.stoch,2),a.stoch>=80?"Overbought":a.stoch<=20?"Oversold":"Range",a.stoch>=80?"bear":a.stoch<=20?"bull":"neutral"],
+ ["ADX · 14",fmt(a.adx,2),a.adx>=25?"Trend strength: strong":"Trend strength: weak",a.adx>=25?"bull":"neutral"],
+ ["ATR · 14",fmt(a.atr),"Volatility · price units","neutral"],
+ ["VWAP",fmt(a.vwap),a.price>=a.vwap?"Price above VWAP":"Price below VWAP",a.price>=a.vwap?"bull":"bear"],
+ ["Relative Volume",fmt(a.volumeRatio,2)+"×",a.volumeRatio>=1.5?"Above average":a.volumeRatio>=1?"Normal":"Below average",a.volumeRatio>=1.5?"bull":"neutral"],
+ ["OBV",fmt(a.obv,0),"Cumulative volume flow","neutral"]
+ ];
+ $("indicatorGrid").innerHTML=items.map(x=>'<div class="indicator"><small>'+x[0]+'</small><b class="'+x[3]+'">'+x[1]+'</b><em>'+x[2]+'</em></div>').join("");
+ $("indicatorTimeframe").textContent=$("interval").selectedOptions[0].text.toUpperCase();
+}
+function updateIndicatorOverlays(c){
+ if(!candleSeries)return;
+ const close=c.map(x=>x.close),times=c.map(x=>Math.floor(x.time/1000));
+ const seriesData=values=>values.map((v,i)=>v===null||!Number.isFinite(v)?null:{time:times[i],value:v}).filter(Boolean);
+ const ema20=close.map((_,i)=>ema(close.slice(0,i+1),20)),ema50=close.map((_,i)=>ema(close.slice(0,i+1),50));
+ const mid=close.map((_,i)=>sma(close.slice(0,i+1),20)),dev=close.map((_,i)=>stdev(close.slice(0,i+1),20));
+ const upper=mid.map((v,i)=>v===null||dev[i]===null?null:v+2*dev[i]),lower=mid.map((v,i)=>v===null||dev[i]===null?null:v-2*dev[i]);
+ const specs={ema20:{color:"#f1c477",lineWidth:2},ema50:{color:"#91b9ff",lineWidth:2},bbUpper:{color:"#a78bfa",lineWidth:1,lineStyle:LightweightCharts.LineStyle.Dashed},bbLower:{color:"#a78bfa",lineWidth:1,lineStyle:LightweightCharts.LineStyle.Dashed}};
+ const values={ema20,ema50,bbUpper:upper,bbLower:lower};
+ for(const [key,opts] of Object.entries(specs)){if(!indicatorSeries[key])indicatorSeries[key]=chartApi.addLineSeries({...opts,priceLineVisible:false,lastValueVisible:false});indicatorSeries[key].setData(seriesData(values[key]));}
 }
 async function getCandles(instId,bar){
  const url="https://binance-futures-ai-scanner-mrthilina.vercel.app/api/market/candles?instId="+encodeURIComponent(instId)+"&bar="+encodeURIComponent(bar)+"&limit=120";
@@ -151,6 +186,7 @@ async function scan(){
   if(c15.length<60||c1.length<60||c4.length<60)throw Error("Not enough confirmed candles for reliable EMA 50 calculations");
   const a=indicators(c15),b=indicators(c1),c=indicators(c4),selected=indicators(cSelected);
   drawMarketCandles(cSelected);
+  paintIndicators(selected,selectedBar);updateIndicatorOverlays(cSelected);
   connectLiveCandle(instId,selectedBar);
   forecastCandles(cSelected,selected.atr);
   renderChartLevels(cSelected);
