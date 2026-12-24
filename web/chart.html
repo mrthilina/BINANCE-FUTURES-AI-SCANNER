@@ -82,7 +82,8 @@ function forecastCandles(candles,atr){
 }
 function setStatus(text,cls){$("signal").textContent=text;$("signal").className="status "+cls}
 async function scan(){
- const instId=$("symbol").value.split(":")[1].replace(".","").replace("USDT","-USDT-SWAP");
+ const tvSymbol=$("symbol").value.split(":")[1];
+ const instId=tvSymbol.replace(/\.P$/,"").replace(/USDT$/,"-USDT-SWAP");
  setStatus("WAIT · CALCULATING","wait");put("reason","Fetching confirmed OKX candles for the selected perpetual market…");
  try{
   const selectedBar=$("interval").value==="D"?"1D":$("interval").value==="240"?"4H":$("interval").value==="60"?"1H":$("interval").value+"m";
