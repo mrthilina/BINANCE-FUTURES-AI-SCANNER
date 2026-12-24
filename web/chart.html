@@ -16,7 +16,7 @@ iframe{display:block;width:100%;height:100%;border:0}
 .status.buy{background:#0d3b31;color:var(--green)}.status.sell{background:#421e2b;color:var(--red)}.status.wait{background:#3a3020;color:var(--amber)}
 .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:9px}
 .metric{background:#0b1423;border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0}.metric small{display:block;color:var(--muted);font-size:9px;letter-spacing:.8px}.metric b{display:block;font-size:13px;margin-top:4px;overflow:hidden;text-overflow:ellipsis}
-.explain{font-size:10px;color:var(--muted);margin:9px 1px 0}.levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:8px}.level{padding:7px;border-radius:9px;background:#0b1423;border:1px solid var(--line)}.level small{display:block;color:var(--muted);font-size:9px}.level b{font-size:11px}
+.forecast{margin-top:10px;padding:9px;background:#0b1423;border:1px solid var(--line);border-radius:11px}.forecast-head{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:900;font-size:11px}.forecast-note{font-size:9px;color:var(--muted);margin:4px 0 8px}.forecast-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.fc{background:#111e31;border:1px solid var(--line);border-radius:8px;padding:6px 4px;text-align:center;min-width:0}.fc small{display:block;color:var(--muted);font-size:8px}.fc b{display:block;font-size:10px;margin:3px 0}.fc em{display:block;font-style:normal;font-size:8px;color:var(--muted);overflow-wrap:anywhere}.fc.up b{color:var(--green)}.fc.down b{color:var(--red)}.fc.flat b{color:var(--amber)}.explain{font-size:10px;color:var(--muted);margin:9px 1px 0}.levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:8px}.level{padding:7px;border-radius:9px;background:#0b1423;border:1px solid var(--line)}.level small{display:block;color:var(--muted);font-size:9px}.level b{font-size:11px}
 @media(min-width:850px){.app{max-width:1500px;margin:auto}.bottom{max-height:24vh}.chart{min-height:300px}.controls{justify-content:center}}
 @media(max-width:390px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.bottom{max-height:38vh}.levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body><div class="app">
@@ -27,7 +27,7 @@ iframe{display:block;width:100%;height:100%;border:0}
 <section class="bottom"><div class="row"><div class="title">TREND + MOMENTUM CONFIRMATION</div><span class="status wait" id="signal">WAIT · LOADING</span></div>
 <div class="metrics"><div class="metric"><small>15M TREND</small><b id="t15">—</b></div><div class="metric"><small>1H TREND</small><b id="t1">—</b></div><div class="metric"><small>4H TREND</small><b id="t4">—</b></div><div class="metric"><small>RSI · 15M</small><b id="rsi">—</b></div></div>
 <div class="levels"><div class="level"><small>ENTRY REF</small><b id="entry">—</b></div><div class="level"><small>STOP LOSS</small><b id="sl">—</b></div><div class="level"><small>TAKE PROFIT 1</small><b id="tp">—</b></div><div class="level"><small>SCAN AGE</small><b id="age">—</b></div></div>
-<p class="explain" id="reason">Loading latest completed scanner analysis. The chart is live; indicator readings are from the last scheduled scan, not tick-by-tick calculations.</p>
+<div class="forecast"><div class="forecast-head"><span>NEXT 5 CANDLE SCENARIO</span><span id="forecastBias">WAIT</span></div><p class="forecast-note">Estimated OHLC ranges for the selected timeframe · illustrative scenario, not actual future candles.</p><div class="forecast-grid" id="forecastGrid"><div class="fc"><small>1</small><b>—</b><em>Waiting for data</em></div><div class="fc"><small>2</small><b>—</b><em>—</em></div><div class="fc"><small>3</small><b>—</b><em>—</em></div><div class="fc"><small>4</small><b>—</b><em>—</em></div><div class="fc"><small>5</small><b>—</b><em>—</em></div></div></div>\n<p class="explain" id="reason">Loading latest completed scanner analysis. The chart is live; indicator readings are from the last scheduled scan, not tick-by-tick calculations.</p>
 </section></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -55,14 +55,34 @@ async function getCandles(instId,bar){
  return j.data.filter(x=>x[8]==="1").map(x=>({time:+x[0],open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[7]})).reverse();
 }
 function put(id,value){$(id).textContent=value}
+function forecastCandles(candles,atr){
+ const closes=candles.map(x=>x.close),last=closes.at(-1),recent=closes.slice(-9);
+ const returns=[];for(let i=1;i<recent.length;i++)returns.push((recent[i]-recent[i-1])/recent[i-1]);
+ const drift=returns.reduce((a,b)=>a+b,0)/Math.max(1,returns.length);
+ const e20=ema(closes,20),e50=ema(closes,50),momentum=(last>e20&&e20>e50)?1:(last<e20&&e20<e50)?-1:0;
+ const bias=momentum===0?"MIXED":momentum>0?"BULLISH BIAS":"BEARISH BIAS";
+ put("forecastBias",bias);
+ const unit=Math.max(atr||0,last*0.001);
+ let prev=last,html="";
+ for(let i=1;i<=5;i++){
+  const step=drift*0.55+momentum*(unit/last)*0.08;
+  const move=step*last*Math.pow(0.72,i-1);
+  const close=prev+move,open=prev,spread=unit*0.32;
+  const high=Math.max(open,close)+spread,low=Math.min(open,close)-spread;
+  const dir=close>open?"UP":close<open?"DOWN":"FLAT",cls=dir==="UP"?"up":dir==="DOWN"?"down":"flat";
+  html+=`<div class="fc ${cls}"><small>BAR +${i}</small><b>${dir}</b><em>O ${fmt(open)}</em><em>H ${fmt(high)}</em><em>L ${fmt(low)}</em><em>C ${fmt(close)}</em></div>`;
+  prev=close;
+ }
+ $("forecastGrid").innerHTML=html;
+}
 function setStatus(text,cls){$("signal").textContent=text;$("signal").className="status "+cls}
 async function scan(){
  const instId=$("symbol").value.split(":")[1].replace(".","").replace("USDT","-USDT-SWAP");
  setStatus("WAIT · CALCULATING","wait");put("reason","Fetching confirmed OKX candles for the selected perpetual market…");
  try{
-  const [c15,c1,c4]=await Promise.all([getCandles(instId,"15m"),getCandles(instId,"1H"),getCandles(instId,"4H")]);
+  const selectedBar=$("interval").value==="D"?"1D":$("interval").value==="240"?"4H":$("interval").value==="60"?"1H":$("interval").value+"m";\n  const [c15,c1,c4,cSelected]=await Promise.all([getCandles(instId,"15m"),getCandles(instId,"1H"),getCandles(instId,"4H"),getCandles(instId,selectedBar)]);
   if(c15.length<60||c1.length<60||c4.length<60)throw Error("Not enough confirmed candles for reliable EMA 50 calculations");
-  const a=indicators(c15),b=indicators(c1),c=indicators(c4);
+  const a=indicators(c15),b=indicators(c1),c=indicators(c4),selected=indicators(cSelected);\n  forecastCandles(cSelected,selected.atr);
   put("t15",a.trend);put("t1",b.trend);put("t4",c.trend);put("rsi",fmt(a.rsi));
   const allBull=[a,b,c].every(x=>x.trend==="BULLISH"),allBear=[a,b,c].every(x=>x.trend==="BEARISH");
   const longMomentum=a.rsi>=52&&a.rsi<=70&&a.macd>0&&a.volumeRatio>=1.1;
