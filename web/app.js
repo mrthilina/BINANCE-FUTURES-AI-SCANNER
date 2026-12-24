@@ -4,9 +4,22 @@ const pct=v=>v===null||v===undefined?"—":(Number(v)>0?"+":"")+fmt(v,3)+"%";
 function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=String(txt);return n}
 function row(label,value){const n=el("div","check-row");n.append(el("span","",label),el("b","",value??"—"));return n}
 function section(title,sub){const box=el("section","analysis-block");box.append(el("h4","",title));if(sub)box.append(el("p","analysis-note",sub));return box}
+function renderFallbackMarketChart(root){
+ const panel=el("section","fallback-chart-panel");
+ const head=el("div","fallback-chart-head");
+ const copy=el("div");copy.append(el("p","eyebrow","LIVE MARKET CHART"),el("h3","","Live chart · no signal required"));
+ const select=el("select","fallback-chart-select");select.setAttribute("aria-label","Choose live chart market");
+ [["BTC","OKX:BTCUSDT.P"],["ETH","OKX:ETHUSDT.P"],["SOL","OKX:SOLUSDT.P"],["XRP","OKX:XRPUSDT.P"],["BNB","OKX:BNBUSDT.P"],["DOGE","OKX:DOGEUSDT.P"],["ADA","OKX:ADAUSDT.P"],["LINK","OKX:LINKUSDT.P"]].forEach(([name,symbol])=>{const option=el("option","",name+" / USDT");option.value=symbol;select.append(option)});
+ head.append(copy,select);
+ const frame=el("iframe","fallback-tradingview");frame.title="Live TradingView market chart";frame.loading="lazy";frame.referrerPolicy="no-referrer-when-downgrade";
+ const update=()=>{const symbol=select.value||"OKX:BTCUSDT.P";frame.src="https://www.tradingview.com/widgetembed/?symbol="+encodeURIComponent(symbol)+"&interval=15&theme=dark&style=1&timezone=Etc%2FUTC&withdateranges=1&hide_side_toolbar=0&allow_symbol_change=1&save_image=0&hideideas=1&locale=en"};
+ select.addEventListener("change",update);update();
+ const note=el("p","fallback-chart-note","Live chart provided by TradingView. Scanner signals are separate and may be empty; this chart does not itself create a trade recommendation.");
+ panel.append(head,frame,note);root.append(panel);
+}
 function renderSignal(d){
  const root=$("signalContent");root.replaceChildren();const list=Array.isArray(d.signals)?d.signals:[];
- if(!list.length){const empty=el("div","empty");empty.append(el("div","empty-icon","◎"),el("h3","",d.scan_status==="FAILED"?"Scan failed — no conclusion":"NO TRADE · Wait for a valid setup"));empty.append(el("p","",d.scan_status==="FAILED"?"The latest scan could not establish reliable market conditions. Do not interpret this as NO TRADE.":d.analysis_error_count>0?"Some markets could not be analysed. The scanner withheld a market-wide best pick because coverage was incomplete.":"No setup passed every required filter in the latest completed scan. No entry is recommended; the next scan will check again."));root.append(empty);return}
+ if(!list.length){const empty=el("div","empty");empty.append(el("div","empty-icon","◎"),el("h3","",d.scan_status==="FAILED"?"Scan failed — no conclusion":"NO TRADE · Wait for a valid setup"));empty.append(el("p","",d.scan_status==="FAILED"?"The latest scan could not establish reliable market conditions. Do not interpret this as NO TRADE.":d.analysis_error_count>0?"Some markets could not be analysed. The scanner withheld a market-wide best pick because coverage was incomplete.":"No setup passed every required filter in the latest completed scan. No entry is recommended; the next scan will check again."));root.append(empty);renderFallbackMarketChart(root);return}
  const s=list[0],head=el("div","signal-head"),title=el("div");title.append(el("p","eyebrow","TOP QUALIFIED LIVE-MARKET SETUP"),el("h3","symbol",s.symbol||"Unknown symbol"));head.append(title,el("span","side "+(s.side==="SHORT"?"short":"long"),s.side||"—"));
  const levels=el("div","levels");[["ENTRY REFERENCE",s.entry_reference,""],["STOP LOSS",s.stop_loss,"stop"],["TAKE PROFIT 1",s.tp1,"target"],["TAKE PROFIT 2",s.tp2,"target"],["TAKE PROFIT 3",s.tp3,"target"]].forEach(([label,value,cls])=>{const c=el("div","level "+cls);c.append(el("small","",label),el("strong","",fmt(value)));levels.append(c)});
  const detail=el("div","signal-details");[["Signal score · not win probability",fmt(s.score_9,0)+" / 9"],["Risk / reward · TP1",s.risk_reward_tp1||"—"],["RSI · 15m",fmt(s.rsi_15m,2)],["Volume ratio · 15m",fmt(s.volume_ratio_15m,2)+"x"],["ATR · % of price",fmt(s.atr_percent,3)+"%"],["Funding rate",s.funding_rate==null?"—":pct(Number(s.funding_rate)*100)],["Open interest trend",s.oi_trend||"—"],["OI change",pct(s.oi_change_pct)],["24h quote volume",s.quote_volume_24h==null?"—":fmt(s.quote_volume_24h,0)+" USDT"]].forEach(x=>detail.append(row(x[0],x[1])));
