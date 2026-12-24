@@ -51,20 +51,13 @@ function indicators(c){
  return {price,e20,e50,rsi:r,macd:hist,atr,volumeRatio:vr,trend};
 }
 async function getCandles(instId,bar){
- const hosts=["https://us.okx.com","https://www.okx.com"],errors=[];
- for(const host of hosts){
-  try{
-   const url=host+"/api/v5/market/candles?instId="+encodeURIComponent(instId)+"&bar="+encodeURIComponent(bar)+"&limit=120";
-   const res=await fetch(url,{cache:"no-store"});
-   if(!res.ok)throw Error("HTTP "+res.status);
-   const j=await res.json();
-   if(j.code!=="0"||!Array.isArray(j.data))throw Error(j.msg||("OKX API code "+j.code));
-   const candles=j.data.filter(x=>x[8]==="1").map(x=>({time:+x[0],open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[7]})).reverse();
-   if(candles.length<60)throw Error("Only "+candles.length+" completed "+bar+" candles returned");
-   return candles;
-  }catch(e){errors.push(host.replace("https://","")+": "+(e&&e.message?e.message:String(e)));}
- }
- throw Error("Market data unavailable. "+errors.join(" | "));
+ const url="https://binance-futures-ai-scanner-mrthilina.vercel.app/api/market/candles?instId="+encodeURIComponent(instId)+"&bar="+encodeURIComponent(bar)+"&limit=120";
+ const res=await fetch(url,{cache:"no-store"});
+ const j=await res.json().catch(()=>({}));
+ if(!res.ok||j.ok!==true||!Array.isArray(j.data))throw Error(j.error||("Market proxy HTTP "+res.status));
+ const candles=j.data.filter(x=>x.confirmed===true).map(x=>({time:+x.time,open:+x.open,high:+x.high,low:+x.low,close:+x.close,volume:+x.volume}));
+ if(candles.length<60)throw Error("Market proxy returned only "+candles.length+" confirmed "+bar+" candles");
+ return candles;
 }
 function put(id,value){$(id).textContent=value}
 function forecastCandles(candles,atr){
