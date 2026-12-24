@@ -53,7 +53,7 @@ function connectLiveCandle(instId,bar){
   ws.onmessage=event=>{if(liveSocket!==ws||liveSocketKey!==key)return;if(event.data==="ping"){ws.send("pong");return;}let msg;try{msg=JSON.parse(event.data);}catch(_){return;}if(msg.event==="error"){feedStatus("FEED ERROR","error");return;}if(!msg.arg||!Array.isArray(msg.data)||msg.arg.instId!==instId)return;
    for(const row of msg.data){if(!Array.isArray(row)||row.length<6)continue;const t=Math.floor(Number(row[0])/1000),o=Number(row[1]),h=Number(row[2]),l=Number(row[3]),cl=Number(row[4]);if(![t,o,h,l,cl].every(Number.isFinite))continue;
     const candle={time:t,open:o,high:h,low:l,close:cl,volume:Number(row[5]),confirmed:row[8]==="1"};const last=liveCandles.at(-1);if(last&&t<last.time)continue;if(last&&t===last.time)liveCandles[liveCandles.length-1]=candle;else liveCandles.push(candle);if(liveCandles.length>300)liveCandles=liveCandles.slice(-300);
-    if(candleSeries)candleSeries.update({time:t,open:o,high:h,low:l,close:cl});
+    if(candleSeries)candleSeries.update({time:t,open:o,high:h,low:l,close:cl});\n    if(indicatorSeries.ema20&&liveCandles.length>20)updateIndicatorOverlays(liveCandles);
     if(candleSeries){if(!livePriceLine)livePriceLine=candleSeries.createPriceLine({price:cl,color:"#91b9ff",lineWidth:1,lineStyle:LightweightCharts.LineStyle.Solid,axisLabelVisible:true,title:"LIVE"});else livePriceLine.applyOptions({price:cl});}
     put("livePrice",fmt(cl));put("lastTick",new Date(Number(row[0])).toLocaleTimeString());if(row[8]==="1")setTimeout(()=>{if(liveSocketKey===key)scan();},350);
    }
@@ -112,7 +112,7 @@ function paintIndicators(a,bar){
 }
 function updateIndicatorOverlays(c){
  if(!candleSeries)return;
- const close=c.map(x=>x.close),times=c.map(x=>Math.floor(x.time/1000));
+ const close=c.map(x=>x.close),times=c.map(x=>Math.floor(x.time>1e12?x.time/1000:x.time));
  const seriesData=values=>values.map((v,i)=>v===null||!Number.isFinite(v)?null:{time:times[i],value:v}).filter(Boolean);
  const ema20=close.map((_,i)=>ema(close.slice(0,i+1),20)),ema50=close.map((_,i)=>ema(close.slice(0,i+1),50));
  const mid=close.map((_,i)=>sma(close.slice(0,i+1),20)),dev=close.map((_,i)=>stdev(close.slice(0,i+1),20));
