@@ -3,17 +3,17 @@
   "symbol": "BTC-USDT-SWAP",
   "bias": "NO TRADE",
   "reason": "A high-risk headline was detected; wait for conditions to settle.",
-  "price_reference": 47146.8,
+  "price_reference": 49345.0,
   "entry_reference": null,
   "stop_loss": null,
   "tp1": null,
   "tp2": null,
   "tp3": null,
   "support_20d": 40762.0,
-  "resistance_20d": 55029.5,
-  "rsi_1h": 55.7,
-  "atr_4h": 969.32,
-  "trend_1d": "BEARISH",
+  "resistance_20d": 51434.9,
+  "rsi_1h": 63.73,
+  "atr_4h": 1037.1,
+  "trend_1d": "NEUTRAL",
   "trend_4h": "BULLISH",
   "trend_1h": "BULLISH",
   "news_status": "AVAILABLE",
@@ -23,12 +23,12 @@
     "The Block": "AVAILABLE"
   },
   "news_headlines": [
-    "Live updates: Bitcoin slips back to $47,000 as inflation data points to more rate hikes",
-    "XRP falls 19% in a month as sellers keep the upper hand on Binance",
-    "Bitcoin traders cling to hedges down to $35,000 as $10.6 billion expiry nears"
+    "Live updates: Bitcoin fails to reach $50,000 after earlier push",
+    "Bitcoin coils in a 'tight triangle' after its plunge from $60,000. Here's what happens next",
+    "Experimental crypto projects are ditching decimals to let miners train AI"
   ],
   "news_high_risk": true,
-  "report_date_utc": "2026-12-24",
-  "updated_at_utc": "2026-12-24T04:44:45+00:00",
+  "report_date_utc": "2026-12-25",
+  "updated_at_utc": "2026-12-25T04:46:53+00:00",
   "mode": "Analysis only; manual execution; no orders placed."
 }
