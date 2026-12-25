@@ -1,8 +1,64 @@
 {
-  "updated_at_utc": "2026-12-25T09:29:33+00:00",
-  "current_signal_identity": "USAR-USDT-SWAP|LONG",
+  "updated_at_utc": "2026-12-25T10:15:55+00:00",
+  "current_signal_identity": "XLM-USDT-SWAP|LONG",
   "tracking_note": "Candle level touches are estimates, not verified fills. Same-candle SL/TP is resolved conservatively as SL first.",
   "trades": [
+    {
+      "time_utc": "2026-12-25T10:15:34+00:00",
+      "symbol": "XLM-USDT-SWAP",
+      "side": "LONG",
+      "score_9": 8,
+      "entry_reference": 0.12077,
+      "stop_loss": 0.1200462777,
+      "tp1": 0.1214937223,
+      "tp2": 0.1222174446,
+      "tp3": 0.1229411669,
+      "risk_reward_tp1": "1:1",
+      "rsi_15m": 56.39,
+      "rsi_1h": 62.02,
+      "rsi_4h": 63.61,
+      "macd_histogram_1h": -1.84468e-05,
+      "macd_histogram_4h": 0.0009134871,
+      "macd_15m": 0.0002037245,
+      "macd_signal_15m": 0.0002309402,
+      "macd_histogram_15m": -2.72156e-05,
+      "ema20_15m": 0.1204749125,
+      "ema50_15m": 0.1199275582,
+      "ema20_1h": 0.1193744696,
+      "ema50_1h": 0.1174206055,
+      "ema20_4h": 0.1165535467,
+      "ema50_4h": 0.1164600411,
+      "volume_ratio_15m": 1.74,
+      "funding_rate": 0.0001,
+      "open_interest": 48598909.99999999,
+      "open_interest_usd": 5863944.480599999,
+      "oi_change_pct": 0.416,
+      "oi_trend": "OI_UP_PRICE_UP",
+      "news_score": 0,
+      "news_status": "AVAILABLE",
+      "news_headlines": "US Treasury finalizes rules for state oversight of stablecoins | One Token Is a Third of Tokenized Commodities",
+      "trend_15m": "BULLISH",
+      "trend_1h": "BULLISH",
+      "trend_4h": "BULLISH",
+      "btc_market_bias": "BULLISH",
+      "atr_percent": 0.4,
+      "quote_volume_24h": 9390973.83,
+      "reasons": "1h trend bullish (EMA20 > EMA50); 4h trend bullish (EMA20 > EMA50); 15m trend bullish; 15m RSI 56.4; 15m volume 1.74x",
+      "mode": "LIVE MARKET DATA \u2014 MANUAL EXECUTION; no orders sent",
+      "chart_file": "chart_images/XLM-USDT-SWAP_LONG.png",
+      "chart_status": "AVAILABLE",
+      "chart_url": "./charts/history/79bf3ce2df6bebb5.png",
+      "id": "79bf3ce2df6bebb5",
+      "opened_at_utc": "2026-12-25T10:15:34+00:00",
+      "last_checked_ms": 1798193734000,
+      "last_checked_at_utc": "2026-12-25T10:15:34+00:00",
+      "status": "OPEN",
+      "target_hits": [],
+      "target_hit_times": {},
+      "same_candle_sl_tp_ambiguous": false,
+      "outcome_note": "Waiting for completed 15m candles to touch a level.",
+      "tracking_status": "UPDATED"
+    },
     {
       "time_utc": "2026-12-25T09:29:21+00:00",
       "symbol": "USAR-USDT-SWAP",
@@ -50,14 +106,16 @@
       "chart_url": "./charts/history/e318756bc96aeeaa.png",
       "id": "e318756bc96aeeaa",
       "opened_at_utc": "2026-12-25T09:29:21+00:00",
-      "last_checked_ms": 1798190961000,
-      "last_checked_at_utc": "2026-12-25T09:29:21+00:00",
-      "status": "OPEN",
+      "last_checked_ms": 1798192800000,
+      "last_checked_at_utc": "2026-12-25T10:15:00+00:00",
+      "status": "SL_HIT",
       "target_hits": [],
       "target_hit_times": {},
       "same_candle_sl_tp_ambiguous": false,
-      "outcome_note": "Waiting for completed 15m candles to touch a level.",
-      "tracking_status": "UPDATED"
+      "outcome_note": "Stop-loss level touched by a completed 15m candle.",
+      "tracking_status": "UPDATED",
+      "exit_reference": 6.4943555805,
+      "closed_at_utc": "2026-12-25T10:15:00+00:00"
     },
     {
       "time_utc": "2026-12-25T07:50:03+00:00",
@@ -106,19 +164,21 @@
       "chart_url": "./charts/history/55bbdb6463cc6ae2.png",
       "id": "55bbdb6463cc6ae2",
       "opened_at_utc": "2026-12-25T07:50:03+00:00",
-      "last_checked_ms": 1798189200000,
-      "last_checked_at_utc": "2026-12-25T09:15:00+00:00",
-      "status": "TP1_HIT",
+      "last_checked_ms": 1798192800000,
+      "last_checked_at_utc": "2026-12-25T10:15:00+00:00",
+      "status": "TP2_HIT",
       "target_hits": [
-        "1"
+        "1",
+        "2"
       ],
       "target_hit_times": {
-        "1": "2026-12-25T08:15:00+00:00"
+        "1": "2026-12-25T08:15:00+00:00",
+        "2": "2026-12-25T09:45:00+00:00"
       },
       "same_candle_sl_tp_ambiguous": false,
-      "outcome_note": "TP1 level touched by a completed 15m candle; actual fill is not verified.",
+      "outcome_note": "TP2 level touched by a completed 15m candle; actual fill is not verified.",
       "tracking_status": "UPDATED",
-      "last_target_touched": 1
+      "last_target_touched": 2
     },
     {
       "time_utc": "2026-12-25T07:34:09+00:00",
@@ -167,8 +227,8 @@
       "chart_url": "./charts/history/c5237174a83e8a5f.png",
       "id": "c5237174a83e8a5f",
       "opened_at_utc": "2026-12-25T07:34:09+00:00",
-      "last_checked_ms": 1798189200000,
-      "last_checked_at_utc": "2026-12-25T09:15:00+00:00",
+      "last_checked_ms": 1798192800000,
+      "last_checked_at_utc": "2026-12-25T10:15:00+00:00",
       "status": "TP2_HIT",
       "target_hits": [
         "1",
@@ -230,21 +290,25 @@
       "chart_url": "./charts/history/ddf5b60cd6cb5364.png",
       "id": "ddf5b60cd6cb5364",
       "opened_at_utc": "2026-12-25T06:32:37+00:00",
-      "last_checked_ms": 1798189200000,
-      "last_checked_at_utc": "2026-12-25T09:15:00+00:00",
-      "status": "TP2_HIT",
+      "last_checked_ms": 1798191000000,
+      "last_checked_at_utc": "2026-12-25T09:45:00+00:00",
+      "status": "TP3_HIT",
       "target_hits": [
         "1",
-        "2"
+        "2",
+        "3"
       ],
       "target_hit_times": {
         "1": "2026-12-25T08:00:00+00:00",
-        "2": "2026-12-25T09:00:00+00:00"
+        "2": "2026-12-25T09:00:00+00:00",
+        "3": "2026-12-25T09:45:00+00:00"
       },
       "same_candle_sl_tp_ambiguous": false,
-      "outcome_note": "TP2 level touched by a completed 15m candle; actual fill is not verified.",
+      "outcome_note": "TP3 level touched by a completed 15m candle; actual fill is not verified.",
       "tracking_status": "UPDATED",
-      "last_target_touched": 2
+      "last_target_touched": 3,
+      "exit_reference": 189.182504923,
+      "closed_at_utc": "2026-12-25T09:45:00+00:00"
     },
     {
       "time_utc": "2026-12-25T05:33:20+00:00",
