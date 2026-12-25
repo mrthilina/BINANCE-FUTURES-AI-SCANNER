@@ -757,7 +757,9 @@ def main():
 
     fields = [
         "time_utc", "symbol", "side", "score_9", "entry_reference", "stop_loss",
-        "tp1", "tp2", "tp3", "risk_reward_tp1", "rsi_15m", "rsi_1h", "rsi_4h", "macd_histogram_1h", "macd_histogram_4h", "volume_ratio_15m",
+        "tp1", "tp2", "tp3", "risk_reward_tp1", "rsi_15m", "rsi_1h", "rsi_4h",
+        "ema20_15m", "ema50_15m", "ema20_1h", "ema50_1h", "ema20_4h", "ema50_4h",
+        "macd_15m", "macd_signal_15m", "macd_histogram_15m", "macd_histogram_1h", "macd_histogram_4h", "volume_ratio_15m",
         "funding_rate", "open_interest", "trend_15m", "trend_1h", "trend_4h",
         "btc_market_bias", "atr_percent", "open_interest_usd", "oi_change_pct", "oi_trend", "news_score", "news_status", "news_headlines", "quote_volume_24h", "reasons", "mode", "chart_file", "chart_status",
     ]
