@@ -1,5 +1,5 @@
 {
-  "updated_at_utc": "2026-12-25T08:59:09+00:00",
+  "updated_at_utc": "2026-12-25T09:08:50+00:00",
   "current_signal_identity": null,
   "tracking_note": "Candle level touches are estimates, not verified fills. Same-candle SL/TP is resolved conservatively as SL first.",
   "trades": [
@@ -50,8 +50,8 @@
       "chart_url": "./charts/history/55bbdb6463cc6ae2.png",
       "id": "55bbdb6463cc6ae2",
       "opened_at_utc": "2026-12-25T07:50:03+00:00",
-      "last_checked_ms": 1798187400000,
-      "last_checked_at_utc": "2026-12-25T08:45:00+00:00",
+      "last_checked_ms": 1798188300000,
+      "last_checked_at_utc": "2026-12-25T09:00:00+00:00",
       "status": "TP1_HIT",
       "target_hits": [
         "1"
@@ -111,8 +111,8 @@
       "chart_url": "./charts/history/c5237174a83e8a5f.png",
       "id": "c5237174a83e8a5f",
       "opened_at_utc": "2026-12-25T07:34:09+00:00",
-      "last_checked_ms": 1798187400000,
-      "last_checked_at_utc": "2026-12-25T08:45:00+00:00",
+      "last_checked_ms": 1798188300000,
+      "last_checked_at_utc": "2026-12-25T09:00:00+00:00",
       "status": "TP2_HIT",
       "target_hits": [
         "1",
@@ -174,19 +174,21 @@
       "chart_url": "./charts/history/ddf5b60cd6cb5364.png",
       "id": "ddf5b60cd6cb5364",
       "opened_at_utc": "2026-12-25T06:32:37+00:00",
-      "last_checked_ms": 1798187400000,
-      "last_checked_at_utc": "2026-12-25T08:45:00+00:00",
-      "status": "TP1_HIT",
+      "last_checked_ms": 1798188300000,
+      "last_checked_at_utc": "2026-12-25T09:00:00+00:00",
+      "status": "TP2_HIT",
       "target_hits": [
-        "1"
+        "1",
+        "2"
       ],
       "target_hit_times": {
-        "1": "2026-12-25T08:00:00+00:00"
+        "1": "2026-12-25T08:00:00+00:00",
+        "2": "2026-12-25T09:00:00+00:00"
       },
       "same_candle_sl_tp_ambiguous": false,
-      "outcome_note": "TP1 level touched by a completed 15m candle; actual fill is not verified.",
+      "outcome_note": "TP2 level touched by a completed 15m candle; actual fill is not verified.",
       "tracking_status": "UPDATED",
-      "last_target_touched": 1
+      "last_target_touched": 2
     },
     {
       "time_utc": "2026-12-25T05:33:20+00:00",
