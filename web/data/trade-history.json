@@ -1,5 +1,5 @@
 {
-  "updated_at_utc": "2026-12-25T08:43:30+00:00",
+  "updated_at_utc": "2026-12-25T08:54:10+00:00",
   "current_signal_identity": null,
   "tracking_note": "Candle level touches are estimates, not verified fills. Same-candle SL/TP is resolved conservatively as SL first.",
   "trades": [
@@ -50,8 +50,8 @@
       "chart_url": "./charts/history/55bbdb6463cc6ae2.png",
       "id": "55bbdb6463cc6ae2",
       "opened_at_utc": "2026-12-25T07:50:03+00:00",
-      "last_checked_ms": 1798186500000,
-      "last_checked_at_utc": "2026-12-25T08:30:00+00:00",
+      "last_checked_ms": 1798187400000,
+      "last_checked_at_utc": "2026-12-25T08:45:00+00:00",
       "status": "TP1_HIT",
       "target_hits": [
         "1"
@@ -111,8 +111,8 @@
       "chart_url": "./charts/history/c5237174a83e8a5f.png",
       "id": "c5237174a83e8a5f",
       "opened_at_utc": "2026-12-25T07:34:09+00:00",
-      "last_checked_ms": 1798186500000,
-      "last_checked_at_utc": "2026-12-25T08:30:00+00:00",
+      "last_checked_ms": 1798187400000,
+      "last_checked_at_utc": "2026-12-25T08:45:00+00:00",
       "status": "TP2_HIT",
       "target_hits": [
         "1",
@@ -174,8 +174,8 @@
       "chart_url": "./charts/history/ddf5b60cd6cb5364.png",
       "id": "ddf5b60cd6cb5364",
       "opened_at_utc": "2026-12-25T06:32:37+00:00",
-      "last_checked_ms": 1798186500000,
-      "last_checked_at_utc": "2026-12-25T08:30:00+00:00",
+      "last_checked_ms": 1798187400000,
+      "last_checked_at_utc": "2026-12-25T08:45:00+00:00",
       "status": "TP1_HIT",
       "target_hits": [
         "1"
