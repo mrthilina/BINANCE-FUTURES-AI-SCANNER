@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2026-12-25T12:18:14+00:00",
-  "current_signal_identity": "BAT-USDT-SWAP|LONG",
+  "updated_at_utc": "2026-12-25T12:31:47+00:00",
+  "current_signal_identity": null,
   "tracking_note": "Candle level touches are estimates, not verified fills. Same-candle SL/TP is resolved conservatively as SL first.",
   "trades": [
     {
@@ -222,9 +222,9 @@
       "chart_url": "./charts/history/79bf3ce2df6bebb5.png",
       "id": "79bf3ce2df6bebb5",
       "opened_at_utc": "2026-12-25T10:15:34+00:00",
-      "last_checked_ms": 1798200000000,
-      "last_checked_at_utc": "2026-12-25T12:15:00+00:00",
-      "status": "TP1_HIT",
+      "last_checked_ms": 1798200900000,
+      "last_checked_at_utc": "2026-12-25T12:30:00+00:00",
+      "status": "SL_AFTER_1",
       "target_hits": [
         "1"
       ],
@@ -232,9 +232,11 @@
         "1": "2026-12-25T10:45:00+00:00"
       },
       "same_candle_sl_tp_ambiguous": false,
-      "outcome_note": "TP1 level touched by a completed 15m candle; actual fill is not verified.",
+      "outcome_note": "Stop-loss level touched by a completed 15m candle.",
       "tracking_status": "UPDATED",
-      "last_target_touched": 1
+      "last_target_touched": 1,
+      "exit_reference": 0.1200462777,
+      "closed_at_utc": "2026-12-25T12:30:00+00:00"
     },
     {
       "time_utc": "2026-12-25T09:29:21+00:00",
@@ -408,8 +410,8 @@
       "chart_url": "./charts/history/c5237174a83e8a5f.png",
       "id": "c5237174a83e8a5f",
       "opened_at_utc": "2026-12-25T07:34:09+00:00",
-      "last_checked_ms": 1798200000000,
-      "last_checked_at_utc": "2026-12-25T12:15:00+00:00",
+      "last_checked_ms": 1798200900000,
+      "last_checked_at_utc": "2026-12-25T12:30:00+00:00",
       "status": "TP2_HIT",
       "target_hits": [
         "1",
