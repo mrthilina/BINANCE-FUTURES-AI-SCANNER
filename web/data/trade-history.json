@@ -1,5 +1,5 @@
 {
-  "updated_at_utc": "2026-12-25T14:59:23+00:00",
+  "updated_at_utc": "2026-12-25T15:00:17+00:00",
   "current_signal_identity": null,
   "tracking_note": "Candle level touches are estimates, not verified fills. Same-candle SL/TP is resolved conservatively as SL first.",
   "trades": [
@@ -106,8 +106,8 @@
       "chart_url": "./charts/history/a0719af0ae3650fc.png",
       "id": "a0719af0ae3650fc",
       "opened_at_utc": "2026-12-25T13:24:06+00:00",
-      "last_checked_ms": 1798209000000,
-      "last_checked_at_utc": "2026-12-25T14:45:00+00:00",
+      "last_checked_ms": 1798209900000,
+      "last_checked_at_utc": "2026-12-25T15:00:00+00:00",
       "status": "TP1_HIT",
       "target_hits": [
         "1"
