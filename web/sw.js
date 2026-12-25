@@ -1,4 +1,4 @@
-const CACHE="okx-signal-desk-v8";const CORE=["./","./index.html","./styles.css","./app.js","./tools.html","./tools.js","./history.html","./history.js","./daily.html","./daily.js","./news.html","./news.js","./performance.html","./performance.js","./manifest.webmanifest","./icon.svg"];
+const CACHE="binance-unified-indicator-v9";const CORE=["./","./index.html","./manifest.webmanifest","./icon.svg"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("push",e=>{
