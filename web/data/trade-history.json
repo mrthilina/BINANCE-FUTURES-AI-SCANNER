@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2026-12-25T13:24:15+00:00",
-  "current_signal_identity": "HOME-USDT-SWAP|LONG",
+  "updated_at_utc": "2026-12-25T13:50:04+00:00",
+  "current_signal_identity": null,
   "tracking_note": "Candle level touches are estimates, not verified fills. Same-candle SL/TP is resolved conservatively as SL first.",
   "trades": [
     {
@@ -50,14 +50,19 @@
       "chart_url": "./charts/history/a0719af0ae3650fc.png",
       "id": "a0719af0ae3650fc",
       "opened_at_utc": "2026-12-25T13:24:06+00:00",
-      "last_checked_ms": 1798205046000,
-      "last_checked_at_utc": "2026-12-25T13:24:06+00:00",
-      "status": "OPEN",
-      "target_hits": [],
-      "target_hit_times": {},
+      "last_checked_ms": 1798205400000,
+      "last_checked_at_utc": "2026-12-25T13:45:00+00:00",
+      "status": "TP1_HIT",
+      "target_hits": [
+        "1"
+      ],
+      "target_hit_times": {
+        "1": "2026-12-25T13:45:00+00:00"
+      },
       "same_candle_sl_tp_ambiguous": false,
-      "outcome_note": "Waiting for completed 15m candles to touch a level.",
-      "tracking_status": "UPDATED"
+      "outcome_note": "TP1 level touched by a completed 15m candle; actual fill is not verified.",
+      "tracking_status": "UPDATED",
+      "last_target_touched": 1
     },
     {
       "time_utc": "2026-12-25T12:18:00+00:00",
