@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080d18"><title>Technical Indicators · OKX Signal Desk</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#101a2b;--line:#263954;--muted:#94a5bd;--text:#edf3ff;--blue:#91b9ff;--green:#4ce0ad;--red:#ff7888;--amber:#f1c477}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,sans-serif}.app{max-width:1100px;margin:auto;padding:env(safe-area-inset-top) 14px 28px}
+header{position:sticky;top:0;z-index:5;background:#0b1321;padding:14px 0;border-bottom:1px solid #ffffff16;display:flex;align-items:center;justify-content:space-between;gap:10px}.brand{font-size:13px;font-weight:900;letter-spacing:1px}.brand small{display:block;color:var(--muted);font-size:10px}.back{color:var(--blue);text-decoration:none;border:1px solid var(--line);padding:8px 11px;border-radius:12px;font-size:12px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;padding:14px 0}select,button{background:#14233a;color:var(--text);border:1px solid #314968;border-radius:10px;padding:11px 12px;font:700 13px system-ui}button{cursor:pointer}.statusbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:12px}.pill{color:var(--amber);font-weight:900}.pill.ok{color:var(--green)}.pill.err{color:var(--red)}
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}.summary article,.indicator{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px;min-width:0}.summary small,.indicator small{display:block;color:var(--muted);font-size:10px;letter-spacing:.8px;text-transform:uppercase}.summary b{display:block;font-size:19px;margin-top:6px;overflow-wrap:anywhere}.summary span{font-size:11px;color:var(--muted)}
+h2{font-size:13px;letter-spacing:1px;margin:20px 2px 9px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.indicator{position:relative;overflow:hidden}.indicator:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#526782}.indicator.bull:before{background:var(--green)}.indicator.bear:before{background:var(--red)}.indicator b{display:block;font-size:19px;margin:7px 0 3px;overflow-wrap:anywhere}.indicator p{margin:0;color:var(--muted);font-size:11px}.indicator .meta{display:flex;justify-content:space-between;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid #ffffff12;color:var(--muted);font-size:10px}.bull b{color:var(--green)}.bear b{color:var(--red)}.neutral b{color:var(--amber)}
+.note{font-size:11px;color:var(--muted);line-height:1.6;margin:16px 2px}.footer{padding:14px;border:1px solid var(--line);background:#0b1423;border-radius:12px;color:var(--muted);font-size:11px;margin-top:14px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:390px){.summary{grid-template-columns:1fr 1fr}.summary article:last-child{grid-column:span 2}.grid{grid-template-columns:1fr}}
+</style></head><body><main class="app">
+<header><div class="brand">◈ OKX SIGNAL DESK<small>TECHNICAL INDICATORS · LIVE MARKET DATA</small></div><a class="back" href="./analysis.html">← Analysis</a></header>
+<div class="controls"><select id="symbol" aria-label="Market"><option value="BTC-USDT-SWAP">BTC / USDT</option><option value="ETH-USDT-SWAP">ETH / USDT</option><option value="SOL-USDT-SWAP">SOL / USDT</option><option value="XRP-USDT-SWAP">XRP / USDT</option><option value="BNB-USDT-SWAP">BNB / USDT</option><option value="DOGE-USDT-SWAP">DOGE / USDT</option><option value="ADA-USDT-SWAP">ADA / USDT</option><option value="LINK-USDT-SWAP">LINK / USDT</option></select>
+<select id="timeframe" aria-label="Timeframe"><option value="1m">1 minute</option><option value="5m">5 minutes</option><option value="15m" selected>15 minutes</option><option value="1H">1 hour</option><option value="4H">4 hours</option><option value="1D">1 day</option></select><button id="refresh">↻ Refresh</button></div>
+<div class="statusbar"><span id="marketName">BTC-USDT-SWAP · 15m</span><span class="pill" id="status">● LOADING</span><span id="updated">Waiting for data</span></div>
+<section class="summary"><article><small>Overall indicator bias</small><b id="overall">—</b><span id="overallDetail">Waiting for confirmed candles</span></article><article><small>Last close</small><b id="lastPrice">—</b><span>Latest completed candle</span></article><article><small>Indicators available</small><b id="count">0 / 12</b><span>Values from OKX public candles</span></article></section>
+<h2>TREND INDICATORS</h2><section class="grid" id="trendGrid"></section>
+<h2>MOMENTUM INDICATORS</h2><section class="grid" id="momentumGrid"></section>
+<h2>VOLATILITY &amp; VOLUME</h2><section class="grid" id="volumeGrid"></section>
+<p class="note">Indicator calculations use completed candles from OKX USDT perpetual markets. Values refresh when you change the market/timeframe or press Refresh. Indicator states are educational technical measurements, not guaranteed trade signals. Always confirm price action, liquidity, fees and risk before trading.</p>
+<div class="footer"><b>New indicator added: Supertrend (10, 3)</b><br>Supertrend combines ATR-based volatility bands with trend direction. It can lag during sideways markets, so use it with trend-strength and momentum context rather than as a standalone entry signal.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),fmt=(v,d=4)=>v==null||!Number.isFinite(v)?"—":Number(v).toLocaleString(undefined,{maximumFractionDigits:d});
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+function ema(a,p){if(a.length<p)return null;let e=avg(a.slice(0,p)),k=2/(p+1);for(let i=p;i<a.length;i++)e=a[i]*k+e*(1-k);return e}
+function emaSeries(a,p){let out=Array(a.length).fill(null);if(a.length<p)return out;let e=avg(a.slice(0,p));out[p-1]=e;const k=2/(p+1);for(let i=p;i<a.length;i++){e=a[i]*k+e*(1-k);out[i]=e}return out}
+function rsi(a,p=14){if(a.length<=p)return null;let gains=0,loss=0;for(let i=1;i<=p;i++){let d=a[i]-a[i-1];if(d>0)gains+=d;else loss-=d}let ag=gains/p,al=loss/p;for(let i=p+1;i<a.length;i++){let d=a[i]-a[i-1];ag=(ag*(p-1)+Math.max(0,d))/p;al=(al*(p-1)+Math.max(0,-d))/p}return al===0?100:100-100/(1+ag/al)}
+function stdev(a){let m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)**2)))}
+function atr(c,p=14){if(c.length<=p)return null;const tr=c.slice(1).map((x,i)=>Math.max(x.h-x.l,Math.abs(x.h-c[i].c),Math.abs(x.l-c[i].c)));return avg(tr.slice(-p))}
+function adx(c,p=14){if(c.length<p+2)return null;let tr=0,plus=0,minus=0;for(let i=c.length-p;i<c.length;i++){let x=c[i],q=c[i-1],up=x.h-q.h,dn=q.l-x.l;tr+=Math.max(x.h-x.l,Math.abs(x.h-q.c),Math.abs(x.l-q.c));plus+=up>dn&&up>0?up:0;minus+=dn>up&&dn>0?dn:0}let pdi=100*plus/tr,mdi=100*minus/tr;return pdi+mdi?100*Math.abs(pdi-mdi)/(pdi+mdi):0}
+function calc(c){
+ const cl=c.map(x=>x.c),last=cl.at(-1),e20=ema(cl,20),e50=ema(cl,50),s20=avg(cl.slice(-20)),sd=stdev(cl.slice(-20)),r=rsi(cl),a=atr(c),k=cl.length;
+ const e12=ema(cl,12),e26=ema(cl,26),mSeries=cl.map((_,i)=>{let x=ema(cl.slice(0,i+1),12),y=ema(cl.slice(0,i+1),26);return x==null||y==null?null:x-y}).filter(x=>x!=null),macd=mSeries.at(-1),sig=ema(mSeries,9),hist=macd==null||sig==null?null:macd-sig;
+ const hh=Math.max(...c.slice(-14).map(x=>x.h)),ll=Math.min(...c.slice(-14).map(x=>x.l)),stoch=hh===ll?50:(last-ll)/(hh-ll)*100;
+ let obv=0;for(let i=1;i<c.length;i++)obv+=c[i].c>c[i-1].c?c[i].v:c[i].c<c[i-1].c?-c[i].v:0;
+ let pv=0,vol=0;c.slice(-96).forEach(x=>{pv+=(x.h+x.l+x.c)/3*x.v;vol+=x.v});const vwap=vol?pv/vol:null;
+ const prev=c.slice(-21,-1),volRatio=avg(prev.map(x=>x.v))?c.at(-1).v/avg(prev.map(x=>x.v)):null;
+ // Wilder-style ATR-based Supertrend, 10-period ATR and factor 3.
+ const tr=c.map((x,i)=>i?Math.max(x.h-x.l,Math.abs(x.h-c[i-1].c),Math.abs(x.l-c[i-1].c)):x.h-x.l);
+ let ar=null,upper=0,lower=0,dir=1,st=null;
+ for(let i=0;i<c.length;i++){if(i<10)continue;ar=avg(tr.slice(i-9,i+1));let mid=(c[i].h+c[i].l)/2,bu=mid+3*ar,bl=mid-3*ar;let fu=i===10?bu:(bu<upper||c[i-1].c>upper?bu:upper),fl=i===10?bl:(bl>lower||c[i-1].c<lower?bl:lower);if(i===10)dir=c[i].c>=mid?1:-1;else if(dir===1&&c[i].c<fl)dir=-1;else if(dir===-1&&c[i].c>fu)dir=1;upper=fu;lower=fl;st=dir===1?fl:fu;}
+ const dx=adx(c),trend=last>e20&&e20>e50?"Bullish":last<e20&&e20<e50?"Bearish":"Mixed";
+ return {last,e20,e50,s20,r,macd,sig,hist,bbU:s20+2*sd,bbL:s20-2*sd,stoch,atr:a,adx:dx,vwap,volRatio,obv,supertrend:st,superDir:dir,trend};
+}
+function card(name,value,desc,cls="neutral",meta=""){return '<article class="indicator '+cls+'"><small>'+name+'</small><b>'+value+'</b><p>'+desc+'</p><div class="meta"><span>'+meta+'</span><span>OKX · '+$("timeframe").value+'</span></div></article>'}
+function render(x,c){
+ const trend=x.last>x.e20&&x.e20>x.e50,down=x.last<x.e20&&x.e20<x.e50;
+ const trendCards=[
+ card("EMA 20",fmt(x.e20),"Exponential moving average · 20",x.last>=x.e20?"bull":"bear",x.last>=x.e20?"Price above":"Price below"),
+ card("EMA 50",fmt(x.e50),"Exponential moving average · 50",x.last>=x.e50?"bull":"bear",x.last>=x.e50?"Price above":"Price below"),
+ card("SMA 20",fmt(x.s20),"Simple moving average · 20",x.last>=x.s20?"bull":"bear",x.last>=x.s20?"Price above":"Price below"),
+ card("Supertrend · 10,3",fmt(x.supertrend),x.superDir===1?"Uptrend · trailing support":"Downtrend · trailing resistance",x.superDir===1?"bull":"bear",x.superDir===1?"UP":"DOWN")
+ ];
+ const mom=[
+ card("RSI · 14",fmt(x.r,2),x.r>=70?"Overbought":x.r<=30?"Oversold":x.r>=50?"Positive momentum":"Negative momentum",x.r>=55&&x.r<70?"bull":x.r<=45&&x.r>30?"bear":"neutral","30 / 50 / 70"),
+ card("MACD · Histogram",fmt(x.hist,6),x.hist>0?"MACD above signal":x.hist<0?"MACD below signal":"Flat",x.hist>0?"bull":x.hist<0?"bear":"neutral","12 / 26 / 9"),
+ card("Stochastic · %K",fmt(x.stoch,2),x.stoch>=80?"Overbought":x.stoch<=20?"Oversold":"Mid-range",x.stoch>=80?"bear":x.stoch<=20?"bull":"neutral","14 period"),
+ card("ADX · 14",fmt(x.adx,2),x.adx>=25?"Trend strength: strong":"Trend strength: weak",x.adx>=25?"bull":"neutral","25 = trend threshold")
+ ];
+ const vol=[
+ card("Bollinger upper",fmt(x.bbU),"20-period · 2 standard deviations","neutral","Upper band"),
+ card("Bollinger lower",fmt(x.bbL),"20-period · 2 standard deviations","neutral","Lower band"),
+ card("ATR · 14",fmt(x.atr),"Average true range · volatility, not direction","neutral","Price units"),
+ card("VWAP",fmt(x.vwap),x.last>=x.vwap?"Price above VWAP":"Price below VWAP",x.last>=x.vwap?"bull":"bear","96-candle rolling"),
+ card("Relative Volume",fmt(x.volRatio,2)+"×",x.volRatio>=1.5?"Volume above average":x.volRatio>=1?"Near average":"Below average",x.volRatio>=1.5?"bull":"neutral","vs prior 20 candles"),
+ card("OBV",fmt(x.obv,0),"On-balance volume · cumulative flow","neutral","Volume units")
+ ];
+ $("trendGrid").innerHTML=trendCards.join("");$("momentumGrid").innerHTML=mom.join("");$("volumeGrid").innerHTML=vol.join("");
+ const score=[x.last>x.e20?1:-1,x.e20>x.e50?1:-1,x.superDir===1?1:-1,x.r>55?1:x.r<45?-1:0,x.hist>0?1:x.hist<0?-1:0,x.last>x.vwap?1:-1].reduce((a,b)=>a+b,0);
+ const bias=score>=3?"BULLISH":score<=-3?"BEARISH":"MIXED";
+ $("overall").textContent=bias;$("overall").style.color=bias==="BULLISH"?"var(--green)":bias==="BEARISH"?"var(--red)":"var(--amber)";
+ $("overallDetail").textContent="Rule-based blend · "+score+" net points (not a trade signal)";
+ $("lastPrice").textContent=fmt(x.last,6);$("count").textContent="12 / 12";$("updated").textContent="Updated "+new Date().toLocaleTimeString();
+}
+async function load(){const sym=$("symbol").value,tf=$("timeframe").value;$("marketName").textContent=sym+" · "+tf;$("status").textContent="● LOADING";$("status").className="pill";
+ try{const u="https://www.okx.com/api/v5/market/candles?instId="+encodeURIComponent(sym)+"&bar="+encodeURIComponent(tf)+"&limit=200";const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),12000);let res,j;try{res=await fetch(u,{cache:"no-store",signal:ac.signal});j=await res.json()}finally{clearTimeout(timer)}if(!res.ok||j.code!=="0"||!Array.isArray(j.data))throw Error(j.msg||"OKX data unavailable");const candles=j.data.filter(z=>z[8]==="1").map(z=>({t:+z[0],o:+z[1],h:+z[2],l:+z[3],c:+z[4],v:+z[5]})).reverse();if(candles.length<60)throw Error("Not enough completed candles: "+candles.length);const x=calc(candles);render(x,candles);$("status").textContent="● LIVE DATA";$("status").className="pill ok"}catch(e){$("status").textContent="● DATA ERROR";$("status").className="pill err";$("updated").textContent=e.message;$("overall").textContent="UNAVAILABLE";$("overallDetail").textContent="No reliable candle data. Please retry."}}
+$("refresh").addEventListener("click",load);$("symbol").addEventListener("change",load);$("timeframe").addEventListener("change",load);load();setInterval(load,60000);
+</script></body></html>
