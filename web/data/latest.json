@@ -1,6 +1,6 @@
 {
   "scan_status": "COMPLETE",
-  "scan_time_utc": "2026-12-25T10:15:52+00:00",
+  "scan_time_utc": "2026-12-25T10:58:04+00:00",
   "news_status": "AVAILABLE",
   "news_feed_status": {
     "CoinDesk": "AVAILABLE",
@@ -8,409 +8,413 @@
     "The Block": "AVAILABLE"
   },
   "btc_market_bias": "BULLISH",
-  "symbols_scanned": 88,
+  "symbols_scanned": 89,
   "scanned_coins": [
     {
       "symbol": "BTC-USDT-SWAP",
-      "quote_volume_24h": 10221000834.91
+      "quote_volume_24h": 10379543213.36
     },
     {
       "symbol": "ETH-USDT-SWAP",
-      "quote_volume_24h": 7406498295.8
+      "quote_volume_24h": 7889775942.21
     },
     {
       "symbol": "ZEC-USDT-SWAP",
-      "quote_volume_24h": 1899722794.43
+      "quote_volume_24h": 1887367643.87
     },
     {
       "symbol": "SOL-USDT-SWAP",
-      "quote_volume_24h": 694996440.1
+      "quote_volume_24h": 715514248.18
     },
     {
       "symbol": "ANTHROPIC-USDT-SWAP",
-      "quote_volume_24h": 536579551.15
+      "quote_volume_24h": 540428935.62
     },
     {
       "symbol": "SOXL-USDT-SWAP",
-      "quote_volume_24h": 431130814.76
+      "quote_volume_24h": 431153445.9
     },
     {
       "symbol": "XRP-USDT-SWAP",
-      "quote_volume_24h": 324968765.57
+      "quote_volume_24h": 329428681.22
     },
     {
       "symbol": "STRK-USDT-SWAP",
-      "quote_volume_24h": 294668009.7
+      "quote_volume_24h": 293753186.48
     },
     {
       "symbol": "SNDK-USDT-SWAP",
-      "quote_volume_24h": 260272494.92
-    },
-    {
-      "symbol": "HYPE-USDT-SWAP",
-      "quote_volume_24h": 179499198.07
+      "quote_volume_24h": 261435530.29
     },
     {
       "symbol": "DOGE-USDT-SWAP",
-      "quote_volume_24h": 170435707.37
+      "quote_volume_24h": 174076813.72
+    },
+    {
+      "symbol": "HYPE-USDT-SWAP",
+      "quote_volume_24h": 172326337.26
     },
     {
       "symbol": "BTW-USDT-SWAP",
-      "quote_volume_24h": 157160589.16
+      "quote_volume_24h": 159394258.5
     },
     {
       "symbol": "NVDA-USDT-SWAP",
-      "quote_volume_24h": 138515766.41
-    },
-    {
-      "symbol": "XAU-USDT-SWAP",
-      "quote_volume_24h": 114852709.69
+      "quote_volume_24h": 138690465.03
     },
     {
       "symbol": "INIT-USDT-SWAP",
-      "quote_volume_24h": 106917803.28
+      "quote_volume_24h": 108659927.17
+    },
+    {
+      "symbol": "XAU-USDT-SWAP",
+      "quote_volume_24h": 104803286.49
     },
     {
       "symbol": "PUMP-USDT-SWAP",
-      "quote_volume_24h": 104547652.79
+      "quote_volume_24h": 100046869.15
     },
     {
       "symbol": "PEPE-USDT-SWAP",
-      "quote_volume_24h": 90454045.91
+      "quote_volume_24h": 99988810.14
     },
     {
       "symbol": "HOME-USDT-SWAP",
-      "quote_volume_24h": 82924744.76
+      "quote_volume_24h": 83615591.45
     },
     {
       "symbol": "WLD-USDT-SWAP",
-      "quote_volume_24h": 75511980.82
+      "quote_volume_24h": 74433139.79
     },
     {
       "symbol": "MU-USDT-SWAP",
-      "quote_volume_24h": 73765806.65
+      "quote_volume_24h": 73601348.5
     },
     {
       "symbol": "NEAR-USDT-SWAP",
-      "quote_volume_24h": 57761522.0
+      "quote_volume_24h": 58070083.49
     },
     {
       "symbol": "RIVER-USDT-SWAP",
-      "quote_volume_24h": 50965299.4
+      "quote_volume_24h": 50740216.37
     },
     {
       "symbol": "TRUMP-USDT-SWAP",
-      "quote_volume_24h": 48735300.45
+      "quote_volume_24h": 49022836.84
     },
     {
       "symbol": "SPCX-USDT-SWAP",
-      "quote_volume_24h": 48644093.36
+      "quote_volume_24h": 47232066.59
     },
     {
       "symbol": "ENA-USDT-SWAP",
-      "quote_volume_24h": 45828960.61
+      "quote_volume_24h": 45130830.76
     },
     {
       "symbol": "SUI-USDT-SWAP",
-      "quote_volume_24h": 40906548.93
+      "quote_volume_24h": 41940205.87
     },
     {
       "symbol": "PIEVERSE-USDT-SWAP",
-      "quote_volume_24h": 39995055.37
-    },
-    {
-      "symbol": "SOXS-USDT-SWAP",
-      "quote_volume_24h": 39061914.55
+      "quote_volume_24h": 40109097.89
     },
     {
       "symbol": "BNB-USDT-SWAP",
-      "quote_volume_24h": 38017099.51
+      "quote_volume_24h": 39320144.26
+    },
+    {
+      "symbol": "SOXS-USDT-SWAP",
+      "quote_volume_24h": 38368669.2
     },
     {
       "symbol": "UNI-USDT-SWAP",
-      "quote_volume_24h": 35887090.59
+      "quote_volume_24h": 36643664.29
     },
     {
       "symbol": "MSTR-USDT-SWAP",
-      "quote_volume_24h": 34776775.96
+      "quote_volume_24h": 34744547.7
     },
     {
       "symbol": "ADA-USDT-SWAP",
-      "quote_volume_24h": 31180730.06
+      "quote_volume_24h": 31386086.5
     },
     {
       "symbol": "BCH-USDT-SWAP",
-      "quote_volume_24h": 29854264.38
+      "quote_volume_24h": 30774368.07
     },
     {
       "symbol": "LTC-USDT-SWAP",
-      "quote_volume_24h": 27992294.1
+      "quote_volume_24h": 29075012.07
     },
     {
       "symbol": "KORU-USDT-SWAP",
-      "quote_volume_24h": 27964196.41
-    },
-    {
-      "symbol": "GPRO-USDT-SWAP",
-      "quote_volume_24h": 27645226.06
+      "quote_volume_24h": 28245825.54
     },
     {
       "symbol": "LINK-USDT-SWAP",
-      "quote_volume_24h": 26988208.81
+      "quote_volume_24h": 27068469.13
+    },
+    {
+      "symbol": "GPRO-USDT-SWAP",
+      "quote_volume_24h": 26882220.33
     },
     {
       "symbol": "FIL-USDT-SWAP",
-      "quote_volume_24h": 25559255.37
-    },
-    {
-      "symbol": "ZIL-USDT-SWAP",
-      "quote_volume_24h": 24605813.92
+      "quote_volume_24h": 26122010.41
     },
     {
       "symbol": "UNITREE-USDT-SWAP",
-      "quote_volume_24h": 24588862.9
-    },
-    {
-      "symbol": "XAG-USDT-SWAP",
-      "quote_volume_24h": 24350249.18
-    },
-    {
-      "symbol": "VVV-USDT-SWAP",
-      "quote_volume_24h": 24192138.27
-    },
-    {
-      "symbol": "LIT-USDT-SWAP",
-      "quote_volume_24h": 22534592.89
+      "quote_volume_24h": 24619681.55
     },
     {
       "symbol": "AAVE-USDT-SWAP",
-      "quote_volume_24h": 22397222.02
+      "quote_volume_24h": 24396936.29
+    },
+    {
+      "symbol": "ZIL-USDT-SWAP",
+      "quote_volume_24h": 24177488.6
+    },
+    {
+      "symbol": "VVV-USDT-SWAP",
+      "quote_volume_24h": 23750976.59
+    },
+    {
+      "symbol": "XAG-USDT-SWAP",
+      "quote_volume_24h": 23430328.54
     },
     {
       "symbol": "SKHYNIX-USDT-SWAP",
-      "quote_volume_24h": 22393802.45
+      "quote_volume_24h": 22300891.59
+    },
+    {
+      "symbol": "LIT-USDT-SWAP",
+      "quote_volume_24h": 22147546.79
     },
     {
       "symbol": "QQQ-USDT-SWAP",
-      "quote_volume_24h": 22091858.27
+      "quote_volume_24h": 21707014.97
     },
     {
       "symbol": "ONDO-USDT-SWAP",
-      "quote_volume_24h": 21293220.21
-    },
-    {
-      "symbol": "ARB-USDT-SWAP",
-      "quote_volume_24h": 19342134.77
+      "quote_volume_24h": 21300578.21
     },
     {
       "symbol": "USAR-USDT-SWAP",
-      "quote_volume_24h": 19023315.58
+      "quote_volume_24h": 19048733.0
+    },
+    {
+      "symbol": "ARB-USDT-SWAP",
+      "quote_volume_24h": 18810120.3
     },
     {
       "symbol": "CL-USDT-SWAP",
-      "quote_volume_24h": 18733000.85
-    },
-    {
-      "symbol": "O-USDT-SWAP",
-      "quote_volume_24h": 17827162.41
-    },
-    {
-      "symbol": "ZHONGJI-USDT-SWAP",
-      "quote_volume_24h": 16140073.17
+      "quote_volume_24h": 18361095.88
     },
     {
       "symbol": "SNXX-USDT-SWAP",
-      "quote_volume_24h": 16116228.56
+      "quote_volume_24h": 16299611.24
+    },
+    {
+      "symbol": "ZHONGJI-USDT-SWAP",
+      "quote_volume_24h": 16122279.83
     },
     {
       "symbol": "CRCL-USDT-SWAP",
-      "quote_volume_24h": 15465544.72
+      "quote_volume_24h": 15560650.53
     },
     {
       "symbol": "CAP-USDT-SWAP",
-      "quote_volume_24h": 15314893.6
+      "quote_volume_24h": 15390822.99
     },
     {
       "symbol": "ALLO-USDT-SWAP",
-      "quote_volume_24h": 15176365.84
+      "quote_volume_24h": 15328338.05
     },
     {
       "symbol": "GALA-USDT-SWAP",
-      "quote_volume_24h": 14780598.25
+      "quote_volume_24h": 14759090.31
+    },
+    {
+      "symbol": "O-USDT-SWAP",
+      "quote_volume_24h": 14590185.42
     },
     {
       "symbol": "TAO-USDT-SWAP",
-      "quote_volume_24h": 14336415.06
+      "quote_volume_24h": 14548332.05
     },
     {
       "symbol": "OKB-USDT-SWAP",
-      "quote_volume_24h": 13591673.55
+      "quote_volume_24h": 14142662.41
     },
     {
       "symbol": "SAMSUNG-USDT-SWAP",
-      "quote_volume_24h": 13361114.79
+      "quote_volume_24h": 13248271.68
     },
     {
       "symbol": "AVAX-USDT-SWAP",
-      "quote_volume_24h": 12997923.52
+      "quote_volume_24h": 13181679.33
     },
     {
       "symbol": "GOOGL-USDT-SWAP",
-      "quote_volume_24h": 11761746.03
+      "quote_volume_24h": 11699652.6
     },
     {
       "symbol": "BABY-USDT-SWAP",
-      "quote_volume_24h": 10663326.53
+      "quote_volume_24h": 10883615.47
     },
     {
       "symbol": "INTC-USDT-SWAP",
-      "quote_volume_24h": 10631064.81
+      "quote_volume_24h": 10587032.07
     },
     {
       "symbol": "SKHY-USDT-SWAP",
-      "quote_volume_24h": 10404309.05
+      "quote_volume_24h": 10438866.34
     },
     {
       "symbol": "UP-USDT-SWAP",
-      "quote_volume_24h": 9965112.31
+      "quote_volume_24h": 10054099.36
     },
     {
       "symbol": "USELESS-USDT-SWAP",
-      "quote_volume_24h": 9837953.98
+      "quote_volume_24h": 9853439.45
     },
     {
       "symbol": "ALGO-USDT-SWAP",
-      "quote_volume_24h": 9763631.63
+      "quote_volume_24h": 9681518.74
+    },
+    {
+      "symbol": "XLM-USDT-SWAP",
+      "quote_volume_24h": 9638630.64
     },
     {
       "symbol": "MMT-USDT-SWAP",
-      "quote_volume_24h": 9487709.24
-    },
-    {
-      "symbol": "XLM-USDT-SWAP",
-      "quote_volume_24h": 9390973.83
+      "quote_volume_24h": 9333033.3
     },
     {
       "symbol": "INJ-USDT-SWAP",
-      "quote_volume_24h": 9148859.37
-    },
-    {
-      "symbol": "TQQQ-USDT-SWAP",
-      "quote_volume_24h": 8824809.84
-    },
-    {
-      "symbol": "PONS-USDT-SWAP",
-      "quote_volume_24h": 8634147.77
+      "quote_volume_24h": 9081816.6
     },
     {
       "symbol": "DOT-USDT-SWAP",
-      "quote_volume_24h": 8542352.15
+      "quote_volume_24h": 8917691.37
     },
     {
-      "symbol": "TSLA-USDT-SWAP",
-      "quote_volume_24h": 8331322.1
+      "symbol": "TQQQ-USDT-SWAP",
+      "quote_volume_24h": 8744910.65
     },
     {
-      "symbol": "WLFI-USDT-SWAP",
-      "quote_volume_24h": 7210346.57
-    },
-    {
-      "symbol": "XPL-USDT-SWAP",
-      "quote_volume_24h": 6509897.23
+      "symbol": "PONS-USDT-SWAP",
+      "quote_volume_24h": 8493166.72
     },
     {
       "symbol": "JTO-USDT-SWAP",
-      "quote_volume_24h": 6434039.51
+      "quote_volume_24h": 8237439.23
+    },
+    {
+      "symbol": "TSLA-USDT-SWAP",
+      "quote_volume_24h": 7513202.66
+    },
+    {
+      "symbol": "WLFI-USDT-SWAP",
+      "quote_volume_24h": 7050548.79
     },
     {
       "symbol": "SHIB-USDT-SWAP",
-      "quote_volume_24h": 6425233.83
+      "quote_volume_24h": 6609906.8
+    },
+    {
+      "symbol": "XPL-USDT-SWAP",
+      "quote_volume_24h": 6547766.21
     },
     {
       "symbol": "OP-USDT-SWAP",
-      "quote_volume_24h": 6092986.51
+      "quote_volume_24h": 6096407.08
     },
     {
       "symbol": "CYPH-USDT-SWAP",
-      "quote_volume_24h": 5953725.74
-    },
-    {
-      "symbol": "PENGU-USDT-SWAP",
-      "quote_volume_24h": 5731946.32
+      "quote_volume_24h": 5840034.64
     },
     {
       "symbol": "PI-USDT-SWAP",
-      "quote_volume_24h": 5670245.12
+      "quote_volume_24h": 5776792.47
+    },
+    {
+      "symbol": "PENGU-USDT-SWAP",
+      "quote_volume_24h": 5648894.41
     },
     {
       "symbol": "CRV-USDT-SWAP",
-      "quote_volume_24h": 5428112.64
-    },
-    {
-      "symbol": "CRML-USDT-SWAP",
-      "quote_volume_24h": 5397083.62
+      "quote_volume_24h": 5548827.58
     },
     {
       "symbol": "DASH-USDT-SWAP",
-      "quote_volume_24h": 5368651.78
+      "quote_volume_24h": 5474424.89
     },
     {
       "symbol": "MON-USDT-SWAP",
-      "quote_volume_24h": 5152832.15
+      "quote_volume_24h": 5434957.68
+    },
+    {
+      "symbol": "CRML-USDT-SWAP",
+      "quote_volume_24h": 5419491.82
     },
     {
       "symbol": "TRX-USDT-SWAP",
-      "quote_volume_24h": 5101066.7
+      "quote_volume_24h": 5075117.17
+    },
+    {
+      "symbol": "BAT-USDT-SWAP",
+      "quote_volume_24h": 5010148.93
     }
   ],
-  "candidate_count": 1,
+  "candidate_count": 3,
   "analysis_error_count": 0,
   "signals": [
     {
-      "time_utc": "2026-12-25T10:15:34+00:00",
-      "symbol": "XLM-USDT-SWAP",
+      "time_utc": "2026-12-25T10:57:55+00:00",
+      "symbol": "OKB-USDT-SWAP",
       "side": "LONG",
-      "score_9": 8,
-      "entry_reference": 0.12077,
-      "stop_loss": 0.1200462777,
-      "tp1": 0.1214937223,
-      "tp2": 0.1222174446,
-      "tp3": 0.1229411669,
+      "score_9": 9,
+      "entry_reference": 83.91,
+      "stop_loss": 83.3834010508,
+      "tp1": 84.4365989492,
+      "tp2": 84.9631978984,
+      "tp3": 85.4897968476,
       "risk_reward_tp1": "1:1",
-      "rsi_15m": 56.39,
-      "rsi_1h": 62.02,
-      "rsi_4h": 63.61,
-      "macd_histogram_1h": -1.84468e-05,
-      "macd_histogram_4h": 0.0009134871,
-      "macd_15m": 0.0002037245,
-      "macd_signal_15m": 0.0002309402,
-      "macd_histogram_15m": -2.72156e-05,
-      "ema20_15m": 0.1204749125,
-      "ema50_15m": 0.1199275582,
-      "ema20_1h": 0.1193744696,
-      "ema50_1h": 0.1174206055,
-      "ema20_4h": 0.1165535467,
-      "ema50_4h": 0.1164600411,
-      "volume_ratio_15m": 1.74,
-      "funding_rate": 0.0001,
-      "open_interest": 48598909.99999999,
-      "open_interest_usd": 5863944.480599999,
-      "oi_change_pct": 0.416,
+      "rsi_15m": 64.53,
+      "rsi_1h": 55.41,
+      "rsi_4h": 59.35,
+      "macd_histogram_1h": -0.0284875266,
+      "macd_histogram_4h": 0.1917196983,
+      "macd_15m": 0.1449067385,
+      "macd_signal_15m": 0.1085669429,
+      "macd_histogram_15m": 0.0363397956,
+      "ema20_15m": 83.3311937776,
+      "ema50_15m": 83.2007350594,
+      "ema20_1h": 83.1185944445,
+      "ema50_1h": 82.5026315537,
+      "ema20_4h": 81.9535884237,
+      "ema50_4h": 81.16308358,
+      "volume_ratio_15m": 2.48,
+      "funding_rate": 5e-05,
+      "open_interest": 204366.38,
+      "open_interest_usd": 17117727.9888,
+      "oi_change_pct": 1.029,
       "oi_trend": "OI_UP_PRICE_UP",
       "news_score": 0,
       "news_status": "AVAILABLE",
-      "news_headlines": "US Treasury finalizes rules for state oversight of stablecoins | One Token Is a Third of Tokenized Commodities",
+      "news_headlines": "One Token Is a Third of Tokenized Commodities",
       "trend_15m": "BULLISH",
       "trend_1h": "BULLISH",
       "trend_4h": "BULLISH",
       "btc_market_bias": "BULLISH",
-      "atr_percent": 0.4,
-      "quote_volume_24h": 9390973.83,
-      "reasons": "1h trend bullish (EMA20 > EMA50); 4h trend bullish (EMA20 > EMA50); 15m trend bullish; 15m RSI 56.4; 15m volume 1.74x",
+      "atr_percent": 0.418,
+      "quote_volume_24h": 14142662.41,
+      "reasons": "1h trend bullish (EMA20 > EMA50); 4h trend bullish (EMA20 > EMA50); 15m trend bullish; 15m MACD histogram positive; 15m RSI 64.5; 15m volume 2.48x",
       "mode": "LIVE MARKET DATA \u2014 MANUAL EXECUTION; no orders sent",
-      "chart_file": "chart_images/XLM-USDT-SWAP_LONG.png",
+      "chart_file": "chart_images/OKB-USDT-SWAP_LONG.png",
       "chart_status": "AVAILABLE",
-      "chart_url": "./charts/XLM-USDT-SWAP_LONG.png"
+      "chart_url": "./charts/OKB-USDT-SWAP_LONG.png"
     }
   ],
   "news_items": [
@@ -523,15 +527,6 @@
       "high_risk": false
     },
     {
-      "source": "Cointelegraph",
-      "title": "US Treasury finalizes rules for state oversight of stablecoins",
-      "link": "https://cointelegraph.com/news/treasurys-genius-act-rule-stablecoin-issuers-10b-state-oversight?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-      "published_utc": "2026-12-24T10:56:22+00:00",
-      "positive": 0,
-      "negative": 0,
-      "high_risk": false
-    },
-    {
       "source": "The Block",
       "title": "Asia\u2019s tokenization push gains momentum in 2026 as Singapore and Hong Kong lead the way",
       "link": "https://www.theblock.co/news/regulation/2026-12-24-asias-tokenization-push-2026-455761",
@@ -577,6 +572,6 @@
       "high_risk": false
     }
   ],
-  "news_updated_at_utc": "2026-12-25T10:15:52+00:00",
+  "news_updated_at_utc": "2026-12-25T10:58:04+00:00",
   "mode": "LIVE MARKET DATA \u2014 MANUAL EXECUTION; no orders are placed"
 }
