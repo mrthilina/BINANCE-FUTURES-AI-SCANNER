@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2026-12-26T17:39:47+00:00",
-  "current_signal_identity": "MSTR-USDT-SWAP|LONG",
+  "updated_at_utc": "2026-12-26T18:09:22+00:00",
+  "current_signal_identity": null,
   "tracking_note": "Candle level touches are estimates, not verified fills. Same-candle SL/TP is resolved conservatively as SL first.",
   "trades": [
     {
@@ -50,8 +50,8 @@
       "chart_url": "./charts/history/19b4a89ac0f00491.png",
       "id": "19b4a89ac0f00491",
       "opened_at_utc": "2026-12-26T17:39:34+00:00",
-      "last_checked_ms": 1798306774000,
-      "last_checked_at_utc": "2026-12-26T17:39:34+00:00",
+      "last_checked_ms": 1798307100000,
+      "last_checked_at_utc": "2026-12-26T18:00:00+00:00",
       "status": "OPEN",
       "target_hits": [],
       "target_hit_times": {},
