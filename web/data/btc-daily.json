@@ -3,19 +3,19 @@
   "symbol": "BTC-USDT-SWAP",
   "bias": "NO TRADE",
   "reason": "A high-risk headline was detected; wait for conditions to settle.",
-  "price_reference": 49345.0,
+  "price_reference": 49000.0,
   "entry_reference": null,
   "stop_loss": null,
   "tp1": null,
   "tp2": null,
   "tp3": null,
-  "support_20d": 40762.0,
-  "resistance_20d": 51434.9,
-  "rsi_1h": 63.73,
-  "atr_4h": 1037.1,
+  "support_20d": 42000.0,
+  "resistance_20d": 51126.6,
+  "rsi_1h": 40.27,
+  "atr_4h": 1039.1,
   "trend_1d": "NEUTRAL",
   "trend_4h": "BULLISH",
-  "trend_1h": "BULLISH",
+  "trend_1h": "NEUTRAL",
   "news_status": "AVAILABLE",
   "news_feed_status": {
     "CoinDesk": "AVAILABLE",
@@ -23,12 +23,12 @@
     "The Block": "AVAILABLE"
   },
   "news_headlines": [
-    "Live updates: Bitcoin fails to reach $50,000 after earlier push",
-    "Bitcoin coils in a 'tight triangle' after its plunge from $60,000. Here's what happens next",
-    "Experimental crypto projects are ditching decimals to let miners train AI"
+    "Japan\u2019s biggest power company sold its bitcoin miner business. An onsen may give it a second life.",
+    "Inside Venice, bitcoin pioneer Erik Voorhees\u2019 $1 billion private AI company",
+    "It\u2019s time to update the store-of-value definition in the age of AI and hacking"
   ],
   "news_high_risk": true,
-  "report_date_utc": "2026-12-25",
-  "updated_at_utc": "2026-12-25T04:46:53+00:00",
+  "report_date_utc": "2026-12-26",
+  "updated_at_utc": "2026-12-26T04:38:40+00:00",
   "mode": "Analysis only; manual execution; no orders placed."
 }
