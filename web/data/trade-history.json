@@ -1,5 +1,5 @@
 {
-  "updated_at_utc": "2026-12-27T20:30:06+00:00",
+  "updated_at_utc": "2026-12-27T20:59:25+00:00",
   "current_signal_identity": null,
   "tracking_note": "Candle level touches are estimates, not verified fills. Same-candle SL/TP is resolved conservatively as SL first.",
   "trades": [
@@ -50,14 +50,16 @@
       "chart_url": "./charts/history/811578260a054e3e.png",
       "id": "811578260a054e3e",
       "opened_at_utc": "2026-12-27T18:30:14+00:00",
-      "last_checked_ms": 1798402500000,
-      "last_checked_at_utc": "2026-12-27T20:30:00+00:00",
-      "status": "OPEN",
+      "last_checked_ms": 1798403400000,
+      "last_checked_at_utc": "2026-12-27T20:45:00+00:00",
+      "status": "SL_HIT",
       "target_hits": [],
       "target_hit_times": {},
       "same_candle_sl_tp_ambiguous": false,
-      "outcome_note": "Waiting for completed 15m candles to touch a level.",
-      "tracking_status": "UPDATED"
+      "outcome_note": "Stop-loss level touched by a completed 15m candle.",
+      "tracking_status": "UPDATED",
+      "exit_reference": 469.5832021517,
+      "closed_at_utc": "2026-12-27T20:45:00+00:00"
     },
     {
       "time_utc": "2026-12-27T17:27:36+00:00",
@@ -106,8 +108,8 @@
       "chart_url": "./charts/history/76efac4bb88f6f5a.png",
       "id": "76efac4bb88f6f5a",
       "opened_at_utc": "2026-12-27T17:27:36+00:00",
-      "last_checked_ms": 1798402500000,
-      "last_checked_at_utc": "2026-12-27T20:30:00+00:00",
+      "last_checked_ms": 1798403400000,
+      "last_checked_at_utc": "2026-12-27T20:45:00+00:00",
       "status": "TP1_HIT",
       "target_hits": [
         "1"
