@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2026-12-27T16:25:26+00:00",
-  "current_signal_identity": "ENA-USDT-SWAP|LONG",
+  "updated_at_utc": "2026-12-27T16:59:24+00:00",
+  "current_signal_identity": null,
   "tracking_note": "Candle level touches are estimates, not verified fills. Same-candle SL/TP is resolved conservatively as SL first.",
   "trades": [
     {
@@ -50,14 +50,16 @@
       "chart_url": "./charts/history/88fa5d47eeeef4bf.png",
       "id": "88fa5d47eeeef4bf",
       "opened_at_utc": "2026-12-27T16:25:14+00:00",
-      "last_checked_ms": 1798388714000,
-      "last_checked_at_utc": "2026-12-27T16:25:14+00:00",
-      "status": "OPEN",
+      "last_checked_ms": 1798389000000,
+      "last_checked_at_utc": "2026-12-27T16:45:00+00:00",
+      "status": "SL_HIT",
       "target_hits": [],
       "target_hit_times": {},
       "same_candle_sl_tp_ambiguous": false,
-      "outcome_note": "Waiting for completed 15m candles to touch a level.",
-      "tracking_status": "UPDATED"
+      "outcome_note": "Stop-loss level touched by a completed 15m candle.",
+      "tracking_status": "UPDATED",
+      "exit_reference": 0.130112416,
+      "closed_at_utc": "2026-12-27T16:45:00+00:00"
     },
     {
       "time_utc": "2026-12-27T15:46:45+00:00",
@@ -106,8 +108,8 @@
       "chart_url": "./charts/history/fa29a2c03a87a4f8.png",
       "id": "fa29a2c03a87a4f8",
       "opened_at_utc": "2026-12-27T15:46:45+00:00",
-      "last_checked_ms": 1798387200000,
-      "last_checked_at_utc": "2026-12-27T16:15:00+00:00",
+      "last_checked_ms": 1798389000000,
+      "last_checked_at_utc": "2026-12-27T16:45:00+00:00",
       "status": "OPEN",
       "target_hits": [],
       "target_hit_times": {},
@@ -162,8 +164,8 @@
       "chart_url": "./charts/history/871fd6e6c6697f94.png",
       "id": "871fd6e6c6697f94",
       "opened_at_utc": "2026-12-27T14:09:23+00:00",
-      "last_checked_ms": 1798387200000,
-      "last_checked_at_utc": "2026-12-27T16:15:00+00:00",
+      "last_checked_ms": 1798389000000,
+      "last_checked_at_utc": "2026-12-27T16:45:00+00:00",
       "status": "TP1_HIT",
       "target_hits": [
         "1"
