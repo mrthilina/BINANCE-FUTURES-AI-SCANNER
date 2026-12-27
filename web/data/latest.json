@@ -1,6 +1,6 @@
 {
   "scan_status": "COMPLETE",
-  "scan_time_utc": "2026-12-27T17:57:55+00:00",
+  "scan_time_utc": "2026-12-27T18:30:24+00:00",
   "news_status": "AVAILABLE",
   "news_feed_status": {
     "CoinDesk": "NO_RECENT_HEADLINES",
@@ -8,253 +8,313 @@
     "The Block": "AVAILABLE"
   },
   "btc_market_bias": "BULLISH",
-  "symbols_scanned": 60,
+  "symbols_scanned": 61,
   "scanned_coins": [
     {
       "symbol": "BTC-USDT-SWAP",
-      "quote_volume_24h": 4089313695.92
+      "quote_volume_24h": 4193548569.25
     },
     {
       "symbol": "ETH-USDT-SWAP",
-      "quote_volume_24h": 3698050453.69
+      "quote_volume_24h": 3831861483.26
     },
     {
       "symbol": "ZEC-USDT-SWAP",
-      "quote_volume_24h": 733623865.54
+      "quote_volume_24h": 782365687.61
     },
     {
       "symbol": "SOL-USDT-SWAP",
-      "quote_volume_24h": 363274843.42
+      "quote_volume_24h": 381375532.73
     },
     {
       "symbol": "STRK-USDT-SWAP",
-      "quote_volume_24h": 232787475.75
+      "quote_volume_24h": 236595229.43
     },
     {
       "symbol": "INIT-USDT-SWAP",
-      "quote_volume_24h": 135132887.75
+      "quote_volume_24h": 131315855.68
     },
     {
       "symbol": "XRP-USDT-SWAP",
-      "quote_volume_24h": 109173070.44
+      "quote_volume_24h": 112872647.74
     },
     {
       "symbol": "DOGE-USDT-SWAP",
-      "quote_volume_24h": 94981686.7
-    },
-    {
-      "symbol": "PIEVERSE-USDT-SWAP",
-      "quote_volume_24h": 85575816.11
+      "quote_volume_24h": 99625999.45
     },
     {
       "symbol": "HYPE-USDT-SWAP",
-      "quote_volume_24h": 80874359.57
+      "quote_volume_24h": 85140995.79
+    },
+    {
+      "symbol": "PIEVERSE-USDT-SWAP",
+      "quote_volume_24h": 83109107.1
     },
     {
       "symbol": "PUMP-USDT-SWAP",
-      "quote_volume_24h": 69725561.08
+      "quote_volume_24h": 77108775.89
     },
     {
       "symbol": "PEPE-USDT-SWAP",
-      "quote_volume_24h": 64876761.4
-    },
-    {
-      "symbol": "BTW-USDT-SWAP",
-      "quote_volume_24h": 62107492.03
-    },
-    {
-      "symbol": "RIVER-USDT-SWAP",
-      "quote_volume_24h": 56168085.84
-    },
-    {
-      "symbol": "UNI-USDT-SWAP",
-      "quote_volume_24h": 51962085.36
-    },
-    {
-      "symbol": "TAO-USDT-SWAP",
-      "quote_volume_24h": 51238659.04
-    },
-    {
-      "symbol": "SOXL-USDT-SWAP",
-      "quote_volume_24h": 48190360.31
+      "quote_volume_24h": 69685639.84
     },
     {
       "symbol": "HOME-USDT-SWAP",
-      "quote_volume_24h": 46841207.97
+      "quote_volume_24h": 61888346.81
+    },
+    {
+      "symbol": "BTW-USDT-SWAP",
+      "quote_volume_24h": 61138149.62
+    },
+    {
+      "symbol": "RIVER-USDT-SWAP",
+      "quote_volume_24h": 60401339.24
+    },
+    {
+      "symbol": "UNI-USDT-SWAP",
+      "quote_volume_24h": 59932345.1
+    },
+    {
+      "symbol": "TAO-USDT-SWAP",
+      "quote_volume_24h": 51326255.93
+    },
+    {
+      "symbol": "SOXL-USDT-SWAP",
+      "quote_volume_24h": 49073804.41
     },
     {
       "symbol": "PIPPIN-USDT-SWAP",
-      "quote_volume_24h": 41215129.17
-    },
-    {
-      "symbol": "ANTHROPIC-USDT-SWAP",
-      "quote_volume_24h": 37876681.77
-    },
-    {
-      "symbol": "WLD-USDT-SWAP",
-      "quote_volume_24h": 37166269.46
+      "quote_volume_24h": 43531474.8
     },
     {
       "symbol": "NEAR-USDT-SWAP",
-      "quote_volume_24h": 36344322.98
+      "quote_volume_24h": 41915239.13
+    },
+    {
+      "symbol": "WLD-USDT-SWAP",
+      "quote_volume_24h": 38584508.14
+    },
+    {
+      "symbol": "ANTHROPIC-USDT-SWAP",
+      "quote_volume_24h": 38415854.83
     },
     {
       "symbol": "NVDA-USDT-SWAP",
-      "quote_volume_24h": 30117955.05
+      "quote_volume_24h": 30882820.64
     },
     {
       "symbol": "BIGTIME-USDT-SWAP",
-      "quote_volume_24h": 29712562.36
+      "quote_volume_24h": 29830850.68
     },
     {
       "symbol": "ENA-USDT-SWAP",
-      "quote_volume_24h": 27420351.08
+      "quote_volume_24h": 28664473.81
     },
     {
       "symbol": "SAHARA-USDT-SWAP",
-      "quote_volume_24h": 23828716.29
+      "quote_volume_24h": 23705678.4
     },
     {
       "symbol": "SNDK-USDT-SWAP",
-      "quote_volume_24h": 22800583.91
-    },
-    {
-      "symbol": "MOVE-USDT-SWAP",
-      "quote_volume_24h": 20411100.37
+      "quote_volume_24h": 23166996.59
     },
     {
       "symbol": "TRUMP-USDT-SWAP",
-      "quote_volume_24h": 20325856.49
+      "quote_volume_24h": 20612575.39
+    },
+    {
+      "symbol": "MOVE-USDT-SWAP",
+      "quote_volume_24h": 19677219.08
     },
     {
       "symbol": "LTC-USDT-SWAP",
-      "quote_volume_24h": 18585962.52
-    },
-    {
-      "symbol": "BEAT-USDT-SWAP",
-      "quote_volume_24h": 18264105.7
+      "quote_volume_24h": 18772940.3
     },
     {
       "symbol": "SUI-USDT-SWAP",
-      "quote_volume_24h": 17916271.71
+      "quote_volume_24h": 18365081.33
+    },
+    {
+      "symbol": "BEAT-USDT-SWAP",
+      "quote_volume_24h": 18129225.14
     },
     {
       "symbol": "ADA-USDT-SWAP",
-      "quote_volume_24h": 17732767.55
+      "quote_volume_24h": 18092599.09
     },
     {
       "symbol": "OKB-USDT-SWAP",
-      "quote_volume_24h": 16329592.57
+      "quote_volume_24h": 16544997.1
     },
     {
       "symbol": "LIT-USDT-SWAP",
-      "quote_volume_24h": 15387568.74
+      "quote_volume_24h": 16233002.13
     },
     {
       "symbol": "FIL-USDT-SWAP",
-      "quote_volume_24h": 14542757.82
-    },
-    {
-      "symbol": "XAU-USDT-SWAP",
-      "quote_volume_24h": 14362219.28
+      "quote_volume_24h": 14920130.28
     },
     {
       "symbol": "BNB-USDT-SWAP",
-      "quote_volume_24h": 13858627.84
+      "quote_volume_24h": 14366851.33
     },
     {
       "symbol": "BCH-USDT-SWAP",
-      "quote_volume_24h": 13259696.8
+      "quote_volume_24h": 14166181.44
+    },
+    {
+      "symbol": "XAU-USDT-SWAP",
+      "quote_volume_24h": 13803247.66
     },
     {
       "symbol": "KORU-USDT-SWAP",
-      "quote_volume_24h": 11698548.94
-    },
-    {
-      "symbol": "STRN-USDT-SWAP",
-      "quote_volume_24h": 11685851.83
+      "quote_volume_24h": 12004565.39
     },
     {
       "symbol": "LINK-USDT-SWAP",
-      "quote_volume_24h": 11177320.93
+      "quote_volume_24h": 11822946.55
+    },
+    {
+      "symbol": "STRN-USDT-SWAP",
+      "quote_volume_24h": 11579978.45
     },
     {
       "symbol": "VVV-USDT-SWAP",
-      "quote_volume_24h": 10975410.21
-    },
-    {
-      "symbol": "CAP-USDT-SWAP",
-      "quote_volume_24h": 10692385.47
-    },
-    {
-      "symbol": "ARB-USDT-SWAP",
-      "quote_volume_24h": 10493839.26
+      "quote_volume_24h": 10994923.16
     },
     {
       "symbol": "AAVE-USDT-SWAP",
-      "quote_volume_24h": 10485713.52
+      "quote_volume_24h": 10922472.17
     },
     {
-      "symbol": "MSTR-USDT-SWAP",
-      "quote_volume_24h": 10221208.2
+      "symbol": "ARB-USDT-SWAP",
+      "quote_volume_24h": 10680697.21
+    },
+    {
+      "symbol": "CAP-USDT-SWAP",
+      "quote_volume_24h": 10639666.27
     },
     {
       "symbol": "ONDO-USDT-SWAP",
-      "quote_volume_24h": 10213660.16
+      "quote_volume_24h": 10390142.9
+    },
+    {
+      "symbol": "MSTR-USDT-SWAP",
+      "quote_volume_24h": 10323258.31
     },
     {
       "symbol": "MU-USDT-SWAP",
-      "quote_volume_24h": 9923544.3
+      "quote_volume_24h": 9864226.56
     },
     {
       "symbol": "CASHCAT-USDT-SWAP",
-      "quote_volume_24h": 9294030.1
+      "quote_volume_24h": 9391905.04
     },
     {
       "symbol": "AVAX-USDT-SWAP",
-      "quote_volume_24h": 8356299.98
+      "quote_volume_24h": 8639834.34
     },
     {
       "symbol": "CORE-USDT-SWAP",
-      "quote_volume_24h": 7887827.58
+      "quote_volume_24h": 8492782.83
     },
     {
       "symbol": "SKHYNIX-USDT-SWAP",
-      "quote_volume_24h": 7881796.4
+      "quote_volume_24h": 7947341.66
     },
     {
       "symbol": "ALGO-USDT-SWAP",
-      "quote_volume_24h": 7038248.68
+      "quote_volume_24h": 7011898.38
     },
     {
       "symbol": "USELESS-USDT-SWAP",
-      "quote_volume_24h": 7036541.34
+      "quote_volume_24h": 6986685.71
     },
     {
       "symbol": "CL-USDT-SWAP",
-      "quote_volume_24h": 6432410.4
+      "quote_volume_24h": 6498832.83
     },
     {
       "symbol": "PONS-USDT-SWAP",
-      "quote_volume_24h": 6326670.49
+      "quote_volume_24h": 6414442.04
     },
     {
       "symbol": "PI-USDT-SWAP",
-      "quote_volume_24h": 5641031.71
+      "quote_volume_24h": 5635076.91
     },
     {
       "symbol": "SPCX-USDT-SWAP",
-      "quote_volume_24h": 5430594.49
+      "quote_volume_24h": 5532000.07
     },
     {
       "symbol": "SAMSUNG-USDT-SWAP",
-      "quote_volume_24h": 5272526.13
+      "quote_volume_24h": 5258310.33
+    },
+    {
+      "symbol": "SHIB-USDT-SWAP",
+      "quote_volume_24h": 5028429.67
     }
   ],
-  "candidate_count": 0,
+  "candidate_count": 2,
   "analysis_error_count": 0,
-  "signals": [],
+  "signals": [
+    {
+      "time_utc": "2026-12-27T18:30:14+00:00",
+      "symbol": "BNB-USDT-SWAP",
+      "side": "LONG",
+      "score_9": 8,
+      "entry_reference": 471.52,
+      "stop_loss": 469.5832021517,
+      "tp1": 473.4567978483,
+      "tp2": 475.3935956967,
+      "tp3": 477.330393545,
+      "risk_reward_tp1": "1:1",
+      "rsi_15m": 59.65,
+      "rsi_1h": 62.75,
+      "rsi_4h": 60.18,
+      "macd_histogram_1h": 0.1085074862,
+      "macd_histogram_4h": -0.1386200047,
+      "macd_15m": 0.4813394618,
+      "macd_signal_15m": 0.2550452699,
+      "macd_histogram_15m": 0.2262941919,
+      "ema20_15m": 470.0172542411,
+      "ema50_15m": 469.3245820654,
+      "ema20_1h": 468.7284203341,
+      "ema50_1h": 466.7882158481,
+      "ema20_4h": 464.7792313879,
+      "ema50_4h": 458.0005556456,
+      "volume_ratio_15m": 1.98,
+      "funding_rate": 4.63693823872e-05,
+      "open_interest": 69181.57,
+      "open_interest_usd": 32620493.8864,
+      "oi_change_pct": 0.523,
+      "oi_trend": "OI_UP_PRICE_UP",
+      "news_score": 0,
+      "news_status": "AVAILABLE",
+      "news_headlines": "The $10B question: Where is crypto safe after 2026?",
+      "trend_15m": "BULLISH",
+      "trend_1h": "BULLISH",
+      "trend_4h": "BULLISH",
+      "btc_market_bias": "BULLISH",
+      "atr_percent": 0.274,
+      "quote_volume_24h": 14366851.33,
+      "reasons": "1h trend bullish (EMA20 > EMA50); 4h trend bullish (EMA20 > EMA50); 15m trend bullish; 15m MACD histogram positive; 15m RSI 59.7",
+      "mode": "LIVE MARKET DATA \u2014 MANUAL EXECUTION; no orders sent",
+      "chart_file": "chart_images/BNB-USDT-SWAP_LONG.png",
+      "chart_status": "AVAILABLE",
+      "chart_url": "./charts/BNB-USDT-SWAP_LONG.png"
+    }
+  ],
   "news_items": [
+    {
+      "source": "Cointelegraph",
+      "title": "The $10B question: Where is crypto safe after 2026?",
+      "link": "https://cointelegraph.com/magazine/the-10b-question-where-crypto-safe-after-2026?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-27T18:00:00+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
     {
       "source": "Cointelegraph",
       "title": "The West is building walls. Build your plan B first",
@@ -270,15 +330,6 @@
       "link": "https://cointelegraph.com/magazine/bitcoins-government-adoption-hefty-price-tag-2026?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
       "published_utc": "2026-12-27T12:00:00+00:00",
       "positive": 1,
-      "negative": 0,
-      "high_risk": false
-    },
-    {
-      "source": "Cointelegraph",
-      "title": "US crypto regulation: The year in review and what\u2019s at stake in 2027",
-      "link": "https://cointelegraph.com/magazine/us-crypto-regulation-2026-review-whats-stake-2027?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-      "published_utc": "2026-12-26T18:00:00+00:00",
-      "positive": 0,
       "negative": 0,
       "high_risk": false
     },
@@ -299,17 +350,8 @@
       "positive": 0,
       "negative": 2,
       "high_risk": true
-    },
-    {
-      "source": "The Block",
-      "title": "Coinbase loses $86 million, more than last quarter\u2019s operating income, to Christmas Day hack: onchain data",
-      "link": "https://www.theblock.co/news/business/2026-12-26-coinbase-loses-86-million-more-than-last-quarters-operating-income-to-christmas-day-hack-onchain-data-457852",
-      "published_utc": "2026-12-26T18:12:39+00:00",
-      "positive": 0,
-      "negative": 1,
-      "high_risk": true
     }
   ],
-  "news_updated_at_utc": "2026-12-27T17:57:55+00:00",
+  "news_updated_at_utc": "2026-12-27T18:30:24+00:00",
   "mode": "LIVE MARKET DATA \u2014 MANUAL EXECUTION; no orders are placed"
 }
