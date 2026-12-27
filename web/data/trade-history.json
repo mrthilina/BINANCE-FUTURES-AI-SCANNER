@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2026-12-27T13:29:58+00:00",
-  "current_signal_identity": "PUMP-USDT-SWAP|LONG",
+  "updated_at_utc": "2026-12-27T13:37:17+00:00",
+  "current_signal_identity": null,
   "tracking_note": "Candle level touches are estimates, not verified fills. Same-candle SL/TP is resolved conservatively as SL first.",
   "trades": [
     {
@@ -106,8 +106,8 @@
       "chart_url": "./charts/history/c670a0995545ddf7.png",
       "id": "c670a0995545ddf7",
       "opened_at_utc": "2026-12-27T12:38:36+00:00",
-      "last_checked_ms": 1798376400000,
-      "last_checked_at_utc": "2026-12-27T13:15:00+00:00",
+      "last_checked_ms": 1798377300000,
+      "last_checked_at_utc": "2026-12-27T13:30:00+00:00",
       "status": "OPEN",
       "target_hits": [],
       "target_hit_times": {},
@@ -162,8 +162,8 @@
       "chart_url": "./charts/history/e3672570ec12368e.png",
       "id": "e3672570ec12368e",
       "opened_at_utc": "2026-12-27T11:21:11+00:00",
-      "last_checked_ms": 1798376400000,
-      "last_checked_at_utc": "2026-12-27T13:15:00+00:00",
+      "last_checked_ms": 1798377300000,
+      "last_checked_at_utc": "2026-12-27T13:30:00+00:00",
       "status": "OPEN",
       "target_hits": [],
       "target_hit_times": {},
