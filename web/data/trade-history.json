@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2026-12-27T17:27:49+00:00",
-  "current_signal_identity": "ENA-USDT-SWAP|LONG",
+  "updated_at_utc": "2026-12-27T17:57:56+00:00",
+  "current_signal_identity": null,
   "tracking_note": "Candle level touches are estimates, not verified fills. Same-candle SL/TP is resolved conservatively as SL first.",
   "trades": [
     {
@@ -50,8 +50,8 @@
       "chart_url": "./charts/history/76efac4bb88f6f5a.png",
       "id": "76efac4bb88f6f5a",
       "opened_at_utc": "2026-12-27T17:27:36+00:00",
-      "last_checked_ms": 1798392456000,
-      "last_checked_at_utc": "2026-12-27T17:27:36+00:00",
+      "last_checked_ms": 1798392600000,
+      "last_checked_at_utc": "2026-12-27T17:45:00+00:00",
       "status": "OPEN",
       "target_hits": [],
       "target_hit_times": {},
@@ -164,8 +164,8 @@
       "chart_url": "./charts/history/fa29a2c03a87a4f8.png",
       "id": "fa29a2c03a87a4f8",
       "opened_at_utc": "2026-12-27T15:46:45+00:00",
-      "last_checked_ms": 1798390800000,
-      "last_checked_at_utc": "2026-12-27T17:15:00+00:00",
+      "last_checked_ms": 1798392600000,
+      "last_checked_at_utc": "2026-12-27T17:45:00+00:00",
       "status": "OPEN",
       "target_hits": [],
       "target_hit_times": {},
