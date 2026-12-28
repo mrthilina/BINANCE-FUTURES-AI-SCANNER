@@ -1,14 +1,691 @@
 {
-  "scan_status": "FAILED",
-  "scan_time_utc": "2026-12-28T18:57:02+00:00",
-  "news_status": "NOT_CONFIRMED",
-  "btc_market_bias": null,
-  "symbols_scanned": 0,
+  "scan_status": "COMPLETE",
+  "scan_time_utc": "2026-12-28T19:40:55+00:00",
+  "news_status": "AVAILABLE",
+  "news_feed_status": {
+    "CoinDesk": "AVAILABLE",
+    "Cointelegraph": "AVAILABLE",
+    "The Block": "AVAILABLE"
+  },
+  "btc_market_bias": "NEUTRAL",
+  "symbols_scanned": 100,
+  "scanned_coins": [
+    {
+      "symbol": "BTC-USDT-SWAP",
+      "quote_volume_24h": 6819765673.77
+    },
+    {
+      "symbol": "ETH-USDT-SWAP",
+      "quote_volume_24h": 5403447425.82
+    },
+    {
+      "symbol": "ZEC-USDT-SWAP",
+      "quote_volume_24h": 1073392673.99
+    },
+    {
+      "symbol": "SOXL-USDT-SWAP",
+      "quote_volume_24h": 773402189.91
+    },
+    {
+      "symbol": "SOL-USDT-SWAP",
+      "quote_volume_24h": 487327190.37
+    },
+    {
+      "symbol": "SNDK-USDT-SWAP",
+      "quote_volume_24h": 466946133.11
+    },
+    {
+      "symbol": "ANTHROPIC-USDT-SWAP",
+      "quote_volume_24h": 441238039.04
+    },
+    {
+      "symbol": "HOME-USDT-SWAP",
+      "quote_volume_24h": 440427339.89
+    },
+    {
+      "symbol": "XAU-USDT-SWAP",
+      "quote_volume_24h": 207728385.87
+    },
+    {
+      "symbol": "NVDA-USDT-SWAP",
+      "quote_volume_24h": 187594815.1
+    },
+    {
+      "symbol": "XRP-USDT-SWAP",
+      "quote_volume_24h": 159880699.1
+    },
+    {
+      "symbol": "HYPE-USDT-SWAP",
+      "quote_volume_24h": 131076613.25
+    },
+    {
+      "symbol": "STRK-USDT-SWAP",
+      "quote_volume_24h": 119069612.9
+    },
+    {
+      "symbol": "DOGE-USDT-SWAP",
+      "quote_volume_24h": 118095960.41
+    },
+    {
+      "symbol": "MU-USDT-SWAP",
+      "quote_volume_24h": 114226652.56
+    },
+    {
+      "symbol": "SKHYNIX-USDT-SWAP",
+      "quote_volume_24h": 86370135.12
+    },
+    {
+      "symbol": "RIVER-USDT-SWAP",
+      "quote_volume_24h": 84949366.93
+    },
+    {
+      "symbol": "PUMP-USDT-SWAP",
+      "quote_volume_24h": 83031189.51
+    },
+    {
+      "symbol": "PEPE-USDT-SWAP",
+      "quote_volume_24h": 77781312.77
+    },
+    {
+      "symbol": "INIT-USDT-SWAP",
+      "quote_volume_24h": 76378535.3
+    },
+    {
+      "symbol": "BTW-USDT-SWAP",
+      "quote_volume_24h": 67071441.45
+    },
+    {
+      "symbol": "SOXS-USDT-SWAP",
+      "quote_volume_24h": 66526963.36
+    },
+    {
+      "symbol": "XAG-USDT-SWAP",
+      "quote_volume_24h": 66321253.58
+    },
+    {
+      "symbol": "KORU-USDT-SWAP",
+      "quote_volume_24h": 61606714.22
+    },
+    {
+      "symbol": "CL-USDT-SWAP",
+      "quote_volume_24h": 57014395.58
+    },
+    {
+      "symbol": "NEAR-USDT-SWAP",
+      "quote_volume_24h": 55131750.9
+    },
+    {
+      "symbol": "SPCX-USDT-SWAP",
+      "quote_volume_24h": 54439602.56
+    },
+    {
+      "symbol": "TRUST-USDT-SWAP",
+      "quote_volume_24h": 46517767.15
+    },
+    {
+      "symbol": "SAMSUNG-USDT-SWAP",
+      "quote_volume_24h": 44853660.58
+    },
+    {
+      "symbol": "WLD-USDT-SWAP",
+      "quote_volume_24h": 44740372.32
+    },
+    {
+      "symbol": "QQQ-USDT-SWAP",
+      "quote_volume_24h": 43321171.0
+    },
+    {
+      "symbol": "MINIMAX-USDT-SWAP",
+      "quote_volume_24h": 40112828.67
+    },
+    {
+      "symbol": "UNI-USDT-SWAP",
+      "quote_volume_24h": 36128473.05
+    },
+    {
+      "symbol": "VVV-USDT-SWAP",
+      "quote_volume_24h": 35685334.06
+    },
+    {
+      "symbol": "SNXX-USDT-SWAP",
+      "quote_volume_24h": 33968399.76
+    },
+    {
+      "symbol": "TRUMP-USDT-SWAP",
+      "quote_volume_24h": 33956192.31
+    },
+    {
+      "symbol": "LTC-USDT-SWAP",
+      "quote_volume_24h": 33598324.56
+    },
+    {
+      "symbol": "SUI-USDT-SWAP",
+      "quote_volume_24h": 32865911.6
+    },
+    {
+      "symbol": "PIEVERSE-USDT-SWAP",
+      "quote_volume_24h": 30839445.67
+    },
+    {
+      "symbol": "MSTR-USDT-SWAP",
+      "quote_volume_24h": 30599569.84
+    },
+    {
+      "symbol": "ENA-USDT-SWAP",
+      "quote_volume_24h": 29491231.69
+    },
+    {
+      "symbol": "ZHONGJI-USDT-SWAP",
+      "quote_volume_24h": 27787906.26
+    },
+    {
+      "symbol": "USAR-USDT-SWAP",
+      "quote_volume_24h": 27496790.73
+    },
+    {
+      "symbol": "SKHY-USDT-SWAP",
+      "quote_volume_24h": 27019625.97
+    },
+    {
+      "symbol": "ZHIPU-USDT-SWAP",
+      "quote_volume_24h": 25422448.69
+    },
+    {
+      "symbol": "FIL-USDT-SWAP",
+      "quote_volume_24h": 25355085.09
+    },
+    {
+      "symbol": "OKB-USDT-SWAP",
+      "quote_volume_24h": 23650905.41
+    },
+    {
+      "symbol": "BNB-USDT-SWAP",
+      "quote_volume_24h": 23367157.6
+    },
+    {
+      "symbol": "ADA-USDT-SWAP",
+      "quote_volume_24h": 22395352.04
+    },
+    {
+      "symbol": "TAO-USDT-SWAP",
+      "quote_volume_24h": 21967311.0
+    },
+    {
+      "symbol": "LINK-USDT-SWAP",
+      "quote_volume_24h": 20548238.11
+    },
+    {
+      "symbol": "ONDO-USDT-SWAP",
+      "quote_volume_24h": 20109648.64
+    },
+    {
+      "symbol": "UNITREE-USDT-SWAP",
+      "quote_volume_24h": 19858109.0
+    },
+    {
+      "symbol": "CORE-USDT-SWAP",
+      "quote_volume_24h": 18107512.0
+    },
+    {
+      "symbol": "H-USDT-SWAP",
+      "quote_volume_24h": 17348476.26
+    },
+    {
+      "symbol": "BCH-USDT-SWAP",
+      "quote_volume_24h": 17284268.51
+    },
+    {
+      "symbol": "AAVE-USDT-SWAP",
+      "quote_volume_24h": 17201992.24
+    },
+    {
+      "symbol": "ARB-USDT-SWAP",
+      "quote_volume_24h": 15668554.56
+    },
+    {
+      "symbol": "LIT-USDT-SWAP",
+      "quote_volume_24h": 15664487.46
+    },
+    {
+      "symbol": "TQQQ-USDT-SWAP",
+      "quote_volume_24h": 15488773.91
+    },
+    {
+      "symbol": "PIPPIN-USDT-SWAP",
+      "quote_volume_24h": 14692450.07
+    },
+    {
+      "symbol": "GPRO-USDT-SWAP",
+      "quote_volume_24h": 14185136.66
+    },
+    {
+      "symbol": "CRCL-USDT-SWAP",
+      "quote_volume_24h": 12885160.54
+    },
+    {
+      "symbol": "CAP-USDT-SWAP",
+      "quote_volume_24h": 12310626.53
+    },
+    {
+      "symbol": "AVAX-USDT-SWAP",
+      "quote_volume_24h": 12016887.78
+    },
+    {
+      "symbol": "TSLA-USDT-SWAP",
+      "quote_volume_24h": 11665551.45
+    },
+    {
+      "symbol": "BZ-USDT-SWAP",
+      "quote_volume_24h": 11611598.24
+    },
+    {
+      "symbol": "GOOGL-USDT-SWAP",
+      "quote_volume_24h": 11380898.42
+    },
+    {
+      "symbol": "USELESS-USDT-SWAP",
+      "quote_volume_24h": 11288305.71
+    },
+    {
+      "symbol": "ZRO-USDT-SWAP",
+      "quote_volume_24h": 10933995.54
+    },
+    {
+      "symbol": "CRML-USDT-SWAP",
+      "quote_volume_24h": 10031001.44
+    },
+    {
+      "symbol": "ALGO-USDT-SWAP",
+      "quote_volume_24h": 9303407.82
+    },
+    {
+      "symbol": "INTC-USDT-SWAP",
+      "quote_volume_24h": 9046617.65
+    },
+    {
+      "symbol": "DOT-USDT-SWAP",
+      "quote_volume_24h": 8393099.82
+    },
+    {
+      "symbol": "AKE-USDT-SWAP",
+      "quote_volume_24h": 8185836.08
+    },
+    {
+      "symbol": "SPY-USDT-SWAP",
+      "quote_volume_24h": 7858403.9
+    },
+    {
+      "symbol": "CXMT-USDT-SWAP",
+      "quote_volume_24h": 7439891.36
+    },
+    {
+      "symbol": "SAHARA-USDT-SWAP",
+      "quote_volume_24h": 7290152.7
+    },
+    {
+      "symbol": "XPL-USDT-SWAP",
+      "quote_volume_24h": 7233884.68
+    },
+    {
+      "symbol": "AXIS-USDT-SWAP",
+      "quote_volume_24h": 7161344.6
+    },
+    {
+      "symbol": "SHIB-USDT-SWAP",
+      "quote_volume_24h": 7105149.08
+    },
+    {
+      "symbol": "NG-USDT-SWAP",
+      "quote_volume_24h": 6755272.51
+    },
+    {
+      "symbol": "MUU-USDT-SWAP",
+      "quote_volume_24h": 6713237.96
+    },
+    {
+      "symbol": "AAPL-USDT-SWAP",
+      "quote_volume_24h": 6511986.15
+    },
+    {
+      "symbol": "XLM-USDT-SWAP",
+      "quote_volume_24h": 6348165.95
+    },
+    {
+      "symbol": "BIGTIME-USDT-SWAP",
+      "quote_volume_24h": 6255943.79
+    },
+    {
+      "symbol": "PONS-USDT-SWAP",
+      "quote_volume_24h": 6198918.59
+    },
+    {
+      "symbol": "MOVE-USDT-SWAP",
+      "quote_volume_24h": 6087598.03
+    },
+    {
+      "symbol": "TRX-USDT-SWAP",
+      "quote_volume_24h": 6014957.78
+    },
+    {
+      "symbol": "O-USDT-SWAP",
+      "quote_volume_24h": 5974544.97
+    },
+    {
+      "symbol": "HBAR-USDT-SWAP",
+      "quote_volume_24h": 5876955.42
+    },
+    {
+      "symbol": "MON-USDT-SWAP",
+      "quote_volume_24h": 5764774.16
+    },
+    {
+      "symbol": "PENGU-USDT-SWAP",
+      "quote_volume_24h": 5574068.13
+    },
+    {
+      "symbol": "BEAT-USDT-SWAP",
+      "quote_volume_24h": 5508496.86
+    },
+    {
+      "symbol": "INJ-USDT-SWAP",
+      "quote_volume_24h": 5362994.8
+    },
+    {
+      "symbol": "MMT-USDT-SWAP",
+      "quote_volume_24h": 5315850.47
+    },
+    {
+      "symbol": "AMD-USDT-SWAP",
+      "quote_volume_24h": 5174255.92
+    },
+    {
+      "symbol": "AAOI-USDT-SWAP",
+      "quote_volume_24h": 5135958.74
+    },
+    {
+      "symbol": "OP-USDT-SWAP",
+      "quote_volume_24h": 5118836.89
+    },
+    {
+      "symbol": "ICP-USDT-SWAP",
+      "quote_volume_24h": 5047373.92
+    }
+  ],
   "candidate_count": 0,
   "analysis_error_count": 0,
   "signals": [],
-  "failure_reason": "Scanner workflow did not complete successfully. Previous signal deliberately withheld.",
-  "workflow_run_id": "52363125861",
-  "workflow_run_attempt": "1",
+  "news_items": [
+    {
+      "source": "CoinDesk",
+      "title": "Lido moves $400 million in ether after contractor breach cuts staking returns",
+      "link": "https://www.coindesk.com/markets/2026/12/28/lido-moves-usd400-million-in-ether-after-contractor-breach-cuts-staking-returns",
+      "published_utc": "2026-12-28T10:20:49+00:00",
+      "positive": 1,
+      "negative": 1,
+      "high_risk": true
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Defunct exchange Mt. Gox moves $1.6 billion in bitcoin, ending six-months of inactivity",
+      "link": "https://www.coindesk.com/markets/2026/12/28/mt-gox-wallets-move-usd1-6-billion-in-btc-ending-six-months-of-inactivity",
+      "published_utc": "2026-12-28T08:35:30+00:00",
+      "positive": 0,
+      "negative": 1,
+      "high_risk": true
+    },
+    {
+      "source": "CoinDesk",
+      "title": "U.S. launches military strike on Cuba. Bitcoin and gold drop",
+      "link": "https://www.coindesk.com/markets/2026/12/28/u-s-attacks-cuba-bitcoin-and-gold-drop",
+      "published_utc": "2026-12-28T07:54:30+00:00",
+      "positive": 1,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Trump names America's most dangerous enemy, and it's the same one early bitcoiners fought",
+      "link": "https://www.coindesk.com/markets/2026/12/28/trump-names-america-s-most-dangerous-enemy-and-it-s-the-same-one-early-bitcoiners-fought",
+      "published_utc": "2026-12-28T07:07:51+00:00",
+      "positive": 0,
+      "negative": 1,
+      "high_risk": false
+    },
+    {
+      "source": "CoinDesk",
+      "title": "It's almost 2027, and XRP bulls still haven't solved the 2017 problem",
+      "link": "https://www.coindesk.com/markets/2026/12/28/it-s-almost-2027-and-xrp-bulls-still-haven-t-solved-the-2017-problem",
+      "published_utc": "2026-12-28T05:31:28+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Bitcoin mining difficulty heads for its first annual decline since its 2009 launch",
+      "link": "https://www.coindesk.com/markets/2026/12/28/bitcoin-mining-difficulty-heads-for-its-first-annual-decline-since-its-2009-launch",
+      "published_utc": "2026-12-28T05:08:50+00:00",
+      "positive": 1,
+      "negative": 1,
+      "high_risk": false
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Bitcoin slips under $48,500 as Trump clears way for China chip curbs",
+      "link": "https://www.coindesk.com/markets/2026/12/28/bitcoin-slips-under-usd48-500-as-trump-clears-way-for-china-chip-curbs",
+      "published_utc": "2026-12-28T04:04:25+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Gold faces worst year since 2013, Bitcoin braces for back-to-back annual losses",
+      "link": "https://cointelegraph.com/news/gold-worst-year-since-2013-bitcoin-braces-back-to-back-annual-losses?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-28T19:17:10+00:00",
+      "positive": 2,
+      "negative": 2,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Bitcoin holds near $48.5K as US strikes on Cuba weigh on stocks",
+      "link": "https://cointelegraph.com/markets/bitcoin-holds-48k-us-strikes-cuba-weigh-stocks?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-28T16:43:29+00:00",
+      "positive": 0,
+      "negative": 1,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Strategy pauses Bitcoin purchases, buys back $243M in STRC shares",
+      "link": "https://cointelegraph.com/news/strategy-skips-bitcoin-buy-243m-strc-repurchase?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-28T14:17:03+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Vietnam grants first crypto exchange license to SCEX",
+      "link": "https://cointelegraph.com/news/vietnam-first-crypto-exchange-license-scex?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-28T13:48:41+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Here\u2019s what happened in crypto today",
+      "link": "https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-28T13:30:05+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "South Korea plans quantum-risk checks for crypto listings in H2 2027",
+      "link": "https://cointelegraph.com/news/south-korea-quantum-risk-checks-crypto-listings-2027?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-28T13:02:24+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "eCash warns Cashtab breach may have exposed users\u2019 seed phrases",
+      "link": "https://cointelegraph.com/news/ecash-warns-malicious-wallet-exposed-users-seed-phrases?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-28T12:16:09+00:00",
+      "positive": 0,
+      "negative": 1,
+      "high_risk": true
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Can crypto self-custody survive the next decade?",
+      "link": "https://cointelegraph.com/magazine/self-custody-hardware-wallets-next-decade?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-28T12:00:00+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "UK clarifies when 0.5% transfer tax applies to tokenized funds",
+      "link": "https://cointelegraph.com/news/uk-tokenized-fund-tax-rules-05-transfer-tax?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-28T11:56:31+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Nomura agrees to sell crypto subsidiary Laser Digital to Marex",
+      "link": "https://cointelegraph.com/news/nomura-sell-crypto-subsidiary-laser-digital-2027?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-28T11:39:47+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Cuba strike clouds $50K BTC price outlook: Three things to know in Bitcoin this week",
+      "link": "https://cointelegraph.com/markets/cuba-strike-btc-price-three-things-bitcoin-this-week?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-28T10:36:35+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "GOPAX partially resumes crypto deposits and withdrawals after 52-day halt",
+      "link": "https://cointelegraph.com/news/gopax-resumes-crypto-deposits-withdrawals-52-day?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-28T10:02:14+00:00",
+      "positive": 0,
+      "negative": 1,
+      "high_risk": true
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "China warns of crypto mining malware targeting AI developers",
+      "link": "https://cointelegraph.com/news/china-ai-malware-mine-30-cryptocurrencies?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-28T08:33:45+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "No \u2018Merry Christmas\u2019 for crypto as holiday hacks hit record high",
+      "link": "https://cointelegraph.com/news/no-merry-christmas-for-crypto-as-holiday-hacks-hit-record-high?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-28T04:50:19+00:00",
+      "positive": 1,
+      "negative": 2,
+      "high_risk": true
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Bitcoin slips to $48.5K as Christmas rally loses steam again",
+      "link": "https://cointelegraph.com/markets/bitcoin-slips-to-485k-as-christmas-rally-loses-steam?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-28T03:28:24+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Coinbase\u2019s Christmas exploit, Bitcoin\u2019s Santa rally: Hodler\u2019s Digest",
+      "link": "https://cointelegraph.com/magazine/coinbases-christmas-exploit-bitcoins-santa-rally-hodlers-digest?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "published_utc": "2026-12-28T01:41:23+00:00",
+      "positive": 0,
+      "negative": 2,
+      "high_risk": true
+    },
+    {
+      "source": "The Block",
+      "title": "Vietnam grants SCEX its first crypto exchange license as regulated market takes shape",
+      "link": "https://www.theblock.co/news/regulation/2026-12-28-vietnam-grants-scex-first-crypto-exchange-license-regulated-market-takes-shape-457936",
+      "published_utc": "2026-12-28T18:45:16+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "The Block",
+      "title": "Strategy skips bitcoin purchases, spends $243 million on STRC buyback as Strive adds 94 BTC",
+      "link": "https://www.theblock.co/news/markets/2026-12-28-strategy-skips-bitcoin-purchases-spends-243-million-strc-buyback-strive-adds-94-btc-457923",
+      "published_utc": "2026-12-28T15:58:28+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "The Block",
+      "title": "South Korea unveils post-quantum cryptography plans for financial and crypto sectors",
+      "link": "https://www.theblock.co/news/regulation/2026-12-28-south-korea-post-quantum-cryptography-plans-457910",
+      "published_utc": "2026-12-28T09:51:23+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "The Block",
+      "title": "Nomura to sell crypto subsidiary Laser Digital to UK firm due to low profitability",
+      "link": "https://www.theblock.co/news/business/2026-12-28-nomura-to-sell-crypto-subsidiary-laser-digital-457905",
+      "published_utc": "2026-12-28T09:45:58+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "The Block",
+      "title": "Mt. Gox moves $1.66 billion worth of bitcoin to fresh wallets after six-month pause",
+      "link": "https://www.theblock.co/news/business/2026-12-28-mt-gox-moves-bitcoin-to-fresh-wallets-457896",
+      "published_utc": "2026-12-28T07:01:42+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "The Block",
+      "title": "Israeli officer indicted for Iran strike Polymarket bets also wagered on Yemen strike 23 minutes before public warning",
+      "link": "https://www.theblock.co/news/regulation/2026-12-27-israeli-officer-polymarket-bets-457888",
+      "published_utc": "2026-12-28T02:09:09+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    },
+    {
+      "source": "The Block",
+      "title": "Bitcoin mining difficulty drops 5.9%, making 2026 its first down year ever",
+      "link": "https://www.theblock.co/news/ecosystems/2026-12-27-bitcoin-mining-difficulty-drops-5-9-making-2026-its-first-down-year-ever-457880",
+      "published_utc": "2026-12-27T21:20:35+00:00",
+      "positive": 0,
+      "negative": 0,
+      "high_risk": false
+    }
+  ],
+  "news_updated_at_utc": "2026-12-28T19:40:55+00:00",
   "mode": "LIVE MARKET DATA \u2014 MANUAL EXECUTION; no orders are placed"
 }
