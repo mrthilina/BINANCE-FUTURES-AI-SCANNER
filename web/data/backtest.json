@@ -1,31 +1,31 @@
 {
   "report_type": "HISTORICAL_BACKTEST_SIMULATION",
-  "generated_utc": "2026-12-25T04:49:32.850694+00:00",
+  "generated_utc": "2026-12-28T04:18:58.234505+00:00",
   "symbols": [
     "BTC-USDT-SWAP",
     "ETH-USDT-SWAP",
     "ZEC-USDT-SWAP",
     "SOL-USDT-SWAP",
-    "ANTHROPIC-USDT-SWAP"
+    "STRK-USDT-SWAP"
   ],
   "lookback": "up to 30 days of completed 15m candles",
-  "first_trade_utc": "2026-12-04 08:30:00+00:00",
-  "last_trade_utc": "2026-12-24 16:00:00+00:00",
-  "trades": 84,
-  "wins": 51,
-  "losses": 33,
+  "first_trade_utc": "2026-12-10 22:45:00+00:00",
+  "last_trade_utc": "2026-12-27 18:00:00+00:00",
+  "trades": 82,
+  "wins": 41,
+  "losses": 41,
   "breakeven": 0,
-  "win_rate_pct": 60.71,
+  "win_rate_pct": 50.0,
   "win_rate_definition": "share of trades with positive net return after modeled fees and slippage; TIME_EXIT trades are classified by net result",
-  "profit_factor_net": 1.384,
-  "average_net_trade_pct": 0.1834,
-  "average_net_win_pct": 1.0893,
-  "average_net_loss_pct": -1.2166,
-  "max_consecutive_net_losses": 6,
-  "max_consecutive_net_wins": 10,
-  "net_compounded_return_pct": 15.88,
+  "profit_factor_net": 0.78,
+  "average_net_trade_pct": -0.126,
+  "average_net_win_pct": 0.8921,
+  "average_net_loss_pct": -1.144,
+  "max_consecutive_net_losses": 7,
+  "max_consecutive_net_wins": 9,
+  "net_compounded_return_pct": -10.31,
   "return_method": "Illustrative sequential compounding in chronological trade order; overlapping symbol positions are not capital-netted and this is not a realizable portfolio equity curve.",
-  "max_drawdown_pct": 6.87,
+  "max_drawdown_pct": 12.08,
   "fees_per_side_pct": 0.05,
   "slippage_per_side_pct": 0.02,
   "execution_assumptions": [
@@ -35,35 +35,35 @@
     "Modeled fees and slippage are charged on entry and exit."
   ],
   "symbols_breakdown": {
-    "ANTHROPIC-USDT-SWAP": {
-      "trades": 3,
-      "net_positive": 3,
-      "net_negative": 0,
-      "mean_net_return_pct": 0.7658
-    },
     "BTC-USDT-SWAP": {
       "trades": 21,
-      "net_positive": 14,
-      "net_negative": 7,
-      "mean_net_return_pct": 0.2421
+      "net_positive": 11,
+      "net_negative": 10,
+      "mean_net_return_pct": -0.1061
     },
     "ETH-USDT-SWAP": {
-      "trades": 21,
-      "net_positive": 10,
-      "net_negative": 11,
-      "mean_net_return_pct": -0.0988
+      "trades": 19,
+      "net_positive": 9,
+      "net_negative": 10,
+      "mean_net_return_pct": -0.2557
     },
     "SOL-USDT-SWAP": {
-      "trades": 19,
-      "net_positive": 11,
-      "net_negative": 8,
-      "mean_net_return_pct": 0.3061
+      "trades": 14,
+      "net_positive": 4,
+      "net_negative": 10,
+      "mean_net_return_pct": -0.5034
+    },
+    "STRK-USDT-SWAP": {
+      "trades": 5,
+      "net_positive": 2,
+      "net_negative": 3,
+      "mean_net_return_pct": -0.3396
     },
     "ZEC-USDT-SWAP": {
-      "trades": 20,
-      "net_positive": 13,
-      "net_negative": 7,
-      "mean_net_return_pct": 0.2143
+      "trades": 23,
+      "net_positive": 15,
+      "net_negative": 8,
+      "mean_net_return_pct": 0.2392
     }
   },
   "limitations": [
