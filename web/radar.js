@@ -7,7 +7,7 @@ let markets=[],filter="all",busy=false,lastUpdated=0;
 const setStatus=(text,online)=>{$("radarStatus").textContent=text;$("radarDot").className=online?"online":"offline"};
 async function getJSON(url){
  const response=await fetch(url,{cache:"no-store"});
- if(!response.ok)throw new Error("Binance Futures HTTP "+response.status);
+ if(!response.ok){if(response.status===451)throw new Error("Binance Futures API denied access from this network/region (HTTP 451). No proxy or VPN fallback is used.");throw new Error("Binance Futures HTTP "+response.status)}
  return response.json();
 }
 async function inspectTicker(t){
