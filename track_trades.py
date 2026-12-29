@@ -122,12 +122,13 @@ def main():
     signal = signals[0] if signals else None
     identity = None
     if signal and signal.get("side") in ("LONG", "SHORT") and signal.get("symbol"):
-        identity = signal["symbol"] + "|" + signal["side"]
+        identity = "|".join([str(signal["symbol"]), str(signal["side"]), str(signal.get("timeframe") or ""), str(signal.get("retest_time") or signal.get("time_utc") or ""), str(signal.get("entry_reference") or ""), str(signal.get("stop_loss") or "")])
     current_identity = history.get("current_signal_identity")
     if identity and identity != current_identity:
         seed = "|".join(str(signal.get(k, "")) for k in ("time_utc", "symbol", "side", "entry_reference", "stop_loss"))
         trade_id = hashlib.sha256(seed.encode()).hexdigest()[:16]
         record = dict(signal)
+        record["signal_identity"] = identity
         opened_at = signal.get("time_utc") or latest.get("scan_time_utc") or utc_now()
         record.update({
             "id": trade_id,
@@ -167,10 +168,8 @@ def main():
 
     current_identity = history.get("current_signal_identity")
     if current_identity:
-        current_symbol, current_side = current_identity.split("|", 1)
         still_active = any(
-            t.get("symbol") == current_symbol
-            and t.get("side") == current_side
+            t.get("signal_identity") == current_identity
             and t.get("status") in ("OPEN", "TP1_HIT", "TP2_HIT")
             for t in trades
         )
