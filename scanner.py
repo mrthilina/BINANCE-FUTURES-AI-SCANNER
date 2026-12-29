@@ -152,10 +152,7 @@ def true_range_atr(df, period=14):
 
 def ticker_quote_volume_usdt(ticker):
     """Binance 24h ticker quoteVolume is already denominated in USDT."""
-    if ticker.get("quoteVolume") is not None:
-        return float(ticker.get("quoteVolume") or 0)
-    # Backward-compatible helper for callers/tests migrating from old ticker records.
-    return float(ticker.get("volCcy24h", 0) or 0) * float(ticker.get("last", 0) or 0)
+    return float(ticker.get("quoteVolume", 0) or 0)
 
 
 def get_candles(symbol, interval, limit=LIMIT):
