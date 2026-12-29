@@ -4,6 +4,7 @@ const EXPECTED_AUDIENCE = "https://binance-futures-ai-scanner-mrthilina.vercel.a
 const EXPECTED_REPOSITORY = "mrthilina/BINANCE-FUTURES-AI-SCANNER";
 const ALLOWED_WORKFLOWS = new Set([
   "mrthilina/BINANCE-FUTURES-AI-SCANNER/.github/workflows/static.yml@refs/heads/main",
+  "mrthilina/BINANCE-FUTURES-AI-SCANNER/.github/workflows/scan.yml@refs/heads/main",
   "mrthilina/BINANCE-FUTURES-AI-SCANNER/.github/workflows/btc-daily.yml@refs/heads/main"
 ]);
 
