@@ -34,6 +34,23 @@ header{height:43px;flex:none;display:flex;align-items:center;justify-content:spa
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 const $=id=>document.getElementById(id),fmt=(x,d=4)=>Number.isFinite(x)?Number(x).toLocaleString(undefined,{maximumFractionDigits:d}):"—";
+const BINANCE_FUTURES_REST=["https://fapi.binance.com","https://fapi1.binance.com","https://fapi2.binance.com","https://fapi3.binance.com"];
+async function api(path){
+ if(typeof path!=="string"||!path.startsWith("/fapi/v1/"))throw new Error("Invalid Binance Futures API path");
+ let lastError;
+ for(const base of BINANCE_FUTURES_REST){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
+  try{
+   const response=await fetch(base+path,{method:"GET",headers:{Accept:"application/json"},cache:"no-store",signal:controller.signal});
+   if(!response.ok){const detail=await response.text().catch(()=>"");throw new Error("Binance HTTP "+response.status+(detail?" · "+detail.slice(0,160):""))}
+   const data=await response.json();
+   if(data&&typeof data==="object"&&!Array.isArray(data)&&data.code<0)throw new Error("Binance API "+data.code+": "+data.msg);
+   return data;
+  }catch(error){lastError=error}
+  finally{clearTimeout(timer)}
+ }
+ throw new Error("All Binance Futures REST endpoints failed: "+(lastError?.message||"network unavailable"));
+}
 let chart, candles, ema20Series,ema50Series,ws=null,wsKey="",retryTimer=null,pollTimer=null,pollBusy=false,socketGeneration=0,history=[],lastClosed=null,lines=[],srLines=[],moveLines=[],latestPrice=null,liveBar=null,analysisBusy=false;
 function status(s,kind=""){const e=$("connection");e.textContent="● "+s;e.className="connection "+kind}
 function initChart(){if(!window.LightweightCharts){status("CHART LIBRARY FAILED","err");throw Error("Chart library did not load. Refresh the page or check CDN access.")}chart=LightweightCharts.createChart($("chart"),{autoSize:true,layout:{background:{color:"#100b20"},textColor:"#91a4bf"},grid:{vertLines:{color:"#30234b"},horzLines:{color:"#17253a"}},rightPriceScale:{borderColor:"#263953"},timeScale:{borderColor:"#263953",timeVisible:true,secondsVisible:false},crosshair:{mode:LightweightCharts.CrosshairMode.Normal}});candles=chart.addCandlestickSeries({upColor:"#52f0c0",downColor:"#ff789e",borderUpColor:"#52f0c0",borderDownColor:"#ff789e",wickUpColor:"#52f0c0",wickDownColor:"#ff789e"});ema20Series=chart.addLineSeries({color:"#ffd36e",lineWidth:1,priceLineVisible:false,lastValueVisible:false});ema50Series=chart.addLineSeries({color:"#c5a6ff",lineWidth:1,priceLineVisible:false,lastValueVisible:false});}
