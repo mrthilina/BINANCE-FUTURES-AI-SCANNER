@@ -163,18 +163,36 @@ def run_symbol_test(symbol, data):
 
 
 def main():
-    exchange = get_json("/fapi/v1/exchangeInfo")
-    tickers = get_json("/fapi/v1/ticker/24hr")
-    active = {x["symbol"] for x in exchange.get("symbols", [])
-              if x.get("status") == "TRADING" and x.get("contractType") == "PERPETUAL"
-              and x.get("quoteAsset") == "USDT"}
-    universe = sorted(
-        ((x["symbol"], ticker_quote_volume_usdt(x)) for x in tickers
-         if x.get("symbol") in active and ticker_quote_volume_usdt(x) >= MIN_QUOTE_VOLUME),
-        key=lambda item: item[1], reverse=True
-    )[:MAX_SYMBOLS]
-    if not universe:
-        raise SystemExit("No Binance USDT perpetuals passed the historical-test liquidity filter.")
+    Path("backtest").mkdir(exist_ok=True)
+    try:
+        exchange = get_json("/fapi/v1/exchangeInfo")
+        tickers = get_json("/fapi/v1/ticker/24hr")
+        active = {x["symbol"] for x in exchange.get("symbols", [])
+                  if x.get("status") == "TRADING" and x.get("contractType") == "PERPETUAL"
+                  and x.get("quoteAsset") == "USDT"}
+        universe = sorted(
+            ((x["symbol"], ticker_quote_volume_usdt(x)) for x in tickers
+             if x.get("symbol") in active and ticker_quote_volume_usdt(x) >= MIN_QUOTE_VOLUME),
+            key=lambda item: item[1], reverse=True
+        )[:MAX_SYMBOLS]
+        if not universe:
+            raise RuntimeError("No Binance USDT perpetuals passed the historical-test liquidity filter.")
+    except Exception as exc:
+        report = {
+            "report_type": "BINANCE_USDM_15M_SWEEP_MSS_RETEST_BACKTEST",
+            "status": "FAILED",
+            "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+            "exchange": "Binance USDⓈ-M Futures",
+            "symbols": [], "symbols_tested": [], "lookback": f"up to {LOOKBACK_DAYS} days",
+            "days_requested": LOOKBACK_DAYS, "timeframe": "15m only", "trades": 0,
+            "error": type(exc).__name__ + ": " + str(exc),
+            "limitations": ["No historical result is available because Binance market data could not be retrieved."]
+        }
+        Path("backtest/report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+        with open("backtest/trades.csv", "w", newline="", encoding="utf-8") as file:
+            csv.writer(file).writerow(["symbol", "side", "entry_time_utc", "entry", "stop_loss", "target_2r", "exit", "outcome", "net_return_pct", "bars_held", "timeframe"])
+        print(json.dumps(report, indent=2))
+        return
     all_trades, errors = [], []
     for symbol, _volume in universe:
         try:
@@ -219,7 +237,7 @@ def main():
         }
     report = {
         "report_type": "BINANCE_USDM_15M_SWEEP_MSS_RETEST_BACKTEST",
-        "status": "COMPLETE",
+        "status": "PARTIAL" if errors else "COMPLETE",
         "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "exchange": "Binance USDⓈ-M Futures",
         "symbols": [item[0] for item in universe],
