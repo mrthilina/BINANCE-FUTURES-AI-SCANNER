@@ -1,4 +1,4 @@
-"""Persist and evaluate scanner signals against completed OKX 15m candles.
+"""Persist and evaluate scanner signals against completed Binance USDⓈ-M Futures 15m candles.
 
 Touches are observations, not verified exchange fills. If SL and TP occur in one
 candle, the tracker conservatively assumes SL first because OHLC cannot reveal order.
@@ -6,6 +6,7 @@ candle, the tracker conservatively assumes SL first because OHLC cannot reveal o
 import datetime as dt
 import hashlib
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -39,24 +40,21 @@ def load_json(path, fallback):
 
 
 def fetch_closed_candles(symbol):
-    payload = scanner.get_json(
-        "/api/v5/market/candles",
-        {"instId": symbol, "bar": "15m", "limit": "100"},
+    raw = scanner.get_json(
+        "/fapi/v1/klines",
+        {"symbol": symbol, "interval": "15m", "limit": "100"},
     )
-    rows = payload.get("data", [])
-    frame = pd.DataFrame(rows, columns=[
-        "ts", "open", "high", "low", "close", "volume",
-        "vol_ccy", "vol_quote", "confirm",
-    ])
-    if frame.empty:
-        return frame
-    for col in ("open", "high", "low", "close"):
-        frame[col] = pd.to_numeric(frame[col], errors="coerce")
-    frame["ts"] = pd.to_numeric(frame["ts"], errors="coerce")
-    frame = frame[frame["confirm"].astype(str) == "1"].dropna(
-        subset=["ts", "high", "low"]
-    ).sort_values("ts")
-    return frame
+    now_ms = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
+    rows = []
+    for item in raw:
+        if len(item) < 8 or int(item[6]) >= now_ms:
+            continue
+        rows.append({
+            "ts": int(item[0]), "open": float(item[1]), "high": float(item[2]),
+            "low": float(item[3]), "close": float(item[4]), "volume": float(item[5]),
+            "vol_ccy": float(item[5]), "vol_quote": float(item[7]), "confirm": "1"
+        })
+    return pd.DataFrame(rows).sort_values("ts").reset_index(drop=True) if rows else pd.DataFrame()
 
 
 def price_touched(side, candle, level, kind):
@@ -90,7 +88,7 @@ def evaluate_trade(trade, frame):
             trade["same_candle_sl_tp_ambiguous"] = bool(target_hits_now)
             trade["outcome_note"] = (
                 "Stop assumed first: this candle also touched a target, but OHLC data cannot show intrabar order."
-                if target_hits_now else "Stop-loss level touched by a completed 15m candle."
+                if target_hits_now else "Stop-loss level touched by a completed Binance 15m candle."
             )
             trade["closed_at_utc"] = dt.datetime.fromtimestamp((ts + 900000) / 1000, dt.timezone.utc).isoformat(timespec="seconds")
             trade["last_checked_ms"] = ts
@@ -104,6 +102,11 @@ def evaluate_trade(trade, frame):
             trade["outcome_note"] = "TP" + str(i) + " level touched by a completed 15m candle; actual fill is not verified."
         trade["last_checked_ms"] = ts
         trade["last_checked_at_utc"] = dt.datetime.fromtimestamp((ts + 900000) / 1000, dt.timezone.utc).isoformat(timespec="seconds")
+        if "1" in hits and trade.get("tp2") is None and trade.get("tp3") is None:
+            trade["status"] = "TP1_HIT"
+            trade["exit_reference"] = trade.get("tp1")
+            trade["closed_at_utc"] = dt.datetime.fromtimestamp((ts + 900000) / 1000, dt.timezone.utc).isoformat(timespec="seconds")
+            break
         if "3" in hits:
             trade["status"] = "TP3_HIT"
             trade["exit_reference"] = trade.get("tp3")
@@ -117,17 +120,20 @@ def main():
     trades = history.get("trades", [])
     if not isinstance(trades, list):
         trades = []
+    # Keep only valid Binance USDⓈ-M USDT perpetual symbols in this journal.
+    trades = [t for t in trades if re.fullmatch(r"[A-Z0-9]{2,20}USDT", str(t.get("symbol", "")))]
 
     signals = latest.get("signals", []) if isinstance(latest.get("signals"), list) else []
     signal = signals[0] if signals else None
     identity = None
     if signal and signal.get("side") in ("LONG", "SHORT") and signal.get("symbol"):
-        identity = signal["symbol"] + "|" + signal["side"]
+        identity = "|".join([str(signal["symbol"]), str(signal["side"]), str(signal.get("timeframe") or ""), str(signal.get("retest_time") or signal.get("time_utc") or ""), str(signal.get("entry_reference") or ""), str(signal.get("stop_loss") or "")])
     current_identity = history.get("current_signal_identity")
     if identity and identity != current_identity:
         seed = "|".join(str(signal.get(k, "")) for k in ("time_utc", "symbol", "side", "entry_reference", "stop_loss"))
         trade_id = hashlib.sha256(seed.encode()).hexdigest()[:16]
         record = dict(signal)
+        record["signal_identity"] = identity
         opened_at = signal.get("time_utc") or latest.get("scan_time_utc") or utc_now()
         record.update({
             "id": trade_id,
@@ -138,7 +144,7 @@ def main():
             "target_hits": [],
             "target_hit_times": {},
             "same_candle_sl_tp_ambiguous": False,
-            "outcome_note": "Waiting for completed 15m candles to touch a level.",
+            "outcome_note": "Waiting for completed Binance 15m candles to touch a level.",
         })
         source_chart = record.get("chart_url", "")
         if source_chart.startswith("./"):
@@ -156,7 +162,7 @@ def main():
 
     # Update every still-open historical signal, even when the latest scan is NO TRADE.
     for trade in trades:
-        if trade.get("status") in ("OPEN", "TP1_HIT", "TP2_HIT"):
+        if trade.get("status") in ("OPEN", "TP1_HIT", "TP2_HIT") and not trade.get("closed_at_utc"):
             try:
                 frame = fetch_closed_candles(trade["symbol"])
                 evaluate_trade(trade, frame)
@@ -165,17 +171,7 @@ def main():
                 trade["tracking_status"] = "TEMPORARILY_UNAVAILABLE"
                 trade["tracking_error"] = type(exc).__name__ + ": " + str(exc)[:180]
 
-    current_identity = history.get("current_signal_identity")
-    if current_identity:
-        current_symbol, current_side = current_identity.split("|", 1)
-        still_active = any(
-            t.get("symbol") == current_symbol
-            and t.get("side") == current_side
-            and t.get("status") in ("OPEN", "TP1_HIT", "TP2_HIT")
-            for t in trades
-        )
-        if not still_active:
-            history["current_signal_identity"] = None
+
 
     trades.sort(key=lambda item: item.get("opened_at_utc", ""), reverse=True)
     history = {

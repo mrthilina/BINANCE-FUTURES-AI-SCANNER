@@ -1,7 +1,4 @@
-"""Daily BTC/USDT perpetual market brief for push notifications.
-
-Uses completed OKX candles only. It never places orders.
-"""
+"""Daily BTC/USDT USDⓈ-M Futures context report; no order placement."""
 import datetime as dt
 import json
 from pathlib import Path
@@ -9,101 +6,65 @@ from pathlib import Path
 import pandas as pd
 import scanner as s
 
-SYMBOL = "BTC-USDT-SWAP"
-
-
-def candles(bar, limit=120):
-    payload = s.get_json("/api/v5/market/candles", {"instId": SYMBOL, "bar": bar, "limit": str(limit)})
-    raw = payload.get("data", [])
-    if not raw:
-        raise RuntimeError(f"No {bar} BTC candles returned")
-    frame = pd.DataFrame(raw, columns=[
-        "open_time", "open", "high", "low", "close", "volume",
-        "volume_base", "quote_volume", "confirm",
-    ])
-    for col in ("open", "high", "low", "close", "volume"):
-        frame[col] = pd.to_numeric(frame[col], errors="coerce")
-    frame = frame[frame["confirm"].astype(str) == "1"].dropna(
-        subset=["open", "high", "low", "close", "volume"]
-    )
-    frame = frame.sort_values("open_time").reset_index(drop=True)
-    if len(frame) < 55:
-        raise RuntimeError(f"Insufficient completed {bar} BTC candles")
-    return frame
+SYMBOL = "BTCUSDT"
 
 
 def analyse():
-    frames = {"1D": candles("1D"), "4H": candles("4H"), "1H": candles("1H")}
-    trends = {tf: s.timeframe_state(frame)[0] for tf, frame in frames.items()}
-    hourly = frames["1H"]
-    four_hour = frames["4H"]
-    daily = frames["1D"]
+    frames = {tf: s.get_candles(SYMBOL, tf, 160) for tf in ("1d", "4h", "1h")}
+    if any(frame is None for frame in frames.values()):
+        raise RuntimeError("Insufficient completed Binance BTC candles for the daily report")
+    trends = {tf: s.market_structure_bias(frame) for tf, frame in frames.items()}
+    hourly = frames["1h"]
+    four_hour = frames["4h"]
+    daily = frames["1d"]
     price = float(hourly["close"].iloc[-1])
     rsi_value = float(s.rsi(hourly["close"]).iloc[-1])
     atr = float(s.true_range_atr(four_hour).iloc[-1])
-    if not all(map(lambda x: pd.notna(x) and x > 0, [price, atr, rsi_value])):
-        raise RuntimeError("Invalid BTC indicator values")
+    if not all(pd.notna(x) and x > 0 for x in (price, atr, rsi_value)):
+        raise RuntimeError("Invalid BTC market context values")
 
-    news_status = "UNAVAILABLE"
-    news_feed_status = dict(s.NEWS_FEED_STATUS)
-    news_titles = []
-    news_risk = False
+    news_status, news_feed_status, headlines, high_risk = "UNAVAILABLE", {}, [], False
     try:
-        items, _errors = s.load_news()
-        news_status = "PARTIAL" if _errors else "AVAILABLE"
+        items, errors = s.load_news()
+        news_status = "PARTIAL" if errors else "AVAILABLE"
         news_feed_status = dict(s.NEWS_FEED_STATUS)
-        news_titles = [x["title"] for x in items[:3]]
-        news_risk = any(x["high_risk"] for x in items)
+        headlines = [item["title"] for item in items[:5]]
+        high_risk = any(item["high_risk"] for item in items)
     except Exception:
         news_feed_status = dict(s.NEWS_FEED_STATUS)
 
-    side = "NO TRADE"
-    reason = "Higher-timeframe trend or momentum is not sufficiently aligned."
-    if trends["1D"] == trends["4H"] == trends["1H"] == "BULLISH" and 45 <= rsi_value <= 68:
-        side, reason = "LONG", "1D, 4H and 1H trends are bullish and hourly RSI is in the confirmation range."
-    elif trends["1D"] == trends["4H"] == trends["1H"] == "BEARISH" and 32 <= rsi_value <= 55:
-        side, reason = "SHORT", "1D, 4H and 1H trends are bearish and hourly RSI is in the confirmation range."
-
-    if news_risk:
-        side, reason = "NO TRADE", "A high-risk headline was detected; wait for conditions to settle."
-
-    risk = 1.5 * atr
-    entry = price if side != "NO TRADE" else None
-    if side == "LONG":
-        stop, tp1, tp2, tp3 = price-risk, price+risk, price+2*risk, price+3*risk
-    elif side == "SHORT":
-        stop, tp1, tp2, tp3 = price+risk, price-risk, price-2*risk, price-3*risk
+    aligned = trends["1h"] == trends["4h"] and trends["1h"] in ("BULLISH", "BEARISH")
+    bias = trends["1h"] if aligned else "NEUTRAL"
+    if high_risk:
+        bias = "CAUTION"
+        reason = "A high-risk headline keyword was detected; this is a caution flag, not verified sentiment."
+    elif aligned:
+        reason = "BTC 1H and 4H market structure agree. This is context only, not an entry signal."
     else:
-        stop = tp1 = tp2 = tp3 = None
+        reason = "BTC 1H and 4H market structure are not aligned; wait for clearer conditions."
 
-    supports = float(daily["low"].tail(20).min())
-    resistances = float(daily["high"].tail(20).max())
     now = dt.datetime.now(dt.timezone.utc)
     return {
         "status": "COMPLETE",
-        "symbol": "BTC-USDT-SWAP",
-        "bias": side,
+        "source": "BINANCE_USDM_FUTURES",
+        "symbol": SYMBOL,
+        "bias": bias,
         "reason": reason,
         "price_reference": round(price, 2),
-        "entry_reference": round(entry, 2) if entry is not None else None,
-        "stop_loss": round(stop, 2) if stop is not None else None,
-        "tp1": round(tp1, 2) if tp1 is not None else None,
-        "tp2": round(tp2, 2) if tp2 is not None else None,
-        "tp3": round(tp3, 2) if tp3 is not None else None,
-        "support_20d": round(supports, 2),
-        "resistance_20d": round(resistances, 2),
         "rsi_1h": round(rsi_value, 2),
         "atr_4h": round(atr, 2),
-        "trend_1d": trends["1D"],
-        "trend_4h": trends["4H"],
-        "trend_1h": trends["1H"],
+        "trend_1d": trends["1d"],
+        "trend_4h": trends["4h"],
+        "trend_1h": trends["1h"],
+        "support_20d": round(float(daily["low"].tail(20).min()), 2),
+        "resistance_20d": round(float(daily["high"].tail(20).max()), 2),
         "news_status": news_status,
         "news_feed_status": news_feed_status,
-        "news_headlines": news_titles,
-        "news_high_risk": news_risk,
+        "news_headlines": headlines,
+        "news_high_risk": high_risk,
         "report_date_utc": now.date().isoformat(),
         "updated_at_utc": now.isoformat(timespec="seconds"),
-        "mode": "Analysis only; manual execution; no orders placed.",
+        "mode": "Public Binance Futures data; market context only; no trade orders."
     }
 
 

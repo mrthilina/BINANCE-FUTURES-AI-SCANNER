@@ -1,13 +1,20 @@
 const webpush = require("web-push");
 const { readJson, writeJson } = require("../../lib/push-store");
 
-const ORIGIN = "https://binance-futures-ai-scanner-mrthilina.vercel.app";
+const ORIGINS = new Set(["https://mrthilina.github.io", "https://binance-futures-ai-scanner-mrthilina.vercel.app"]);
+const DASHBOARD_URL = "https://mrthilina.github.io/BINANCE-FUTURES-AI-SCANNER/";
 
 module.exports = async function handler(req, res) {
-  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
-  if (req.headers.origin && req.headers.origin !== ORIGIN) {
-    return res.status(403).json({ error: "Origin not allowed" });
+  const origin = req.headers.origin || "";
+  if (ORIGINS.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
   }
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  if (req.method === "OPTIONS") return res.status(204).end();
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+  if (origin && !ORIGINS.has(origin)) return res.status(403).json({ error: "Origin not allowed" });
   if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY || !process.env.VAPID_SUBJECT) {
     return res.status(503).json({ error: "Push service is not configured" });
   }
@@ -37,9 +44,9 @@ module.exports = async function handler(req, res) {
 
     webpush.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
     await webpush.sendNotification(supplied, JSON.stringify({
-      title: "OKX Signal Desk · Test",
+      title: "Binance Futures · Test",
       body: "Background push notifications are reaching this device. Live market alerts remain signal-dependent.",
-      url: ORIGIN + "/"
+      url: DASHBOARD_URL
     }), { TTL: 60 });
 
     subscriptions[index].lastTestAt = new Date(now).toISOString();

@@ -1,13 +1,22 @@
 const { readJson, writeJson } = require("../../lib/push-store");
 
 const ALLOWED_ORIGINS = new Set([
+  "https://mrthilina.github.io",
   "https://binance-futures-ai-scanner-mrthilina.vercel.app"
 ]);
 
 module.exports = async function handler(req, res) {
+  const origin = req.headers.origin || "";
+  if (ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
-  const origin = req.headers.origin;
   if (origin && !ALLOWED_ORIGINS.has(origin)) return res.status(403).json({ error: "Origin not allowed" });
+
   const sub = req.body;
   if (!sub || typeof sub.endpoint !== "string" || !sub.endpoint.startsWith("https://") ||
       !sub.keys || typeof sub.keys.p256dh !== "string" || typeof sub.keys.auth !== "string") {

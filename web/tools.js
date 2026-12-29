@@ -20,7 +20,7 @@ async function importLatestSignal(){
  if(data.scan_status!=="COMPLETE")throw Error("Latest scan is not COMPLETE. Do not import a partial or failed scan.");
  if(!data.scan_time_utc||Date.now()-Date.parse(data.scan_time_utc)>45*60*1000)throw Error("Latest scan is older than 45 minutes. Wait for a fresh scan.");
  if(!signal||!(Number(signal.entry_reference)>0&&Number(signal.stop_loss)>0))throw Error("There is no qualified setup with valid entry and stop levels. NO TRADE is valid.");
- $("direction").value=signal.side;$("entry").value=signal.entry_reference;$("stop").value=signal.stop_loss;$("journalSymbol").value=signal.symbol||"";$("journalSide").value=signal.side;$("journalEntry").value=signal.entry_reference;$("journalFee").value=$("feePct").value;calculate();dailyGuard();status.textContent="Loaded "+signal.side+" "+signal.symbol+" from scan at "+new Date(data.scan_time_utc).toLocaleString()+". Verify current OKX price, spread and contract details before using it.";
+ $("direction").value=signal.side;$("entry").value=signal.entry_reference;$("stop").value=signal.stop_loss;$("journalSymbol").value=signal.symbol||"";$("journalSide").value=signal.side;$("journalEntry").value=signal.entry_reference;$("journalFee").value=$("feePct").value;calculate();dailyGuard();status.textContent="Loaded "+signal.side+" "+signal.symbol+" from scan at "+new Date(data.scan_time_utc).toLocaleString()+". Verify current Binance Futures price, spread and contract details before using it.";
  }catch(error){status.textContent=error.message}
 }
 function dailyGuard(){

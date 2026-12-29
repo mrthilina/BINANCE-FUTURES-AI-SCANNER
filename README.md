@@ -1,41 +1,66 @@
-# OKX USDT Perpetual Live Market Signal Scanner
+# Binance USDⓈ-M Futures Liquidity Sweep Scanner
 
-A private-repository scanner that analyses live OKX public market data and publishes a public-safe dashboard snapshot. Signals are for **manual review and manual order entry only**. The scanner never sends exchange orders and does not use OKX API credentials.
+A public-data research scanner for Binance USDⓈ-M USDT perpetual contracts. It does **not** connect to a trading account, request API keys, or place/cancel orders. Every signal is for manual review only.
 
-## Live market scan
+## Primary strategy
 
-The GitHub Actions scanner runs every 15 minutes (UTC), subject to GitHub scheduling delays, and can be started manually. It reviews active USDT-settled perpetual swaps with at least 5,000,000 USDT estimated 24h quote volume, completed 15m/1h/4h candles, BTC regime, EMA20/50, RSI, MACD, volume, ATR, funding, open interest and recent public RSS headlines.
+The scanner uses one primary setup, not an EMA/RSI/MACD crossover:
 
-The open-interest trend requires a prior scheduled snapshot; the first scan establishes the baseline. News filtering uses headline keywords, not AI sentiment or complete news coverage. If news is unavailable, the dashboard discloses this. If a scan fails, the public dashboard is updated to FAILED and any previous signal is withheld rather than shown as current.
+1. **Higher-timeframe structure:** 1H and 4H market structure must agree (higher highs + higher lows for LONG; lower highs + lower lows for SHORT).
+2. **Liquidity level:** previous completed daily high/low (PDH/PDL), or the completed UTC 00:00–08:00 Asia session high/low.
+3. **Sweep:** price wicks beyond the selected liquidity level and the completed candle closes back inside.
+4. **MSS / CHoCH:** a later completed 5m or 15m candle closes through the relevant prior swing level.
+5. **Retest:** a subsequent completed candle retests the broken structure level and closes in the intended direction.
+6. **Risk plan:** entry is the retest candle close; stop is beyond the sweep wick with a small ATR/price buffer; target is exactly 2R from the actual entry-to-stop distance.
 
-At most one highest-ranked qualifying setup is selected. If no setup meets every filter, it shows NO TRADE. A score is not a win probability. This is an experimental rules-based research tool, not a validated predictive system. No win rate or profit is guaranteed. Entry values are reference prices, not guaranteed fills. Verify current OKX order book, spread, funding, contract rules and risk before deciding to trade.
+EMA, RSI and MACD are not primary entry conditions. Funding and open interest are supplementary context when available. The scanner selects at most one freshest qualifying setup. If market coverage is incomplete, it withholds a market-wide best signal rather than presenting a partial scan as complete.
 
-## Public dashboard and repository privacy
+## Market universe and schedule
 
-The production dashboard is hosted on Vercel at:
+- Source: Binance USDⓈ-M Futures public REST endpoints.
+- Eligible contracts: active, trading, USDT-quoted perpetual contracts.
+- Liquidity filter: at least 10,000,000 USDT 24h quote volume. This avoids illiquid markets; it is not every listed contract regardless of volume.
+- GitHub Actions runs the server-side scan every 15 minutes (UTC), subject to GitHub scheduling delays, and can be started manually.
+- Each server scan publishes its JSON, trade history and chart images as a short-lived workflow artifact. A separate Pages workflow overlays that artifact onto the site and then dispatches push alerts. Scan results are not committed to `main`, avoiding a Vercel deployment on every 15-minute scan.
+- The dashboard also performs its own browser scan while open. Browser timers may be throttled or paused when the tab/app is suspended or closed; the scheduled server scan is the background source.
 
-https://binance-futures-ai-scanner-mrthilina.vercel.app
+## Dashboard
 
-The GitHub source repository remains private. The public website exposes only the static dashboard files, public-safe latest scan JSON and generated chart images; it does not expose repository source code or GitHub Actions secrets. Do not put credentials, personal information or API keys in the public dashboard payload.
+GitHub Pages dashboard:
 
-After each scanner run, GitHub Actions commits only `web/data/latest.json` and `web/charts/` to the private repository. Vercel redeploys the static site from the private GitHub connection. Those generated-data commits are excluded from triggering another scanner run, avoiding a loop. The dashboard refreshes its data periodically in the browser.
+https://mrthilina.github.io/BINANCE-FUTURES-AI-SCANNER/
 
-Email notifications require repository Actions secrets:
-- `SMTP_USER`: Gmail sender address
-- `SMTP_APP_PASSWORD`: Google App Password
-- `ALERT_TO`: destination address
+The repository is **public**, so never commit credentials, private user data, API keys, VAPID private keys, or mail passwords. Runtime credentials belong only in GitHub Actions Secrets or Vercel Environment Variables.
 
-## Separate historical performance test
+## Notifications
 
-Historical testing is separate from the live signal workflow and displayed at:
+Background push notifications require all of the following:
+- A Vercel deployment serving the `web/api/push` functions and `web/lib/push-store.js` (configure the Vercel project root as `web`).
+- Vercel environment variables: `PUSH_API_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`.
+- GitHub Actions secret `PUSH_API_SECRET` with the same value as the Vercel variable.
+- The user must subscribe the device using **Enable Signal Alerts**. On iPhone, install the site from Safari using Share → Add to Home Screen, then open the installed web app and grant notification permission.
 
-https://binance-futures-ai-scanner-mrthilina.vercel.app/performance.html
+Optional email alerts require GitHub Actions Secrets:
+- `SMTP_USER`
+- `SMTP_APP_PASSWORD`
+- `ALERT_TO`
 
-The `OKX Separate Historical Performance Test` workflow can be run manually and is scheduled weekly. It publishes a separate report and stores the full trade CSV as a private GitHub Actions artifact. The current backtest is an approximate 30-day, small-universe price/volume proxy; it does not reproduce historical funding, open-interest changes or news, and it does not model concurrent capital allocation. Its sequential compounded return and drawdown are illustrative only, not a realistic portfolio track record or evidence of future performance.
+A missing or misconfigured notification service means no push/email delivery; the scan JSON still records the market result.
 
-## Manual controls
+## Historical simulation
 
-- Live scan: GitHub repository → Actions → **OKX USDT Perpetual Live Market Signal Scanner** → Run workflow.
-- Historical test: GitHub repository → Actions → **OKX Separate Historical Performance Test** → Run workflow.
-- Repository visibility should remain **Private**. The Vercel site is intentionally public by link; the GitHub source is not.
+The **Binance USD-M Futures Historical Backtest** workflow can be run manually and is scheduled weekly. It replays the 15m version of the same sweep → MSS/CHoCH → retest setup with 1H/4H structure alignment. It tests only the top 10 eligible symbols by current 24h volume, over an approximate 30-day window.
 
+The simulation uses next-candle-open entry, estimated fees and fixed slippage, and assumes stop-loss first when a single OHLC candle touches both stop and target. Historical funding, open interest, news, 5m entries, order-book spread, partial fills, and portfolio concurrency are not replayed. It is not a verified trading track record and does not predict future results.
+
+## Android build
+
+The **Build Binance Futures AI Android APK** workflow packages the web dashboard with Capacitor and uploads a debug APK as a GitHub Actions artifact. A debug APK is for testing and is not a Play Store release.
+
+## Validation
+
+The **Validate Futures Scanner and Dashboard** workflow compiles the Python modules, runs unit tests, checks JavaScript syntax, and validates dashboard assets and JSON files.
+
+## Risk notice
+
+This is an experimental rules-based scanner, not a validated predictive AI system. No win rate, accuracy, or profit is guaranteed. Signals are reference levels, not guaranteed fills. Leverage increases liquidation risk; do not rely on the scanner as a substitute for independent checks or risk management. Paper-trade and independently backtest before considering live trading.

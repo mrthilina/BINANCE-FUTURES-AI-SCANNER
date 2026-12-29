@@ -56,7 +56,7 @@ function status(s,kind=""){const e=$("connection");e.textContent="● "+s;e.clas
 function initChart(){if(!window.LightweightCharts){status("CHART LIBRARY FAILED","err");throw Error("Chart library did not load. Refresh the page or check CDN access.")}chart=LightweightCharts.createChart($("chart"),{autoSize:true,layout:{background:{color:"#100b20"},textColor:"#91a4bf"},grid:{vertLines:{color:"#30234b"},horzLines:{color:"#17253a"}},rightPriceScale:{borderColor:"#263953"},timeScale:{borderColor:"#263953",timeVisible:true,secondsVisible:false},crosshair:{mode:LightweightCharts.CrosshairMode.Normal}});candles=chart.addCandlestickSeries({upColor:"#52f0c0",downColor:"#ff789e",borderUpColor:"#52f0c0",borderDownColor:"#ff789e",wickUpColor:"#52f0c0",wickDownColor:"#ff789e"});ema20Series=chart.addLineSeries({color:"#ffd36e",lineWidth:1,priceLineVisible:false,lastValueVisible:false});ema50Series=chart.addLineSeries({color:"#c5a6ff",lineWidth:1,priceLineVisible:false,lastValueVisible:false});}
 function ema(values,n){if(values.length<n)return values.map(()=>null);let out=Array(values.length).fill(null),v=values.slice(0,n).reduce((a,b)=>a+b,0)/n,k=2/(n+1);out[n-1]=v;for(let i=n;i<values.length;i++){v=values[i]*k+v*(1-k);out[i]=v}return out}
 function rsi(v,n=14){if(v.length<=n)return 50;let g=0,l=0;for(let i=1;i<=n;i++){let d=v[i]-v[i-1];if(d>0)g+=d;else l-=d}g/=n;l/=n;for(let i=n+1;i<v.length;i++){let d=v[i]-v[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n}return l===0?100:100-100/(1+g/l)}
-function atr(a,n=14){if(a.length<=n)return 0;let t=[];for(let i=1;i<a.length;i++)t.push(Math.max(a[i].high-a[i].low,Math.abs(a[i].high-a[i-1].close),Math.abs(a[i].low-a[i-1].close)));let v=t.slice(0,n).reduce((s,x)=>s+x,0)/n;for(let i=n;i<t.length;i++)v=(v*(n-1)+t[i])/n;return v}
+function atr(a,n=14){if(a.length<2)return 0;let t=[a[0].high-a[0].low];for(let i=1;i<a.length;i++)t.push(Math.max(a[i].high-a[i].low,Math.abs(a[i].high-a[i-1].close),Math.abs(a[i].low-a[i-1].close)));let v=t[0];for(let i=1;i<t.length;i++)v=(v*(n-1)+t[i])/n;return v}
 function macd(v){let f=ema(v,12),s=ema(v,26),line=v.map((_,i)=>f[i]==null||s[i]==null?null:f[i]-s[i]),valid=line.filter(x=>x!=null),sig=ema(valid,9),hist=valid.at(-1)-sig.at(-1);return {hist,line:valid.at(-1),signal:sig.at(-1)}}
 function adx(a,n=14){if(a.length<2*n+1)return {value:0,plus:0,minus:0};let tr=[],pdm=[],mdm=[];for(let i=1;i<a.length;i++){let x=a[i],p=a[i-1],up=x.high-p.high,dn=p.low-x.low;tr.push(Math.max(x.high-x.low,Math.abs(x.high-p.close),Math.abs(x.low-p.close)));pdm.push(up>dn&&up>0?up:0);mdm.push(dn>up&&dn>0?dn:0)}let st=tr.slice(0,n).reduce((x,y)=>x+y,0),sp=pdm.slice(0,n).reduce((x,y)=>x+y,0),sm=mdm.slice(0,n).reduce((x,y)=>x+y,0),dx=[];for(let i=n-1;i<tr.length;i++){if(i>=n){st=st-st/n+tr[i];sp=sp-sp/n+pdm[i];sm=sm-sm/n+mdm[i]}let pdi=100*sp/Math.max(st,1e-12),mdi=100*sm/Math.max(st,1e-12);dx.push(100*Math.abs(pdi-mdi)/Math.max(pdi+mdi,1e-12))}if(dx.length<n){return {value:dx.at(-1)||0,plus:100*sp/Math.max(st,1e-12),minus:100*sm/Math.max(st,1e-12)}}let av=dx.slice(0,n).reduce((x,y)=>x+y,0)/n;for(let i=n;i<dx.length;i++)av=(av*(n-1)+dx[i])/n;return {value:av,plus:100*sp/Math.max(st,1e-12),minus:100*sm/Math.max(st,1e-12)}}
 function candlePattern(a){let x=a.at(-1),p=a.at(-2),r=Math.max(x.high-x.low,1e-12),lo=(Math.min(x.open,x.close)-x.low)/r,up=(x.high-Math.max(x.open,x.close))/r;let bullEng=x.close>x.open&&p.close<p.open&&x.close>=p.open&&x.open<=p.close,bearEng=x.close<x.open&&p.close>p.open&&x.open>=p.close&&x.close<=p.open,bullPin=lo>.55&&x.close>x.open&&x.close>x.low+r*.65,bearPin=up>.55&&x.close<x.open&&x.close<x.low+r*.35,hi=Math.max(...a.slice(-21,-1).map(z=>z.high)),low=Math.min(...a.slice(-21,-1).map(z=>z.low)),bullBreak=x.close>hi,bearBreak=x.close<low;return {bull:bullEng||bullPin||bullBreak,bear:bearEng||bearPin||bearBreak,name:bullEng?"Bull engulf":bearEng?"Bear engulf":bullPin?"Bull rejection pin":bearPin?"Bear rejection pin":bullBreak?"20-bar breakout ↑":bearBreak?"20-bar breakout ↓":"No candle trigger"}}
@@ -218,9 +218,43 @@ async function analyze(initial=false){
 
 let scanRunning=false,scanTimer=null,lastScanSignals=[];
 const LAST_NOTIFIED_SIGNAL_KEY="bfai-last-notified-signal-v1";
+const PUSH_API_ORIGIN="https://binance-futures-ai-scanner-mrthilina.vercel.app";
 function notificationStatus(message){const el=$("notificationStatus");if(el)el.textContent=message}
-function refreshNotificationButton(){const b=$("enableNotifications");if(!b)return;if(!("Notification" in window)){b.textContent="ALERTS UNSUPPORTED";b.disabled=true;notificationStatus("This browser does not support web notifications. Try installing the site to the iPhone Home Screen if available.");return}b.textContent=Notification.permission==="granted"?"SIGNAL ALERTS ENABLED":Notification.permission==="denied"?"ALERTS BLOCKED · BROWSER SETTINGS":"ENABLE SIGNAL ALERTS";notificationStatus(Notification.permission==="granted"?"Notifications are enabled on this browser.":"Tap Enable Signal Alerts and allow notifications when prompted.")}
-async function requestSignalNotifications(){if(!("Notification" in window)){refreshNotificationButton();return}try{const permission=await Notification.requestPermission();refreshNotificationButton();if(permission==="granted")notificationStatus("Signal alerts enabled. Keep the scanner open for fresh scans.");else notificationStatus("Notifications were not enabled. You can still view signals inside the scanner.")}catch(e){notificationStatus("Notification permission could not be requested in this browser.")}}
+function decodeVapidKey(value){
+ const pad="=".repeat((4-value.length%4)%4),base64=(value+pad).replace(/-/g,"+").replace(/_/g,"/");
+ const raw=atob(base64),out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;
+}
+function refreshNotificationButton(){
+ const b=$("enableNotifications");if(!b)return;
+ if(!("Notification" in window)){b.textContent="ALERTS UNSUPPORTED";b.disabled=true;notificationStatus("This browser does not support web notifications.");return}
+ let enabled=false;try{enabled=localStorage.getItem("bfai-push-enabled")==="yes"}catch{}
+ b.textContent=enabled?"BACKGROUND ALERTS ENABLED":Notification.permission==="denied"?"ALERTS BLOCKED · BROWSER SETTINGS":"ENABLE BACKGROUND SIGNAL ALERTS";
+ notificationStatus(enabled?"This device is registered for server push alerts.":"Enable push alerts to receive new Binance signals while the installed web app is not open, if the push service is configured.");
+}
+async function requestSignalNotifications(){
+ if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window)){
+  notificationStatus("This browser does not support background web push. You can still view live signals while the dashboard is open.");return;
+ }
+ const isAppleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent);
+ if(isAppleMobile&&!navigator.standalone){
+  notificationStatus("On iPhone, first open this site in Safari → Share → Add to Home Screen. Open the installed app, then enable background alerts.");return;
+ }
+ try{
+  const permission=await Notification.requestPermission();
+  if(permission!=="granted"){notificationStatus("Notifications were not allowed. Check this app's notification permission in device settings.");refreshNotificationButton();return}
+  const registration=await navigator.serviceWorker.register("./sw.js");
+  await navigator.serviceWorker.ready;
+  const keyResponse=await fetch(PUSH_API_ORIGIN+"/api/push/public-key",{cache:"no-store"});
+  if(!keyResponse.ok)throw Error("Push service is unavailable or VAPID keys are not configured.");
+  const keyData=await keyResponse.json();if(!keyData.publicKey)throw Error("Push public key is missing.");
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeVapidKey(keyData.publicKey)});
+  const save=await fetch(PUSH_API_ORIGIN+"/api/push/subscribe",{method:"POST",mode:"cors",headers:{"Content-Type":"application/json"},body:JSON.stringify(subscription.toJSON())});
+  if(!save.ok){const error=await save.json().catch(()=>({}));throw Error(error.error||"Device registration failed.");}
+  localStorage.setItem("bfai-push-enabled","yes");refreshNotificationButton();
+  notificationStatus("Background push is registered. Scheduled Binance scans can now send new-signal alerts to this device.");
+ }catch(e){notificationStatus("Background push could not be enabled: "+e.message+". The in-page scanner can still show signals while open.");}
+}
 async function notifyBestSignal(q){if(!q||!("Notification" in window)||Notification.permission!=="granted")return;const key=[q.symbol,q.side,q.timeframe,q.triggerTime].join("|");try{if(localStorage.getItem(LAST_NOTIFIED_SIGNAL_KEY)===key)return;const title=q.symbol+" · "+q.side+" SETUP";const body=q.timeframe+" · "+q.level+" sweep → MSS/CHoCH → retest. Entry "+fmt(q.entry,6)+" · SL "+fmt(q.stop,6)+" · TP "+fmt(q.target,6);if("serviceWorker" in navigator){const reg=await navigator.serviceWorker.ready;await reg.showNotification(title,{body,tag:"bfai-"+key,renotify:false,data:{url:"./index.html"}})}else new Notification(title,{body});localStorage.setItem(LAST_NOTIFIED_SIGNAL_KEY,key)}catch(e){notificationStatus("Signal found, but this browser could not display a notification. Open the dashboard to view it.")}}
 const SIGNAL_HISTORY_KEY="bfai-signal-outcomes-v1";
 const SIGNAL_HISTORY_RETENTION_MS=7*24*60*60*1000;
@@ -278,8 +312,8 @@ function structureBias(candles){
  const highs=[],lows=[];
  for(let i=2;i<a.length-2;i++){
   const x=a[i];
-  if(x.high>a[i-1].high&&x.high>=a[i-2].high&&x.high>a[i+1].high&&x.high>=a[i+2].high)highs.push(x.high);
-  if(x.low<a[i-1].low&&x.low<=a[i-2].low&&x.low<a[i+1].low&&x.low<=a[i+2].low)lows.push(x.low);
+  if(x.high>=Math.max(a[i-2].high,a[i-1].high,a[i+1].high,a[i+2].high))highs.push(x.high);
+  if(x.low<=Math.min(a[i-2].low,a[i-1].low,a[i+1].low,a[i+2].low))lows.push(x.low);
  }
  if(highs.length<2||lows.length<2)return "NEUTRAL";
  const hh=highs.at(-1)>highs.at(-2),lh=highs.at(-1)<highs.at(-2);
@@ -288,35 +322,48 @@ function structureBias(candles){
  if(lh&&ll)return "BEARISH";
  return "NEUTRAL";
 }
+function pivotLevels(a,before,kind,lookback=35,swing=2){
+ const found=[],field=kind==="high"?"high":"low",start=Math.max(swing,before-lookback);
+ for(let i=start;i<before-swing;i++){
+  const value=a[i][field],window=a.slice(i-swing,i+swing+1).map(x=>x[field]);
+  const pivot=kind==="high"?value>=Math.max(...window):value<=Math.min(...window);
+  if(pivot)found.push({index:i,price:value});
+ }
+ return found;
+}
 function detectLiquiditySetup(candles,levels,side){
- const a=candles.filter(x=>x.closed);if(a.length<30)return null;
- const n=a.length-1,from=Math.max(10,n-12);
- for(let i=n-7;i<=n-3;i++){
-  if(i<10)continue;
-  const prior=a.slice(Math.max(0,i-6),i);
-  const swingHigh=Math.max(...prior.map(x=>x.high)),swingLow=Math.min(...prior.map(x=>x.low));
-  for(const level of levels){
-   if(side==="LONG"&&a[i].low<level.price&&a[i].close>level.price){
-    for(let j=i+1;j<=Math.min(i+4,n-1);j++){
-     if(a[j].close<=swingHigh)continue;
-     const broken=swingHigh;
-     for(let k=j+1;k<=Math.min(j+4,n);k++){
-      if(a[k].low<=broken*1.0015&&a[k].close>broken){
-       const risk=a[k].close-a[i].low;if(risk<=0)continue;const stop=a[i].low-risk*0.03,actualRisk=a[k].close-stop;if(actualRisk<=0)continue;
-       return {side,level:level.name,levelPrice:level.price,sweepTime:a[i].time,sweepWick:a[i].low,shiftTime:a[j].time,shiftLevel:broken,retestTime:a[k].time,entry:a[k].close,stop,target:a[k].close+2*actualRisk,rr:2,triggerTime:a[k].time};
-      }
+ const a=candles.filter(x=>x.closed);if(a.length<60||!levels.length)return null;
+ const n=a.length-1,atrValue=atr(a);if(!Number.isFinite(atrValue)||atrValue<=0)return null;
+ for(let retestIndex=n;retestIndex>=Math.max(1,n-1);retestIndex--){
+  const retest=a[retestIndex];
+  for(let sweepIndex=Math.max(20,retestIndex-10);sweepIndex<retestIndex-1;sweepIndex++){
+   const sweep=a[sweepIndex];
+   const pivots=side==="LONG"?pivotLevels(a,sweepIndex,"high"):pivotLevels(a,sweepIndex,"low");
+   if(!pivots.length)continue;
+   const broken=pivots.at(-1).price;
+   for(const level of levels){
+    if(side==="LONG"&&sweep.low<level.price&&sweep.close>level.price){
+     let shiftIndex=-1;
+     for(let j=sweepIndex+1;j<retestIndex;j++){if(a[j].close>broken){shiftIndex=j;break}}
+     if(shiftIndex<0)continue;
+     if(retest.low<=broken*1.001&&retest.close>broken&&retest.close>retest.open){
+      const entry=retest.close,stop=sweep.low-Math.max(atrValue*.10,entry*.0002),risk=entry-stop;
+      if(risk<=0)continue;
+      return {side,level:level.name,levelPrice:level.price,sweepTime:sweep.time,sweepWick:sweep.low,
+       shiftTime:a[shiftIndex].time,shiftLevel:broken,retestTime:retest.time,entry,stop,
+       target:entry+2*risk,rr:2,triggerTime:retest.time};
      }
     }
-   }
-   if(side==="SHORT"&&a[i].high>level.price&&a[i].close<level.price){
-    for(let j=i+1;j<=Math.min(i+4,n-1);j++){
-     if(a[j].close>=swingLow)continue;
-     const broken=swingLow;
-     for(let k=j+1;k<=Math.min(j+4,n);k++){
-      if(a[k].high>=broken*0.9985&&a[k].close<broken){
-       const risk=a[i].high-a[k].close;if(risk<=0)continue;const stop=a[i].high+risk*0.03,actualRisk=stop-a[k].close;if(actualRisk<=0)continue;
-       return {side,level:level.name,levelPrice:level.price,sweepTime:a[i].time,sweepWick:a[i].high,shiftTime:a[j].time,shiftLevel:broken,retestTime:a[k].time,entry:a[k].close,stop,target:a[k].close-2*actualRisk,rr:2,triggerTime:a[k].time};
-      }
+    if(side==="SHORT"&&sweep.high>level.price&&sweep.close<level.price){
+     let shiftIndex=-1;
+     for(let j=sweepIndex+1;j<retestIndex;j++){if(a[j].close<broken){shiftIndex=j;break}}
+     if(shiftIndex<0)continue;
+     if(retest.high>=broken*.999&&retest.close<broken&&retest.close<retest.open){
+      const entry=retest.close,stop=sweep.high+Math.max(atrValue*.10,entry*.0002),risk=stop-entry;
+      if(risk<=0)continue;
+      return {side,level:level.name,levelPrice:level.price,sweepTime:sweep.time,sweepWick:sweep.high,
+       shiftTime:a[shiftIndex].time,shiftLevel:broken,retestTime:retest.time,entry,stop,
+       target:entry-2*risk,rr:2,triggerTime:retest.time};
      }
     }
    }
@@ -330,7 +377,7 @@ function makeLiquidityLevels(day,ltf){
  const now=new Date(),todayStart=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())/1000;
  const asiaSessionComplete=now.getUTCHours()>=8;
  const asia=ltf.filter(x=>x.closed&&x.time>=todayStart&&x.time<todayStart+8*60*60);
- if(asiaSessionComplete&&asia.length>=12){levels.push({name:"ASIA HIGH",price:Math.max(...asia.map(x=>x.high))},{name:"ASIA LOW",price:Math.min(...asia.map(x=>x.low))})}
+ if(asiaSessionComplete&&asia.length>=96){levels.push({name:"ASIA HIGH",price:Math.max(...asia.map(x=>x.high))},{name:"ASIA LOW",price:Math.min(...asia.map(x=>x.low))})}
  return levels;
 }
 async function scanAllPairs(){
@@ -341,7 +388,7 @@ async function scanAllPairs(){
   const info=await api("/fapi/v1/exchangeInfo");
   const symbols=info.symbols.filter(x=>x.status==="TRADING"&&x.contractType==="PERPETUAL"&&x.quoteAsset==="USDT").map(x=>x.symbol);
   const tickers=await api("/fapi/v1/ticker/24hr"),volumes=new Map(tickers.map(x=>[x.symbol,+x.quoteVolume||0]));
-  const ranked=symbols.filter(x=>(volumes.get(x)||0)>=10000000).sort((a,b)=>(volumes.get(b)||0)-(volumes.get(a)||0)).slice(0,100);
+  const ranked=symbols.filter(x=>(volumes.get(x)||0)>=10000000).sort((a,b)=>(volumes.get(b)||0)-(volumes.get(a)||0));
   if(!ranked.length)throw new Error("No USDT perpetual pairs passed the $10M 24h quote-volume filter.");
   let done=0,confirmed=[],cursor=0,scanErrors=0;
   async function worker(){while(cursor<ranked.length){const symbol=ranked[cursor++];try{

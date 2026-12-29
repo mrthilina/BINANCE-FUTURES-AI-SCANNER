@@ -2,6 +2,13 @@ name: Daily BTC Market Analysis and Push Alert
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "btc_daily.py"
+      - "scanner.py"
+      - "requirements.txt"
+      - ".github/workflows/btc-daily.yml"
   schedule:
     # 08:00 Asia/Dubai (UTC+4)
     - cron: "0 4 * * *"

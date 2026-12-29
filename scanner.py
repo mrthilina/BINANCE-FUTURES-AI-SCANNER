@@ -1,67 +1,70 @@
+"""Binance USDⓈ-M Futures liquidity-sweep / MSS / retest scanner.
+
+Public market data only. No API key, account access, or order placement.
+"""
 import concurrent.futures
 import csv
 import datetime as dt
 import html
+import json
 import math
 import os
-import json
+from email.utils import parsedate_to_datetime
+from pathlib import Path
 import re
 import shutil
 import xml.etree.ElementTree as ET
-from pathlib import Path
 
-import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
+import pandas as pd
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-# OKX official public USDT perpetual market-data API. Public endpoints need no API key.
-BASE = (os.getenv("OKX_API_BASE") or "https://www.okx.com").rstrip("/")
+BASE = (os.getenv("BINANCE_FUTURES_API_BASE") or "https://fapi.binance.com").rstrip("/")
 TIMEOUT = 15
-MAX_WORKERS = 5
-LIMIT = 150
-MIN_QUOTE_VOLUME = 5_000_000
-TIMEFRAMES = ("15m", "1h", "4h")
-OKX_BARS = {"15m": "15m", "1h": "1H", "4h": "4H"}
+MAX_WORKERS = 8
+LIMIT = 120
+MIN_QUOTE_VOLUME = float(os.getenv("MIN_QUOTE_VOLUME_USDT", "10000000"))
+TIMEFRAMES = ("5m", "15m")
+INTERVAL_MS = {"5m": 300000, "15m": 900000, "1h": 3600000, "4h": 14400000, "1d": 86400000}
 session = requests.Session()
-session.headers.update({"User-Agent": "OKXLiveMarketSignalScanner/4.0"})
-retry = Retry(
-    total=3,
-    connect=3,
-    read=2,
-    backoff_factor=0.7,
-    status_forcelist=(429, 500, 502, 503, 504),
-    allowed_methods=frozenset(["GET"]),
-)
+session.headers.update({"User-Agent": "BinanceUSD-M-LiquidityStructureScanner/1.0"})
+retry = Retry(total=3, connect=3, read=2, backoff_factor=0.5,
+              status_forcelist=(429, 500, 502, 503, 504), allowed_methods=frozenset(["GET"]))
 adapter = HTTPAdapter(max_retries=retry, pool_connections=MAX_WORKERS, pool_maxsize=MAX_WORKERS)
 session.mount("https://", adapter)
-session.mount("http://", adapter)
 
-OI_HISTORY_PATH = Path("oi_history.json")
-OI_HISTORY = {}
-NEWS_ITEMS = []
-NEWS_STATUS = "NOT_CHECKED"
-NEWS_FEED_STATUS = {}
-OI_CURRENT = {}
 NEWS_FEEDS = {
     "CoinDesk": "https://www.coindesk.com/arc/outboundfeeds/rss/?outputType=xml",
     "Cointelegraph": "https://cointelegraph.com/rss",
     "The Block": "https://www.theblock.co/rss.xml",
 }
-POSITIVE_NEWS = ("approval", "approved", "adoption", "inflow", "partnership", "launch", "upgrade", "record high", "etf inflow")
-NEGATIVE_NEWS = ("hack", "exploit", "lawsuit", "ban", "banned", "outflow", "liquidation", "bankruptcy", "arrest", "breach", "investigation", "sec sues", "insolvency")
-HIGH_RISK_NEWS = ("hack", "exploit", "breach", "bankruptcy", "insolvency", "exchange suspends", "withdrawals halted", "stablecoin depeg")
+NEWS_ITEMS = []
+NEWS_STATUS = "NOT_CHECKED"
+NEWS_FEED_STATUS = {}
+HIGH_RISK_NEWS = ("hack", "exploit", "breach", "bankruptcy", "insolvency",
+                  "exchange suspends", "withdrawals halted", "stablecoin depeg")
+
+
+def get_json(path, params=None):
+    """GET a Binance USDⓈ-M Futures public REST endpoint."""
+    response = session.get(BASE + path, params=params, timeout=TIMEOUT)
+    if response.status_code in (418, 429):
+        raise RuntimeError(f"Binance rate limit / IP restriction HTTP {response.status_code}")
+    response.raise_for_status()
+    payload = response.json()
+    if isinstance(payload, dict) and payload.get("code") not in (None, 0, "0"):
+        raise RuntimeError(f"Binance API error {payload.get('code')}: {payload.get('msg', 'unknown')}")
+    return payload
 
 
 def parse_news_datetime(value):
-    """Parse RSS RFC-822 or Atom ISO-8601 timestamps as aware UTC datetimes."""
     if not value:
         return None
-    from email.utils import parsedate_to_datetime
     try:
         parsed = parsedate_to_datetime(value)
     except (TypeError, ValueError, OverflowError):
@@ -75,57 +78,47 @@ def parse_news_datetime(value):
 
 
 def load_news():
-    """Fetch recent crypto headlines; disclose per-feed health and use keyword flags only."""
     global NEWS_FEED_STATUS
-    found = []
-    errors = []
-    feed_status = {}
+    found, errors, statuses = [], [], {}
     cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=24)
-    atom_ns = "{http://www.w3.org/2005/Atom}"
+    atom = "{http://www.w3.org/2005/Atom}"
     for source, url in NEWS_FEEDS.items():
         try:
             response = session.get(url, timeout=TIMEOUT)
             response.raise_for_status()
             root = ET.fromstring(response.content)
             entries = root.findall(".//item")
-            atom_feed = False
+            is_atom = False
             if not entries:
-                entries = root.findall(".//" + atom_ns + "entry")
-                atom_feed = True
-            source_count = 0
+                entries = root.findall(".//" + atom + "entry")
+                is_atom = True
+            count = 0
             for entry in entries[:50]:
-                title = (entry.findtext("title") or entry.findtext(atom_ns + "title") or "").strip()
-                description = (entry.findtext("description") or entry.findtext(atom_ns + "summary") or "").strip()
-                published = (entry.findtext("pubDate") or entry.findtext(atom_ns + "updated") or entry.findtext(atom_ns + "published") or "").strip()
+                title = (entry.findtext("title") or entry.findtext(atom + "title") or "").strip()
+                desc = (entry.findtext("description") or entry.findtext(atom + "summary") or "").strip()
+                published = (entry.findtext("pubDate") or entry.findtext(atom + "updated") or entry.findtext(atom + "published") or "").strip()
                 link = (entry.findtext("link") or "").strip()
-                if not link and atom_feed:
-                    link_node = entry.find(atom_ns + "link")
-                    if link_node is not None:
-                        link = (link_node.attrib.get("href") or "").strip()
+                if not link and is_atom:
+                    node = entry.find(atom + "link")
+                    link = node.attrib.get("href", "") if node is not None else ""
                 if not title:
                     continue
-                published_dt = parse_news_datetime(published)
-                if published_dt and published_dt < cutoff:
+                stamp = parse_news_datetime(published)
+                if stamp and stamp < cutoff:
                     continue
-                text_blob = re.sub(r"<[^>]+>", " ", title + " " + description)
-                text_blob = re.sub(r"\s+", " ", text_blob).strip()
-                lower = text_blob.lower()
-                pos = sum(term in lower for term in POSITIVE_NEWS)
-                neg = sum(term in lower for term in NEGATIVE_NEWS)
-                risk = any(term in lower for term in HIGH_RISK_NEWS)
-                found.append({
-                    "source": source, "title": title[:300], "text": text_blob[:1200],
-                    "link": link, "published_utc": published_dt.isoformat(timespec="seconds") if published_dt else None,
-                    "positive": pos, "negative": neg, "high_risk": risk,
-                })
-                source_count += 1
-            feed_status[source] = "AVAILABLE" if source_count else "NO_RECENT_HEADLINES"
+                blob = re.sub(r"\\s+", " ", re.sub(r"<[^>]+>", " ", title + " " + desc)).strip()
+                lower = blob.lower()
+                found.append({"source": source, "title": title[:300], "text": blob[:1200],
+                              "link": link, "published_utc": stamp.isoformat(timespec="seconds") if stamp else None,
+                              "high_risk": any(x in lower for x in HIGH_RISK_NEWS)})
+                count += 1
+            statuses[source] = "AVAILABLE" if count else "NO_RECENT_HEADLINES"
         except Exception as exc:
-            feed_status[source] = "UNAVAILABLE"
+            statuses[source] = "UNAVAILABLE"
             errors.append(f"{source}: {type(exc).__name__}: {exc}")
-    NEWS_FEED_STATUS = feed_status
+    NEWS_FEED_STATUS = statuses
     if not found:
-        raise RuntimeError("No recent headlines could be loaded from any crypto news feed: " + "; ".join(errors))
+        raise RuntimeError("No recent headlines available: " + "; ".join(errors))
     unique, seen = [], set()
     for item in found:
         key = re.sub(r"[^a-z0-9]", "", item["title"].lower())[:100]
@@ -134,72 +127,6 @@ def load_news():
             unique.append(item)
     return unique, errors
 
-
-def news_for_symbol(symbol):
-    base = symbol.split("-")[0].lower()
-    matches = []
-    for item in NEWS_ITEMS:
-        blob = (item["title"] + " " + item["text"]).lower()
-        if base in blob or (base == "btc" and "bitcoin" in blob) or (base == "eth" and "ethereum" in blob):
-            matches.append(item)
-        elif any(term in blob for term in ("federal reserve", "interest rate", "inflation", "sec ", "cftc", "treasury", "war", "tariff", "recession")):
-            matches.append(item)
-    score = sum(item["positive"] - item["negative"] for item in matches)
-    dangerous = any(item["high_risk"] for item in matches)
-    return score, dangerous, matches[:3]
-
-
-def load_oi_history():
-    global OI_HISTORY
-    try:
-        OI_HISTORY = json.loads(OI_HISTORY_PATH.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        OI_HISTORY = {}
-
-
-def oi_trend_for(symbol, current_oi_usd, current_price):
-    previous = OI_HISTORY.get(symbol, [])
-    if not previous:
-        return None, "WAITING_FOR_BASELINE"
-    old = previous[-1]
-    old_oi = float(old.get("oi_usd", 0))
-    old_price = float(old.get("price", 0))
-    if old_oi <= 0 or old_price <= 0:
-        return None, "WAITING_FOR_BASELINE"
-    oi_change = (current_oi_usd / old_oi - 1) * 100
-    price_change = (current_price / old_price - 1) * 100
-    if oi_change >= 0.2 and price_change > 0.1:
-        label = "OI_UP_PRICE_UP"
-    elif oi_change >= 0.2 and price_change < -0.1:
-        label = "OI_UP_PRICE_DOWN"
-    elif oi_change <= -0.2:
-        label = "OI_FALLING"
-    else:
-        label = "OI_FLAT"
-    return round(oi_change, 3), label
-
-
-def save_oi_snapshot(symbol, oi_usd, price):
-    history = OI_HISTORY.setdefault(symbol, [])
-    history.append({"ts": dt.datetime.now(dt.timezone.utc).isoformat(), "oi_usd": oi_usd, "price": price})
-    OI_HISTORY[symbol] = history[-96:]
-    OI_HISTORY_PATH.write_text(json.dumps(OI_HISTORY, indent=2), encoding="utf-8")
-
-
-
-def get_json(path, params=None):
-    response = session.get(BASE + path, params=params, timeout=TIMEOUT)
-    if response.status_code in (403, 451):
-        raise RuntimeError(
-            f"OKX public API returned HTTP {response.status_code} from this runner. "
-            "The endpoint is unavailable on this request route or region. "
-            "No proxy or VPN bypass is attempted."
-        )
-    response.raise_for_status()
-    payload = response.json()
-    if isinstance(payload, dict) and payload.get("code") not in (None, "0", 0):
-        raise RuntimeError(f"OKX API error {payload.get('code')}: {payload.get('msg', 'unknown error')}")
-    return payload
 
 def ema(series, span):
     return series.ewm(span=span, adjust=False).mean()
@@ -210,694 +137,410 @@ def rsi(close, period=14):
     gain = delta.clip(lower=0).ewm(alpha=1 / period, adjust=False).mean()
     loss = (-delta.clip(upper=0)).ewm(alpha=1 / period, adjust=False).mean()
     rs = gain / loss.replace(0, float("nan"))
-    result = 100 - (100 / (1 + rs))
-    # Define edge cases explicitly: uninterrupted gains -> 100, losses -> 0,
-    # and a flat market -> neutral 50 (rather than returning NaN).
+    result = 100 - 100 / (1 + rs)
     result = result.mask((loss == 0) & (gain > 0), 100.0)
     result = result.mask((gain == 0) & (loss > 0), 0.0)
-    result = result.mask((gain == 0) & (loss == 0), 50.0)
-    return result
+    return result.mask((gain == 0) & (loss == 0), 50.0)
 
 
 def true_range_atr(df, period=14):
-    previous_close = df["close"].shift(1)
-    ranges = pd.concat(
-        [
-            df["high"] - df["low"],
-            (df["high"] - previous_close).abs(),
-            (df["low"] - previous_close).abs(),
-        ],
-        axis=1,
-    )
+    previous = df["close"].shift(1)
+    ranges = pd.concat([df["high"] - df["low"], (df["high"] - previous).abs(),
+                        (df["low"] - previous).abs()], axis=1)
     return ranges.max(axis=1).ewm(alpha=1 / period, adjust=False).mean()
 
 
-def get_candles(symbol, interval):
-    payload = get_json(
-        "/api/v5/market/candles",
-        {"instId": symbol, "bar": OKX_BARS[interval], "limit": str(LIMIT)},
-    )
-    raw = payload.get("data", [])
-    if not raw:
-        return None
-    df = pd.DataFrame(
-        raw,
-        columns=["open_time", "open", "high", "low", "close", "volume",
-                 "volume_base", "quote_volume", "confirm"],
-    )
-    for col in ["open", "high", "low", "close", "volume"]:
-        df[col] = pd.to_numeric(df[col], errors="coerce")
-    # OKX returns newest first; retain only completed candles, then sort oldest first.
-    df = df[df["confirm"].astype(str) == "1"].copy()
-    df = df.dropna(subset=["open", "high", "low", "close", "volume"])
-    df = df.sort_values("open_time").reset_index(drop=True)
-    return df if len(df) >= 55 else None
-
-
-def timeframe_state(df):
-    close = df["close"]
-    fast = ema(close, 20)
-    slow = ema(close, 50)
-    last = float(close.iloc[-1])
-    e20, e50 = float(fast.iloc[-1]), float(slow.iloc[-1])
-    if last > e20 > e50:
-        trend = "BULLISH"
-    elif last < e20 < e50:
-        trend = "BEARISH"
-    else:
-        trend = "NEUTRAL"
-    return trend, last, e20, e50
-
-
 def ticker_quote_volume_usdt(ticker):
-    # OKX reports derivative volCcy24h in base currency; convert to USDT
-    # notional using the current last price.
-    base_volume = float(ticker.get("volCcy24h", 0) or 0)
-    last_price = float(ticker.get("last", 0) or 0)
-    return base_volume * last_price
+    """Binance 24h ticker quoteVolume is already denominated in USDT."""
+    return float(ticker.get("quoteVolume", 0) or 0)
 
 
-def market_context(symbol):
-    # OKX public funding and open-interest endpoints; no API key or order permission.
-    funding_data = get_json("/api/v5/public/funding-rate", {"instId": symbol}).get("data", [])
-    oi_data = get_json(
-        "/api/v5/public/open-interest",
-        {"instType": "SWAP", "instId": symbol},
-    ).get("data", [])
-    if not funding_data or not oi_data:
-        raise RuntimeError(f"Missing funding/open-interest context for {symbol}")
-    funding = float(funding_data[0]["fundingRate"])
-    open_interest = float(oi_data[0].get("oiCcy") or oi_data[0].get("oi") or 0.0)
-    open_interest_usd = float(oi_data[0].get("oiUsd") or 0.0)
-    return funding, open_interest, open_interest_usd
+def get_candles(symbol, interval, limit=LIMIT):
+    if interval not in INTERVAL_MS:
+        raise ValueError(f"Unsupported Binance interval: {interval}")
+    raw = get_json("/fapi/v1/klines", {"symbol": symbol, "interval": interval, "limit": str(min(1500, limit))})
+    if not isinstance(raw, list) or not raw:
+        return None
+    now_ms = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
+    rows = []
+    for item in raw:
+        if len(item) < 8 or int(item[6]) >= now_ms:
+            continue
+        rows.append({"open_time": int(item[0]), "open": float(item[1]), "high": float(item[2]),
+                     "low": float(item[3]), "close": float(item[4]), "volume": float(item[5]),
+                     "quote_volume": float(item[7]), "close_time": int(item[6])})
+    if not rows:
+        return None
+    frame = pd.DataFrame(rows).sort_values("open_time").reset_index(drop=True)
+    minimum = 55 if interval in ("5m", "15m") else 30 if interval in ("1h", "4h") else 2
+    return frame if len(frame) >= minimum else None
 
 
-def get_btc_market_bias():
-    """Use BTC 1h/4h completed-candle trend as a broad market-regime filter."""
-    frames = {tf: get_candles("BTC-USDT-SWAP", tf) for tf in ("1h", "4h")}
-    if any(frame is None for frame in frames.values()):
-        raise RuntimeError("BTC market-regime candles unavailable; refusing to issue a signal")
-    states = {tf: timeframe_state(frames[tf])[0] for tf in ("1h", "4h")}
-    if states["1h"] == states["4h"] and states["1h"] in ("BULLISH", "BEARISH"):
-        return states["1h"]
+def market_structure_bias(frame, swing=2):
+    """HH+HL = bullish; LH+LL = bearish; otherwise neutral."""
+    if frame is None or len(frame) < 30:
+        return "NEUTRAL"
+    highs, lows = [], []
+    start = max(swing, len(frame) - 100)
+    for i in range(start, len(frame) - swing):
+        high = float(frame["high"].iloc[i])
+        low = float(frame["low"].iloc[i])
+        if high >= float(frame["high"].iloc[i-swing:i+swing+1].max()):
+            highs.append((i, high))
+        if low <= float(frame["low"].iloc[i-swing:i+swing+1].min()):
+            lows.append((i, low))
+    if len(highs) < 2 or len(lows) < 2:
+        return "NEUTRAL"
+    higher_high = highs[-1][1] > highs[-2][1]
+    higher_low = lows[-1][1] > lows[-2][1]
+    lower_high = highs[-1][1] < highs[-2][1]
+    lower_low = lows[-1][1] < lows[-2][1]
+    if higher_high and higher_low:
+        return "BULLISH"
+    if lower_high and lower_low:
+        return "BEARISH"
     return "NEUTRAL"
 
 
-def analyze_symbol(symbol, quote_volume, market_bias):
+def timeframe_state(frame):
+    bias = market_structure_bias(frame)
+    last = float(frame["close"].iloc[-1]) if frame is not None and len(frame) else float("nan")
+    e20 = float(ema(frame["close"], 20).iloc[-1]) if frame is not None and len(frame) else float("nan")
+    e50 = float(ema(frame["close"], 50).iloc[-1]) if frame is not None and len(frame) else float("nan")
+    return bias, last, e20, e50
+
+
+def market_context(symbol, price):
+    premium = get_json("/fapi/v1/premiumIndex", {"symbol": symbol})
+    oi = get_json("/fapi/v1/openInterest", {"symbol": symbol})
+    funding = float(premium.get("lastFundingRate", 0) or 0)
+    open_interest = float(oi.get("openInterest", 0) or 0)
+    return funding, open_interest, open_interest * price
+
+
+def _pivot_levels(frame, before_index, kind, lookback=40, swing=2):
+    start = max(swing, before_index - lookback)
+    found = []
+    col = "high" if kind == "high" else "low"
+    for i in range(start, before_index - swing):
+        value = float(frame[col].iloc[i])
+        window = frame[col].iloc[i-swing:i+swing+1]
+        is_pivot = value >= float(window.max()) if kind == "high" else value <= float(window.min())
+        if is_pivot:
+            found.append((i, value))
+    return found
+
+
+def session_levels(symbol, hourly=None):
+    daily = get_candles(symbol, "1d", 10)
+    if hourly is None:
+        hourly = get_candles(symbol, "1h", 36)
+    if daily is None or len(daily) < 2 or hourly is None:
+        return None
+    previous_day = daily.iloc[-1]
+    pdh, pdl = float(previous_day["high"]), float(previous_day["low"])
+    now = dt.datetime.now(dt.timezone.utc)
+    day_start = dt.datetime(now.year, now.month, now.day, tzinfo=dt.timezone.utc)
+    day_start_ms = int(day_start.timestamp() * 1000)
+    asia_end_ms = day_start_ms + 8 * 3600000
+    asia = hourly[(hourly["open_time"] >= day_start_ms) & (hourly["open_time"] < asia_end_ms)]
+    asia_high = float(asia["high"].max()) if len(asia) else None
+    asia_low = float(asia["low"].min()) if len(asia) else None
+    return {"PDH": pdh, "PDL": pdl, "ASIA_HIGH": asia_high, "ASIA_LOW": asia_low,
+            "asia_complete": now.hour >= 8}
+
+
+def find_sweep_mss_retest(frame, levels, timeframe):
+    """Return only a fully completed sweep -> structure break -> retest sequence."""
+    if frame is None or len(frame) < 60 or not levels:
+        return None
+    if not levels.get("asia_complete"):
+        levels = {k: v for k, v in levels.items() if k not in ("ASIA_HIGH", "ASIA_LOW")}
+    last = len(frame) - 1
+    atr = float(true_range_atr(frame).iloc[-1])
+    if not math.isfinite(atr) or atr <= 0:
+        return None
+    # Retest must be one of the latest two completed candles; no stale setups.
+    for retest_i in (last, last - 1):
+        retest = frame.iloc[retest_i]
+        for sweep_i in range(max(20, retest_i - 10), retest_i - 1):
+            sweep = frame.iloc[sweep_i]
+            # Identify the prior opposing swing before the sweep.
+            prior_highs = _pivot_levels(frame, sweep_i, "high", lookback=35)
+            prior_lows = _pivot_levels(frame, sweep_i, "low", lookback=35)
+            break_high = prior_highs[-1][1] if prior_highs else None
+            break_low = prior_lows[-1][1] if prior_lows else None
+            for level_name, level_value in levels.items():
+                if level_value is None or not math.isfinite(float(level_value)):
+                    continue
+                level = float(level_value)
+                bullish_sweep = float(sweep["low"]) < level and float(sweep["close"]) > level
+                bearish_sweep = float(sweep["high"]) > level and float(sweep["close"]) < level
+                if bullish_sweep and break_high is not None:
+                    shift_i = next((i for i in range(sweep_i + 1, retest_i)
+                                    if float(frame["close"].iloc[i]) > break_high), None)
+                    if shift_i is None:
+                        continue
+                    shift_level = break_high
+                    retest_ok = float(retest["low"]) <= shift_level * 1.001 and float(retest["close"]) > shift_level and float(retest["close"]) > float(retest["open"])
+                    if not retest_ok:
+                        continue
+                    wick = float(sweep["low"])
+                    entry = float(retest["close"])
+                    stop = wick - max(atr * 0.10, entry * 0.0002)
+                    risk = entry - stop
+                    if risk <= 0:
+                        continue
+                    return {"side": "LONG", "timeframe": timeframe, "level_name": level_name,
+                            "level_price": level, "sweep_wick": wick, "shift_level": shift_level,
+                            "sweep_time": int(sweep["open_time"]) // 1000,
+                            "shift_time": int(frame["open_time"].iloc[shift_i]) // 1000,
+                            "retest_time": int(retest["open_time"]) // 1000,
+                            "entry": entry, "stop": stop, "target": entry + 2 * risk,
+                            "risk_reward": "1:2", "atr": atr, "sweep_index": sweep_i,
+                            "shift_index": shift_i, "retest_index": retest_i}
+                if bearish_sweep and break_low is not None:
+                    shift_i = next((i for i in range(sweep_i + 1, retest_i)
+                                    if float(frame["close"].iloc[i]) < break_low), None)
+                    if shift_i is None:
+                        continue
+                    shift_level = break_low
+                    retest_ok = float(retest["high"]) >= shift_level * 0.999 and float(retest["close"]) < shift_level and float(retest["close"]) < float(retest["open"])
+                    if not retest_ok:
+                        continue
+                    wick = float(sweep["high"])
+                    entry = float(retest["close"])
+                    stop = wick + max(atr * 0.10, entry * 0.0002)
+                    risk = stop - entry
+                    if risk <= 0:
+                        continue
+                    return {"side": "SHORT", "timeframe": timeframe, "level_name": level_name,
+                            "level_price": level, "sweep_wick": wick, "shift_level": shift_level,
+                            "sweep_time": int(sweep["open_time"]) // 1000,
+                            "shift_time": int(frame["open_time"].iloc[shift_i]) // 1000,
+                            "retest_time": int(retest["open_time"]) // 1000,
+                            "entry": entry, "stop": stop, "target": entry - 2 * risk,
+                            "risk_reward": "1:2", "atr": atr, "sweep_index": sweep_i,
+                            "shift_index": shift_i, "retest_index": retest_i}
+    return None
+
+
+def analyze_symbol(symbol, quote_volume):
+    frames = {tf: get_candles(symbol, tf) for tf in ("5m", "15m", "1h", "4h")}
+    if any(value is None for value in frames.values()):
+        raise RuntimeError("Incomplete completed-candle data")
+    bias_1h = market_structure_bias(frames["1h"])
+    bias_4h = market_structure_bias(frames["4h"])
+    if bias_1h not in ("BULLISH", "BEARISH") or bias_1h != bias_4h:
+        return None
+    levels = session_levels(symbol, frames["1h"])
+    if not levels:
+        raise RuntimeError("PDH/PDL or Asia session data unavailable")
+    candidates = []
+    for tf in TIMEFRAMES:
+        candidate = find_sweep_mss_retest(frames[tf], levels, tf)
+        if candidate and candidate["side"] == ("LONG" if bias_1h == "BULLISH" else "SHORT"):
+            candidate["symbol"] = symbol
+            candidate["hourly_bias"] = bias_1h
+            candidate["four_hour_bias"] = bias_4h
+            candidate["quote_volume_24h"] = quote_volume
+            candidate["funding_rate"] = None
+            candidate["open_interest"] = None
+            candidate["open_interest_usd"] = None
+            candidates.append(candidate)
+    if not candidates:
+        return None
+    candidates.sort(key=lambda x: (x["retest_time"], x["timeframe"] == "15m"), reverse=True)
+    best = candidates[0]
     try:
-        frames = {}
-        for interval in TIMEFRAMES:
-            df = get_candles(symbol, interval)
-            if df is None:
-                return {"_error": f"Insufficient candle data for {interval}", "_symbol": symbol}
-            frames[interval] = df
-
-        df = frames["15m"]
-        close = df["close"]
-        r = float(rsi(close).iloc[-1])
-        rsi_1h = float(rsi(frames["1h"]["close"]).iloc[-1])
-        rsi_4h = float(rsi(frames["4h"]["close"]).iloc[-1])
-        macd_histograms = {}
-        for tf in ("1h", "4h"):
-            tf_macd = ema(frames[tf]["close"], 12) - ema(frames[tf]["close"], 26)
-            tf_signal = ema(tf_macd, 9)
-            macd_histograms[tf] = float((tf_macd - tf_signal).iloc[-1])
-        macd = ema(close, 12) - ema(close, 26)
-        signal_line = ema(macd, 9)
-        hist = float((macd - signal_line).iloc[-1])
-        macd_value = float(macd.iloc[-1])
-        macd_signal_value = float(signal_line.iloc[-1])
-        avg_vol = float(df["volume"].iloc[-21:-1].mean())
-        vol_ratio = float(df["volume"].iloc[-1] / avg_vol) if avg_vol > 0 else 0.0
-        atr = float(true_range_atr(df).iloc[-1])
-        entry = float(close.iloc[-1])
-        candle_open = float(df["open"].iloc[-1])
-
-        timeframe_metrics = {tf: timeframe_state(frames[tf]) for tf in TIMEFRAMES}
-        states = {tf: timeframe_metrics[tf][0] for tf in TIMEFRAMES}
-        funding, open_interest, open_interest_usd = market_context(symbol)
-        OI_CURRENT[symbol] = (open_interest_usd, entry)
-        oi_change_pct, oi_label = oi_trend_for(symbol, open_interest_usd, entry)
-        news_score, news_risk, news_matches = news_for_symbol(symbol)
-        values = [r, rsi_1h, rsi_4h, macd_histograms["1h"], macd_histograms["4h"], hist, vol_ratio, atr, entry, funding, open_interest, open_interest_usd]
-        if not all(math.isfinite(x) for x in values) or atr <= 0 or entry <= 0:
-            return None
-
-        long_score = 0
-        short_score = 0
-        long_reasons, short_reasons = [], []
-
-        # Require both higher timeframes to agree with the 15m trigger.
-        if states["1h"] == "BULLISH":
-            long_score += 2
-            long_reasons.append("1h trend bullish (EMA20 > EMA50)")
-        if states["4h"] == "BULLISH":
-            long_score += 2
-            long_reasons.append("4h trend bullish (EMA20 > EMA50)")
-        if states["1h"] == "BEARISH":
-            short_score += 2
-            short_reasons.append("1h trend bearish (EMA20 < EMA50)")
-        if states["4h"] == "BEARISH":
-            short_score += 2
-            short_reasons.append("4h trend bearish (EMA20 < EMA50)")
-
-        if states["15m"] == "BULLISH":
-            long_score += 2
-            long_reasons.append("15m trend bullish")
-        if states["15m"] == "BEARISH":
-            short_score += 2
-            short_reasons.append("15m trend bearish")
-
-        if hist > 0:
-            long_score += 1
-            long_reasons.append("15m MACD histogram positive")
-        elif hist < 0:
-            short_score += 1
-            short_reasons.append("15m MACD histogram negative")
-
-        if 50 < r < 68:
-            long_score += 1
-            long_reasons.append(f"15m RSI {r:.1f}")
-        elif 32 < r < 50:
-            short_score += 1
-            short_reasons.append(f"15m RSI {r:.1f}")
-
-        if vol_ratio >= 1.25:
-            if entry > candle_open:
-                long_score += 1
-                long_reasons.append(f"15m volume {vol_ratio:.2f}x")
-            elif entry < candle_open:
-                short_score += 1
-                short_reasons.append(f"15m volume {vol_ratio:.2f}x")
-
-        # Avoid entries heavily crowded by same-direction funding.
-        if funding >= 0.001:
-            long_score -= 1
-            long_reasons.append(f"positive funding caution ({funding:.4%})")
-        elif funding <= -0.001:
-            short_score -= 1
-            short_reasons.append(f"negative funding caution ({funding:.4%})")
-
-        # Require a prior OI snapshot, expanding OI with price confirmation, and no severe negative headline.
-        if oi_change_pct is None or oi_change_pct < 0.2:
-            return None
-        if NEWS_STATUS in ("AVAILABLE", "PARTIAL") and (news_risk or news_score <= -2):
-            return None
-        if (market_bias == "BULLISH" and oi_label != "OI_UP_PRICE_UP") or (market_bias == "BEARISH" and oi_label != "OI_UP_PRICE_DOWN"):
-            return None
-        # Require BTC market regime and all symbol timeframes to agree.
-        if market_bias not in ("BULLISH", "BEARISH"):
-            return None
-        if states["1h"] == states["4h"] == "BULLISH" and states["15m"] == "BULLISH" and market_bias == "BULLISH":
-            if 52 <= r <= 67 and vol_ratio >= 1.5 and long_score >= 8 and long_score > short_score:
-                side, score, reasons = "LONG", long_score, long_reasons
-            else:
-                return None
-        elif states["1h"] == states["4h"] == "BEARISH" and states["15m"] == "BEARISH" and market_bias == "BEARISH":
-            if 33 <= r <= 48 and vol_ratio >= 1.5 and short_score >= 8 and short_score > long_score:
-                side, score, reasons = "SHORT", short_score, short_reasons
-            else:
-                return None
-        else:
-            return None
-
-        risk = 1.5 * atr
-        if side == "LONG":
-            sl = entry - risk
-            tp1, tp2, tp3 = entry + risk, entry + 2 * risk, entry + 3 * risk
-        else:
-            sl = entry + risk
-            tp1, tp2, tp3 = entry - risk, entry - 2 * risk, entry - 3 * risk
-
-        return {
-            "time_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-            "symbol": symbol,
-            "side": side,
-            "score_9": score,
-            "entry_reference": round(entry, 10),
-            "stop_loss": round(sl, 10),
-            "tp1": round(tp1, 10),
-            "tp2": round(tp2, 10),
-            "tp3": round(tp3, 10),
-            "risk_reward_tp1": "1:1",
-            "rsi_15m": round(r, 2),
-            "rsi_1h": round(rsi_1h, 2),
-            "rsi_4h": round(rsi_4h, 2),
-            "macd_histogram_1h": round(macd_histograms["1h"], 10),
-            "macd_histogram_4h": round(macd_histograms["4h"], 10),
-            "macd_15m": round(macd_value, 10),
-            "macd_signal_15m": round(macd_signal_value, 10),
-            "macd_histogram_15m": round(hist, 10),
-            "ema20_15m": round(timeframe_metrics["15m"][2], 10),
-            "ema50_15m": round(timeframe_metrics["15m"][3], 10),
-            "ema20_1h": round(timeframe_metrics["1h"][2], 10),
-            "ema50_1h": round(timeframe_metrics["1h"][3], 10),
-            "ema20_4h": round(timeframe_metrics["4h"][2], 10),
-            "ema50_4h": round(timeframe_metrics["4h"][3], 10),
-            "volume_ratio_15m": round(vol_ratio, 2),
-            "funding_rate": funding,
-            "open_interest": open_interest,
-            "open_interest_usd": open_interest_usd,
-            "oi_change_pct": oi_change_pct,
-            "oi_trend": oi_label,
-            "news_score": news_score,
-            "news_status": NEWS_STATUS,
-            "news_headlines": " | ".join(item["title"] for item in news_matches) or ("No matching headlines" if NEWS_STATUS == "AVAILABLE" else "News unavailable"),
-            "trend_15m": states["15m"],
-            "trend_1h": states["1h"],
-            "trend_4h": states["4h"],
-            "btc_market_bias": market_bias,
-            "atr_percent": round((atr / entry) * 100, 3),
-            "quote_volume_24h": round(quote_volume, 2),
-            "reasons": "; ".join(reasons),
-            "mode": "LIVE MARKET DATA — MANUAL EXECUTION; no orders sent",
-        }
+        funding, oi, oi_usd = market_context(symbol, best["entry"])
+        best.update({"funding_rate": funding, "open_interest": oi, "open_interest_usd": oi_usd})
     except Exception as exc:
-        # Preserve failures separately from "no valid setup" so API/data errors
-        # cannot be silently reported as a clean NO TRADE scan.
-        message = f"{type(exc).__name__}: {exc}"
-        print(f"{symbol}: analysis failed: {message}")
-        return {"_error": message, "_symbol": symbol}
+        best["positioning_status"] = "UNAVAILABLE: " + type(exc).__name__
+    best["time_utc"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    best["entry_reference"] = round(best["entry"], 12)
+    best["stop_loss"] = round(best["stop"], 12)
+    best["tp1"] = round(best["target"], 12)
+    best["tp2"] = None
+    best["tp3"] = None
+    best["risk_reward_tp1"] = "1:2"
+    best["trend_1h"] = bias_1h
+    best["trend_4h"] = bias_4h
+    best["trend_15m"] = market_structure_bias(frames["15m"])
+    best["trend_5m"] = market_structure_bias(frames["5m"])
+    best["rsi_15m"] = round(float(rsi(frames["15m"]["close"]).iloc[-1]), 2)
+    best["volume_ratio_15m"] = round(float(frames["15m"]["quote_volume"].iloc[-1] /
+        max(frames["15m"]["quote_volume"].iloc[-21:-1].mean(), 1e-12)), 2)
+    best["score_9"] = 0  # no probability score is used by this strategy
+    best["reasons"] = (f'{best["level_name"]} liquidity sweep; close reclaimed level; '
+                       f'{best["timeframe"]} MSS/CHoCH and retest confirmed; 1H/4H structure aligned.')
+    return best
 
 
 def create_signal_chart(symbol, row, output_dir="chart_images"):
-    """Create a PNG with 15m candles, EMA overlays, RSI/MACD and trade levels."""
-    df = get_candles(symbol, "15m")
+    timeframe = row.get("timeframe", "15m")
+    df = get_candles(symbol, timeframe)
     if df is None or len(df) < 55:
-        raise RuntimeError(f"Insufficient completed 15m candles to chart {symbol}")
-    df = df.tail(80).copy().reset_index(drop=True)
-    close = df["close"]
-    ema20 = ema(close, 20)
-    ema50 = ema(close, 50)
-    rsi_values = rsi(close)
-    macd_line = ema(close, 12) - ema(close, 26)
-    macd_hist = macd_line - ema(macd_line, 9)
-    fig, (price_ax, rsi_ax, macd_ax) = plt.subplots(
-        3, 1, figsize=(13, 9), sharex=True,
-        gridspec_kw={"height_ratios": [3.2, 1, 1]},
-    )
-    x_values = list(range(len(df)))
+        raise RuntimeError(f"Insufficient completed {timeframe} candles to chart {symbol}")
+    df = df.tail(100).copy().reset_index(drop=True)
+    fig, ax = plt.subplots(figsize=(13, 7))
     for x, candle in enumerate(df.itertuples(index=False)):
         up = candle.close >= candle.open
-        body_color = "#16a34a" if up else "#dc2626"
-        price_ax.vlines(x, candle.low, candle.high, color=body_color, linewidth=1)
+        color = "#16a34a" if up else "#dc2626"
+        ax.vlines(x, candle.low, candle.high, color=color, linewidth=1)
         lower = min(candle.open, candle.close)
         height = max(abs(candle.close - candle.open), max(candle.close, 1) * 0.00002)
-        price_ax.add_patch(Rectangle((x - 0.32, lower), 0.64, height,
-                                     facecolor=body_color, edgecolor=body_color))
-    price_ax.plot(x_values, ema20, label="EMA 20", linewidth=1.1)
-    price_ax.plot(x_values, ema50, label="EMA 50", linewidth=1.1)
-    levels = [("Entry", row["entry_reference"], "#2563eb"),
-              ("Stop Loss", row["stop_loss"], "#dc2626"),
-              ("TP1", row["tp1"], "#16a34a"),
-              ("TP2", row["tp2"], "#15803d"),
-              ("TP3", row["tp3"], "#166534")]
-    for label, value, color in levels:
-        price_ax.axhline(value, color=color, linestyle="--", linewidth=1, label=f"{label}: {value:g}")
-    price_ax.set_title(f'{symbol} | {row["side"]} | 15m closed candles | score {row["score_9"]}/9\n'
-                       f'Entry {row["entry_reference"]}  SL {row["stop_loss"]}  '
-                       f'TP1 {row["tp1"]}  TP2 {row["tp2"]}  TP3 {row["tp3"]}')
-    price_ax.set_ylabel("Price")
-    price_ax.grid(alpha=0.2)
-    price_ax.legend(loc="upper left", fontsize=7, ncol=2)
-    rsi_ax.plot(x_values, rsi_values, label="RSI 14", linewidth=1)
-    rsi_ax.axhline(70, linestyle="--", linewidth=0.7)
-    rsi_ax.axhline(30, linestyle="--", linewidth=0.7)
-    rsi_ax.set_ylim(0, 100)
-    rsi_ax.set_ylabel("RSI")
-    rsi_ax.grid(alpha=0.2)
-    macd_ax.bar(x_values, macd_hist, width=0.65)
-    macd_ax.axhline(0, linewidth=0.7)
-    macd_ax.set_ylabel("MACD hist")
-    macd_ax.grid(alpha=0.2)
+        ax.add_patch(Rectangle((x - .32, lower), .64, height, facecolor=color, edgecolor=color))
+    for label, key, color in (("Entry", "entry_reference", "#2563eb"),
+                              ("Stop Loss", "stop_loss", "#dc2626"),
+                              ("TP 2R", "tp1", "#16a34a"),
+                              ("Liquidity", "level_price", "#d97706"),
+                              ("MSS/CHoCH", "shift_level", "#7c3aed"),
+                              ("Sweep wick", "sweep_wick", "#ea580c")):
+        value = row.get(key)
+        if value is not None:
+            ax.axhline(float(value), linestyle="--", linewidth=1, label=f"{label}: {value:g}", color=color)
+    ax.set_title(f'{symbol} | {row["side"]} | {timeframe} | Liquidity sweep → MSS → retest')
+    ax.set_ylabel("USDT price")
+    ax.grid(alpha=.2)
+    ax.legend(loc="best", fontsize=8, ncol=2)
     step = max(1, len(df) // 8)
-    price_ax.set_xticks(x_values[::step])
-    time_labels = pd.to_datetime(df["open_time"].astype("int64"), unit="ms", utc=True).dt.strftime("%m-%d %H:%M")
-    price_ax.set_xticklabels(time_labels.iloc[::step], rotation=25)
-    fig.text(0.01, 0.01, "Live market-data signal • Not a probability or guarantee • Verify current OKX price", fontsize=8)
-    fig.tight_layout(rect=(0, 0.025, 1, 1))
+    labels = pd.to_datetime(pd.to_numeric(df["open_time"]), unit="ms", utc=True).dt.strftime("%m-%d %H:%M")
+    ax.set_xticks(list(range(0, len(df), step)))
+    ax.set_xticklabels(labels.iloc[::step], rotation=25)
+    fig.text(.01, .01, "Binance USDⓈ-M Futures public data · reference levels only · no orders placed", fontsize=8)
+    fig.tight_layout(rect=(0, .025, 1, 1))
     Path(output_dir).mkdir(parents=True, exist_ok=True)
-    safe_symbol = symbol.replace("/", "_")
-    path = Path(output_dir) / (safe_symbol + "_" + str(row["side"]) + ".png")
-    fig.savefig(path, dpi=140, bbox_inches="tight")
+    out = Path(output_dir) / f'{symbol}_{row["side"]}_{timeframe}.png'
+    fig.savefig(out, dpi=140, bbox_inches="tight")
     plt.close(fig)
-    return str(path)
+    return str(out)
 
 
-
-def build_signal_email_html(rows, scan_time, scan_status, analysis_errors):
-    """Create compact mobile-friendly signal cards with inline chart images."""
-    cards = []
-    for index, row in enumerate(rows):
-        is_long = row["side"] == "LONG"
-        accent = "#16a34a" if is_long else "#dc2626"
-        side_label = "LONG ▲" if is_long else "SHORT ▼"
-        trends = " · ".join(
-            f'{tf}: {row["trend_" + tf]}'
-            for tf in ("15m", "1h", "4h")
-        )
-        chart_html = ""
-        if row.get("chart_file") and Path(row["chart_file"]).is_file():
-            cid = f"chart_{index}@okxscanner"
-            row["_chart_cid"] = cid
-            chart_html = (
-                '<p style="font-weight:bold;margin-bottom:6px">CHART ANALYSIS</p>'
-                f'<img src="cid:{cid}" alt="Signal chart" '
-                'style="width:100%;max-width:720px;height:auto;border-radius:10px">'
-            )
-        cards.append(
-            '<section style="background:#fff;border:1px solid #e5e7eb;border-radius:14px;'
-            'padding:16px;margin:0 0 16px">'
-            f'<div style="font-size:23px;font-weight:800;color:{accent}">{side_label}</div>'
-            f'<div style="font-size:19px;font-weight:700;margin:4px 0 12px">{html.escape(row["symbol"])}</div>'
-            f'<div style="background:#f3f4f6;padding:9px;border-radius:8px;margin-bottom:10px">'
-            f'<b>Signal score: {row["score_9"]}/9</b> '
-            '<span style="font-size:11px;color:#6b7280">(not a win probability)</span></div>'
-            '<table style="width:100%;border-collapse:collapse;font-size:14px">'
-            f'<tr><td style="padding:7px;border-bottom:1px solid #eee">Entry</td><td align="right"><b>{row["entry_reference"]:g}</b></td></tr>'
-            f'<tr><td style="padding:7px;border-bottom:1px solid #eee;color:#dc2626">Stop Loss</td><td align="right"><b>{row["stop_loss"]:g}</b></td></tr>'
-            f'<tr><td style="padding:7px;border-bottom:1px solid #eee;color:#16a34a">TP1</td><td align="right"><b>{row["tp1"]:g}</b></td></tr>'
-            f'<tr><td style="padding:7px;border-bottom:1px solid #eee;color:#16a34a">TP2</td><td align="right"><b>{row["tp2"]:g}</b></td></tr>'
-            f'<tr><td style="padding:7px">TP3</td><td align="right"><b>{row["tp3"]:g}</b></td></tr></table>'
-            f'<p style="font-size:12px;color:#4b5563"><b>Trend:</b> {html.escape(trends)}</p>'
-            f'<p style="font-size:12px;color:#4b5563"><b>RSI:</b> {row["rsi_15m"]} · '
-            f'<b>Volume:</b> {row["volume_ratio_15m"]}x · <b>ATR:</b> {row.get("atr_percent", "n/a")}%</p>'
-            f'<p style="font-size:12px;color:#4b5563"><b>Funding:</b> {row.get("funding_rate", "n/a")} · '
-            f'<b>OI:</b> {row.get("oi_change_pct", "n/a")}% ({html.escape(row.get("oi_trend", "n/a"))}) · '
-            f'<b>24h volume:</b> {row.get("quote_volume_24h", "n/a")} USDT</p>'
-            f'<p style="font-size:12px;color:#4b5563"><b>News status:</b> {html.escape(row.get("news_status", NEWS_STATUS))} · '
-            f'<b>News risk score:</b> {row.get("news_score", 0)} (keyword-based)</p>'
-            f'<p style="font-size:13px;line-height:1.5"><b>Why:</b> {html.escape(row.get("reasons", ""))}</p>'
-            f'<p style="font-size:12px;line-height:1.4"><b>Relevant headlines:</b> {html.escape(row.get("news_headlines", "No directly matched headline"))}</p>'
-            f'{chart_html}</section>'
-        )
-    warning = ""
-    if scan_status != "COMPLETE" or analysis_errors:
-        warning = ('<p style="padding:10px;background:#fff7ed;color:#9a3412;border-radius:8px">'
-                   'PARTIAL SCAN — some data or chart checks failed. Do not treat as a complete scan.</p>')
-    if not rows:
-        warning += ('<p style="padding:12px;background:#f3f4f6;border-radius:8px">'
-                    '<b>NO VALID SETUP</b><br>No setup passed all filters in this scan.</p>')
-    return (
-        '<html><body style="margin:0;padding:16px;background:#f3f4f6;font-family:Arial,sans-serif;color:#111827">'
-        '<main style="max-width:760px;margin:auto"><header style="padding:12px 2px">'
-        '<div style="font-size:22px;font-weight:800">FUTURES SIGNAL ALERT</div>'
-        f'<div style="font-size:12px;color:#6b7280">{html.escape(scan_time)} UTC</div></header>'
-        f'{warning}{"".join(cards)}'
-        '<footer style="font-size:12px;line-height:1.5;color:#6b7280">'
-        '<b>LIVE MARKET DATA · MANUAL EXECUTION.</b> No orders are placed by this system. Prices are reference levels, not guaranteed fills. '
-        'Experimental signals; no profit or accuracy guarantee. Verify live prices and risk.</footer></main></body></html>'
-    )
-
-
-def send_email_alert(subject, body, attachments=(), html_body=None, inline_charts=()):
-    """Send a plain-text alert and PNG chart attachments using GitHub Secrets."""
+def send_email_alert(subject, body, attachments=()):
     import smtplib
     from email.message import EmailMessage
-
-    smtp_user = os.getenv("SMTP_USER")
-    smtp_password = os.getenv("SMTP_APP_PASSWORD", "").replace(" ", "")
-    alert_to = os.getenv("ALERT_TO")
-    if not all([smtp_user, smtp_password, alert_to]):
-        print("Email alert skipped: SMTP_USER, SMTP_APP_PASSWORD, or ALERT_TO secret is missing.")
+    user = os.getenv("SMTP_USER")
+    password = os.getenv("SMTP_APP_PASSWORD", "").replace(" ", "")
+    recipient = os.getenv("ALERT_TO")
+    if not all((user, password, recipient)):
+        print("Email skipped: SMTP_USER / SMTP_APP_PASSWORD / ALERT_TO secrets not configured.")
         return
-
     message = EmailMessage()
-    message["From"] = smtp_user
-    message["To"] = alert_to
-    message["Subject"] = subject
+    message["From"], message["To"], message["Subject"] = user, recipient, subject
     message.set_content(body)
-    if html_body:
-        message.add_alternative(html_body, subtype="html")
-        html_part = message.get_payload()[-1]
-        for chart_path, content_id in inline_charts:
-            path = Path(chart_path)
-            if path.is_file():
-                html_part.add_related(
-                    path.read_bytes(), maintype="image", subtype="png",
-                    cid=f"<{content_id}>", filename=path.name, disposition="inline",
-                )
-    for attachment_path in attachments:
-        path = Path(attachment_path)
+    for file in attachments:
+        path = Path(file)
         if path.is_file():
             message.add_attachment(path.read_bytes(), maintype="image", subtype="png", filename=path.name)
-
+    import smtplib
     with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20) as server:
-        server.login(smtp_user, smtp_password)
+        server.login(user, password)
         server.send_message(message)
-    print(f"Email alert sent to {alert_to}")
 
 
 def main():
-    load_oi_history()
     global NEWS_ITEMS, NEWS_STATUS
-    print("OKX USDT perpetual live-market multi-timeframe signal scanner starting. MANUAL EXECUTION ONLY.")
-    print(f"Market-data endpoint: {BASE}")
-    try:
-        instruments = get_json("/api/v5/public/instruments", {"instType": "SWAP"}).get("data", [])
-        tickers = get_json("/api/v5/market/tickers", {"instType": "SWAP"}).get("data", [])
-        if not instruments or not tickers:
-            raise RuntimeError("OKX returned an empty instruments or tickers response")
-    except Exception as exc:
-        message = f"Market-data bootstrap failed: {type(exc).__name__}: {exc}"
-        scan_time = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-        Path("scan_summary.txt").write_text(
-            f"Scan time UTC: {scan_time}\n"
-            "Scan status: FAILED\n"
-            f"{message}\n"
-            "No market conclusion is available; this is not a NO TRADE result.\n"
-            "LIVE MARKET DATA — MANUAL EXECUTION ONLY; this system never places orders.\n",
-            encoding="utf-8",
-        )
-        try:
-            send_email_alert("OKX Live Market Signal Scanner: FAILED", message)
-        except Exception as alert_exc:
-            print(f"Failure email alert failed: {alert_exc}")
-        raise SystemExit(message)
-
-    allowed = {
-        item["instId"] for item in instruments
-        if item.get("state") == "live"
-        and item.get("instId", "").endswith("-USDT-SWAP")
-        and item.get("settleCcy") == "USDT"
-    }
-    liquid = []
-    for item in tickers:
-        symbol = item.get("instId")
-        if symbol in allowed:
-            try:
-                volume = ticker_quote_volume_usdt(item)
-            except (TypeError, ValueError):
-                continue
-            if volume >= MIN_QUOTE_VOLUME:
-                liquid.append((symbol, volume))
-
-    print(
-        f"Live USDT perpetuals discovered: {len(allowed)}; "
-        f"symbols above {MIN_QUOTE_VOLUME:,} USDT 24h quote volume: {len(liquid)}"
-    )
-
-    try:
-        try:
-            NEWS_ITEMS, news_feed_errors = load_news()
-            NEWS_STATUS = "PARTIAL" if news_feed_errors else "AVAILABLE"
-            print(f"Recent crypto headlines loaded: {len(NEWS_ITEMS)}; feed errors: {len(news_feed_errors)}")
-        except Exception as news_exc:
-            NEWS_ITEMS = []
-            NEWS_STATUS = "UNAVAILABLE"
-            news_feed_errors = [f"{type(news_exc).__name__}: {news_exc}"]
-            print("NEWS UNAVAILABLE; continuing with all other mandatory checks: " + "; ".join(news_feed_errors))
-        market_bias = get_btc_market_bias()
-        print(f"BTC 1h/4h market bias: {market_bias}")
-    except Exception as exc:
-        message = f"BTC market-regime check failed: {type(exc).__name__}: {exc}"
-        Path("scan_summary.txt").write_text(f"Scan status: FAILED\n{message}\nNo signal sent because broad-market context is unavailable.\nLIVE MARKET DATA — MANUAL EXECUTION ONLY.\n", encoding="utf-8")
-        try:
-            send_email_alert("OKX Live Market Signal Scanner: FAILED", message)
-        except Exception as alert_exc:
-            print(f"Failure email alert failed: {alert_exc}")
-        raise SystemExit(message)
-
-    results = []
-    analysis_errors = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
-        futures = [pool.submit(analyze_symbol, symbol, volume, market_bias) for symbol, volume in liquid]
-        for future in concurrent.futures.as_completed(futures):
-            item = future.result()
-            if item and "_error" in item:
-                analysis_errors.append(item)
-            elif item:
-                results.append(item)
-    # Save the current OI snapshots gathered during analysis for the next scheduled run.
-    for symbol, (oi_usd, price) in OI_CURRENT.items():
-        if oi_usd > 0 and price > 0:
-            save_oi_snapshot(symbol, oi_usd, price)
-    candidate_count = len(results)
-    results.sort(key=lambda row: (row["score_9"], row["volume_ratio_15m"], row["quote_volume_24h"]), reverse=True)
-    # Do not claim a market-wide best pick if any symbol failed analysis.
-    if analysis_errors:
-        results = []
-    else:
-        results = results[:1]
-    chart_paths = []
-    for row in results:
-        try:
-            chart_path = create_signal_chart(row["symbol"], row)
-            row["chart_file"] = chart_path
-            chart_paths.append(chart_path)
-        except Exception as exc:
-            message = f"Chart generation failed: {type(exc).__name__}: {exc}"
-            print(str(row["symbol"]) + ": " + message)
-            row["chart_file"] = ""
-            row["chart_status"] = "UNAVAILABLE"
-        else:
-            row["chart_status"] = "AVAILABLE"
-    # Chart rendering is optional: never invent chart data or suppress a valid data-backed signal.
-    scan_status = "PARTIAL" if analysis_errors or not liquid or NEWS_STATUS != "AVAILABLE" or any(not r.get("chart_file") for r in results) else "COMPLETE"
-
-    fields = [
-        "time_utc", "symbol", "side", "score_9", "entry_reference", "stop_loss",
-        "tp1", "tp2", "tp3", "risk_reward_tp1", "rsi_15m", "rsi_1h", "rsi_4h",
-        "ema20_15m", "ema50_15m", "ema20_1h", "ema50_1h", "ema20_4h", "ema50_4h",
-        "macd_15m", "macd_signal_15m", "macd_histogram_15m", "macd_histogram_1h", "macd_histogram_4h", "volume_ratio_15m",
-        "funding_rate", "open_interest", "trend_15m", "trend_1h", "trend_4h",
-        "btc_market_bias", "atr_percent", "open_interest_usd", "oi_change_pct", "oi_trend", "news_score", "news_status", "news_headlines", "quote_volume_24h", "reasons", "mode", "chart_file", "chart_status",
-    ]
-    with open("signals.csv", "w", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(file, fieldnames=fields)
-        writer.writeheader()
-        writer.writerows(results)
-
     scan_time = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-    # Publish a small, public-safe JSON payload for the mobile dashboard.
-    dashboard_dir = Path("web")
-    chart_dir = dashboard_dir / "charts"
+    output = Path("web/data/latest.json")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        exchange = get_json("/fapi/v1/exchangeInfo")
+        tickers = get_json("/fapi/v1/ticker/24hr")
+        active = {x["symbol"] for x in exchange.get("symbols", [])
+                  if x.get("status") == "TRADING" and x.get("contractType") == "PERPETUAL"
+                  and x.get("quoteAsset") == "USDT"}
+        volumes = {x["symbol"]: ticker_quote_volume_usdt(x) for x in tickers if x.get("symbol") in active}
+        universe = sorted(((s, v) for s, v in volumes.items() if v >= MIN_QUOTE_VOLUME),
+                          key=lambda x: x[1], reverse=True)
+        if not universe:
+            raise RuntimeError("No active USDT perpetuals passed the minimum quote-volume filter")
+    except Exception as exc:
+        failed = {"scan_status": "FAILED", "scan_time_utc": scan_time, "source": "BINANCE_USDM_FUTURES",
+                  "error": f"{type(exc).__name__}: {exc}", "symbols_scanned": 0, "scanned_coins": [],
+                  "candidate_count": 0, "analysis_error_count": 1, "signals": [],
+                  "mode": "Public market data only; manual execution; no orders placed."}
+        output.write_text(json.dumps(failed, indent=2), encoding="utf-8")
+        print(failed["error"])
+        return
+
+    try:
+        NEWS_ITEMS, errors = load_news()
+        NEWS_STATUS = "PARTIAL" if errors else "AVAILABLE"
+    except Exception:
+        NEWS_ITEMS, NEWS_STATUS = [], "UNAVAILABLE"
+
+    results, errors = [], []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
+        future_map = {pool.submit(analyze_symbol, symbol, volume): symbol for symbol, volume in universe}
+        for future in concurrent.futures.as_completed(future_map):
+            symbol = future_map[future]
+            try:
+                result = future.result()
+                if result:
+                    results.append(result)
+            except Exception as exc:
+                errors.append({"symbol": symbol, "error": f"{type(exc).__name__}: {str(exc)[:180]}"})
+    # Never label a partial universe as the market-wide best signal.
+    results.sort(key=lambda x: (x["retest_time"], x["timeframe"] == "15m"), reverse=True)
+    selected = results[:1] if not errors else []
+    chart_paths = []
+    for signal in selected:
+        try:
+            chart = create_signal_chart(signal["symbol"], signal)
+            signal["chart_file"] = chart
+            chart_paths.append(chart)
+        except Exception as exc:
+            signal["chart_status"] = "UNAVAILABLE: " + type(exc).__name__
+    for signal in selected:
+        signal["chart_status"] = signal.get("chart_status", "AVAILABLE")
+        signal["chart_url"] = "./charts/" + Path(signal.get("chart_file", "")).name if signal.get("chart_file") else ""
+        signal["time"] = signal["retest_time"]
+    chart_dir = Path("web/charts")
     chart_dir.mkdir(parents=True, exist_ok=True)
-    # Remove old charts so a NO TRADE or FAILED scan cannot leave a stale chart visible.
-    for old_chart in chart_dir.glob("*.png"):
-        old_chart.unlink()
-    dashboard_signals = []
-    for row in results:
-        public_row = {key: value for key, value in row.items() if not key.startswith("_")}
-        chart_file = row.get("chart_file", "")
-        if chart_file and Path(chart_file).is_file():
-            published_chart = chart_dir / Path(chart_file).name
-            shutil.copy2(chart_file, published_chart)
-            public_row["chart_url"] = "./charts/" + published_chart.name
-        else:
-            public_row["chart_url"] = ""
-        dashboard_signals.append(public_row)
-    dashboard_payload = {
-        "scan_status": scan_status,
+    for old in chart_dir.glob("*.png"):
+        old.unlink()
+    for chart in chart_paths:
+        shutil.copy2(chart, chart_dir / Path(chart).name)
+
+    payload = {
+        "source": "BINANCE_USDM_FUTURES",
+        "scan_status": "PARTIAL" if errors else "COMPLETE",
         "scan_time_utc": scan_time,
         "news_status": NEWS_STATUS,
         "news_feed_status": NEWS_FEED_STATUS,
-        "btc_market_bias": market_bias,
-        "symbols_scanned": len(liquid),
-        "scanned_coins": [{"symbol": symbol, "quote_volume_24h": round(volume, 2)} for symbol, volume in sorted(liquid, key=lambda item: item[1], reverse=True)],
-        "candidate_count": candidate_count,
-        "analysis_error_count": len(analysis_errors),
-        "signals": dashboard_signals,
-        "news_items": [
-            {key: item.get(key) for key in ("source", "title", "link", "published_utc", "positive", "negative", "high_risk")}
-            for item in NEWS_ITEMS[:30]
-        ],
-        "news_updated_at_utc": scan_time if NEWS_STATUS in ("AVAILABLE", "PARTIAL") else None,
-        "mode": "LIVE MARKET DATA — MANUAL EXECUTION; no orders are placed"
+        "symbols_scanned": len(universe),
+        "scanned_coins": [{"symbol": symbol, "quote_volume_24h": round(volume, 2)} for symbol, volume in universe],
+        "candidate_count": len(results),
+        "analysis_error_count": len(errors),
+        "analysis_errors": errors[:30],
+        "signals": [{k: v for k, v in signal.items() if k not in ("chart_file", "entry", "stop", "target", "atr", "sweep_index", "shift_index", "retest_index")} for signal in selected],
+        "news_items": [{"source": x["source"], "title": x["title"], "link": x["link"],
+                        "published_utc": x["published_utc"], "high_risk": x["high_risk"]} for x in NEWS_ITEMS[:30]],
+        "mode": "Binance USDⓈ-M Futures public market data; manual execution only; no orders placed.",
+        "strategy": "PDH/PDL or Asia liquidity sweep → MSS/CHoCH → retest; 1H/4H market structure alignment; 5m/15m entry; 1:2 R:R."
     }
-    (dashboard_dir / "data").mkdir(parents=True, exist_ok=True)
-    (dashboard_dir / "data" / "latest.json").write_text(
-        json.dumps(dashboard_payload, indent=2), encoding="utf-8"
-    )
-    with open("scan_summary.txt", "w", encoding="utf-8") as file:
-        file.write(f"Scan time UTC: {scan_time}\n")
-        file.write(f"USDT perpetual symbols discovered: {len(allowed)}\n")
-        file.write(f"Symbols above 24h quote volume threshold: {len(liquid)}\n")
-        file.write(f"Qualified candidates before top-pick filter: {candidate_count}\n")
-        file.write(f"Selected signals (maximum one): {len(results)}\n")
-        file.write(f"BTC 1h/4h market bias: {market_bias}\n")
-        file.write(f"Scan status: {scan_status}\n")
-        file.write(f"Per-symbol analysis errors: {len(analysis_errors)}\n")
-        if analysis_errors or not liquid:
-            file.write("WARNING: This scan is incomplete; missing symbols or an empty market universe may contain valid setups. Do not treat this as a clean NO TRADE result.\n")
-        if not liquid:
-            file.write("ERROR: No eligible symbols passed the market-universe filter.\n")
-        for error in analysis_errors[:20]:
-            file.write(f'ERROR {error["_symbol"]}: {error["_error"]}\n')
-        file.write("Timeframes: closed 15m candle + 1h and 4h trend alignment\n")
-        file.write("Filters: BTC 1h/4h regime, symbol 15m/1h/4h alignment, RSI band, >=1.5x volume, score >=8/9\n")
-        file.write("Indicators: EMA20/50, MACD, RSI, volume, true-range ATR, funding rate, open interest\n")
-        file.write("News: CoinDesk/Cointelegraph/The Block recent RSS headlines with keyword-based risk filter; not AI sentiment.\n")
-        file.write("OI trend: current OI/price compared with the prior scheduled-run snapshot.\n")
-        file.write("Experimental rule-based scanner; not a validated predictive AI system.\n")
-        file.write("No orders are placed by this system. Verify each signal against the current OKX order book and your own risk limits before entering.\n")
-        if not results and not analysis_errors and liquid:
-            file.write("NO TRADE: no setup met all filters.\n")
-        for row in results[:20]:
-            file.write(
-                f'{row["symbol"]} {row["side"]} score={row["score_9"]}/9 '
-                f'entry_ref={row["entry_reference"]} SL={row["stop_loss"]} '
-                f'TP1={row["tp1"]} trends={row["trend_15m"]}/{row["trend_1h"]}/{row["trend_4h"]}\n'
-            )
-
-    email_lines = [
-        f"Scan time UTC: {scan_time}",
-        f"Qualified candidates before top-pick filter: {candidate_count}",
-        f"Selected highest-ranked signal: {len(results)} (maximum one)",
-        f"BTC 1h/4h market bias: {market_bias}",
-        f"Recent news headlines loaded: {len(NEWS_ITEMS)}; status: {NEWS_STATUS} (keyword risk filter; not AI sentiment)",
-        f"Signal charts generated and attached: {len(chart_paths)} (all generated charts are also in the GitHub Actions artifact).",
-        "LIVE MARKET DATA — MANUAL EXECUTION ONLY; no orders have been placed by this system.",
-        "Experimental research output; verify manually. No win-rate guarantee.",
-        "News: CoinDesk, Cointelegraph and The Block RSS; keyword risk scoring only, not AI sentiment or a guarantee of complete coverage.",
-        f"News status: {NEWS_STATUS}. If unavailable, all other mandatory market and risk checks remain active.",
-        "Open interest: compared with prior 15-minute scheduled snapshot; first run waits for baseline.",
-        f"Scan status: {scan_status}; per-symbol analysis errors: {len(analysis_errors)}.",
-        "",
+    output.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    summary = [
+        f"Scan time UTC: {scan_time}", "Exchange: Binance USDⓈ-M Futures",
+        f"Eligible active USDT perpetuals: {len(universe)}",
+        f"Qualified sweep/MSS/retest candidates: {len(results)}",
+        f"Selected signals: {len(selected)} (maximum one)",
+        f"Scan status: {payload['scan_status']}",
+        f"Per-symbol analysis errors: {len(errors)}",
+        "Entry: completed 5m/15m retest candle close; SL beyond sweep wick; TP exactly 2R.",
+        "Higher timeframe filter: 1H and 4H market structure must agree.",
+        "Asia range: UTC 00:00–08:00; PDH/PDL from the last fully closed daily candle.",
+        "No exchange orders are placed. Signals are experimental and not a guarantee."
     ]
-    if analysis_errors or not liquid:
-        email_lines.append("WARNING: Incomplete market scan. No market-wide best signal is claimed.")
-    if NEWS_STATUS != "AVAILABLE":
-        email_lines.append("NEWS UNAVAILABLE: headline check could not be completed; this is disclosed and is not treated as a positive news check.")
-    if not liquid:
-        email_lines.append("ERROR: No eligible symbols passed the market-universe filter.")
-    for error in analysis_errors[:10]:
-        email_lines.append(f'ERROR {error["_symbol"]}: {error["_error"]}')
-    for row in results[:15]:
-        email_lines.append(
-            f'{row["symbol"]} {row["side"]} | score {row["score_9"]}/9 | '
-            f'Entry ref {row["entry_reference"]} | SL {row["stop_loss"]} | '
-            f'TP1 {row["tp1"]} | TP2 {row["tp2"]} | TP3 {row["tp3"]} | '
-            f'15m/1h/4h {row["trend_15m"]}/{row["trend_1h"]}/{row["trend_4h"]}'
-        )
-    if not results and not analysis_errors and liquid:
-        email_lines.append("NO TRADE: no setup met strict filters, or BTC market bias was neutral.")
-
-    for row in results:
-        row["news_summary"] = row.get("news_headlines", "")
-    html_body = build_signal_email_html(results, scan_time, scan_status, analysis_errors)
-    inline_charts = [
-        (row["chart_file"], row["_chart_cid"])
-        for row in results if row.get("chart_file") and row.get("_chart_cid")
-    ]
-    if results or scan_status != "COMPLETE":
-        try:
-            send_email_alert(
-                f"OKX Signal Alert: {len(results)} setup(s) | {scan_status}",
-                "\n".join(email_lines),
-                attachments=chart_paths,
-                html_body=html_body,
-                inline_charts=inline_charts,
-            )
-        except Exception as exc:
-            print(f"Email alert failed: {exc}")
-    else:
-        print("No valid setup: no email sent, to avoid repeated NO TRADE emails.")
-
-    print(f"Scan {scan_status.lower()}. Candidate signals: {len(results)}; analysis errors: {len(analysis_errors)}")
-    print(Path("scan_summary.txt").read_text(encoding="utf-8"))
-    if (analysis_errors or not liquid) and not results:
-        raise SystemExit("No reliable scan conclusion: market data was incomplete or no eligible symbols were available.")
+    Path("scan_summary.txt").write_text("\\n".join(summary) + "\\n", encoding="utf-8")
+    if selected:
+        signal = selected[0]
+        body = "\\n".join(summary + [f'{signal["symbol"]} {signal["side"]} {signal["timeframe"]}',
+            f'Entry {signal["entry_reference"]} | SL {signal["stop_loss"]} | TP 2R {signal["tp1"]}',
+            signal["reasons"]])
+        send_email_alert("Binance Futures signal: " + signal["symbol"] + " " + signal["side"], body, chart_paths)
+    print("\\n".join(summary))
 
 
 if __name__ == "__main__":
