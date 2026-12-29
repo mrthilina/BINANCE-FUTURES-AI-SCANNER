@@ -218,9 +218,43 @@ async function analyze(initial=false){
 
 let scanRunning=false,scanTimer=null,lastScanSignals=[];
 const LAST_NOTIFIED_SIGNAL_KEY="bfai-last-notified-signal-v1";
+const PUSH_API_ORIGIN="https://binance-futures-ai-scanner-mrthilina.vercel.app";
 function notificationStatus(message){const el=$("notificationStatus");if(el)el.textContent=message}
-function refreshNotificationButton(){const b=$("enableNotifications");if(!b)return;if(!("Notification" in window)){b.textContent="ALERTS UNSUPPORTED";b.disabled=true;notificationStatus("This browser does not support web notifications. Try installing the site to the iPhone Home Screen if available.");return}b.textContent=Notification.permission==="granted"?"SIGNAL ALERTS ENABLED":Notification.permission==="denied"?"ALERTS BLOCKED · BROWSER SETTINGS":"ENABLE SIGNAL ALERTS";notificationStatus(Notification.permission==="granted"?"Notifications are enabled on this browser.":"Tap Enable Signal Alerts and allow notifications when prompted.")}
-async function requestSignalNotifications(){if(!("Notification" in window)){refreshNotificationButton();return}try{const permission=await Notification.requestPermission();refreshNotificationButton();if(permission==="granted")notificationStatus("Signal alerts enabled. Keep the scanner open for fresh scans.");else notificationStatus("Notifications were not enabled. You can still view signals inside the scanner.")}catch(e){notificationStatus("Notification permission could not be requested in this browser.")}}
+function decodeVapidKey(value){
+ const pad="=".repeat((4-value.length%4)%4),base64=(value+pad).replace(/-/g,"+").replace(/_/g,"/");
+ const raw=atob(base64),out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;
+}
+function refreshNotificationButton(){
+ const b=$("enableNotifications");if(!b)return;
+ if(!("Notification" in window)){b.textContent="ALERTS UNSUPPORTED";b.disabled=true;notificationStatus("This browser does not support web notifications.");return}
+ let enabled=false;try{enabled=localStorage.getItem("bfai-push-enabled")==="yes"}catch{}
+ b.textContent=enabled?"BACKGROUND ALERTS ENABLED":Notification.permission==="denied"?"ALERTS BLOCKED · BROWSER SETTINGS":"ENABLE BACKGROUND SIGNAL ALERTS";
+ notificationStatus(enabled?"This device is registered for server push alerts.":"Enable push alerts to receive new Binance signals while the installed web app is not open, if the push service is configured.");
+}
+async function requestSignalNotifications(){
+ if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window)){
+  notificationStatus("This browser does not support background web push. You can still view live signals while the dashboard is open.");return;
+ }
+ const isAppleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent);
+ if(isAppleMobile&&!navigator.standalone){
+  notificationStatus("On iPhone, first open this site in Safari → Share → Add to Home Screen. Open the installed app, then enable background alerts.");return;
+ }
+ try{
+  const permission=await Notification.requestPermission();
+  if(permission!=="granted"){notificationStatus("Notifications were not allowed. Check this app's notification permission in device settings.");refreshNotificationButton();return}
+  const registration=await navigator.serviceWorker.register("./sw.js");
+  await navigator.serviceWorker.ready;
+  const keyResponse=await fetch(PUSH_API_ORIGIN+"/api/push/public-key",{cache:"no-store"});
+  if(!keyResponse.ok)throw Error("Push service is unavailable or VAPID keys are not configured.");
+  const keyData=await keyResponse.json();if(!keyData.publicKey)throw Error("Push public key is missing.");
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeVapidKey(keyData.publicKey)});
+  const save=await fetch(PUSH_API_ORIGIN+"/api/push/subscribe",{method:"POST",mode:"cors",headers:{"Content-Type":"application/json"},body:JSON.stringify(subscription.toJSON())});
+  if(!save.ok){const error=await save.json().catch(()=>({}));throw Error(error.error||"Device registration failed.");}
+  localStorage.setItem("bfai-push-enabled","yes");refreshNotificationButton();
+  notificationStatus("Background push is registered. Scheduled Binance scans can now send new-signal alerts to this device.");
+ }catch(e){notificationStatus("Background push could not be enabled: "+e.message+". The in-page scanner can still show signals while open.");}
+}
 async function notifyBestSignal(q){if(!q||!("Notification" in window)||Notification.permission!=="granted")return;const key=[q.symbol,q.side,q.timeframe,q.triggerTime].join("|");try{if(localStorage.getItem(LAST_NOTIFIED_SIGNAL_KEY)===key)return;const title=q.symbol+" · "+q.side+" SETUP";const body=q.timeframe+" · "+q.level+" sweep → MSS/CHoCH → retest. Entry "+fmt(q.entry,6)+" · SL "+fmt(q.stop,6)+" · TP "+fmt(q.target,6);if("serviceWorker" in navigator){const reg=await navigator.serviceWorker.ready;await reg.showNotification(title,{body,tag:"bfai-"+key,renotify:false,data:{url:"./index.html"}})}else new Notification(title,{body});localStorage.setItem(LAST_NOTIFIED_SIGNAL_KEY,key)}catch(e){notificationStatus("Signal found, but this browser could not display a notification. Open the dashboard to view it.")}}
 const SIGNAL_HISTORY_KEY="bfai-signal-outcomes-v1";
 const SIGNAL_HISTORY_RETENTION_MS=7*24*60*60*1000;
