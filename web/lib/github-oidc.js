@@ -27,7 +27,7 @@ async function getSigningKeys() {
 
 async function verifyGitHubActionsOidc(authorization) {
   try {
-    const token = String(authorization || "").replace(/^Bearer\\s+/i, "");
+    const token = String(authorization || "").replace(/^Bearer\s+/i, "");
     if (!token || token === authorization) return false;
     const parts = token.split(".");
     if (parts.length !== 3) return false;
@@ -37,11 +37,11 @@ async function verifyGitHubActionsOidc(authorization) {
 
     const now = Math.floor(Date.now() / 1000);
     if (claims.iss !== "https://token.actions.githubusercontent.com") return false;
-    if (claims.aud !== EXPECTED_AUDIENCE) return false;
+    const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+    if (!audiences.includes(EXPECTED_AUDIENCE)) return false;
     if (!claims.exp || claims.exp < now || (claims.nbf && claims.nbf > now + 60)) return false;
     if (claims.repository !== EXPECTED_REPOSITORY || claims.ref !== "refs/heads/main") return false;
     if (!ALLOWED_WORKFLOWS.has(claims.workflow_ref)) return false;
-    if (claims.sub !== "repo:" + EXPECTED_REPOSITORY + ":ref:refs/heads/main") return false;
 
     const keys = await getSigningKeys();
     const jwk = keys.find(key => key.kid === header.kid && key.kty === "RSA");
