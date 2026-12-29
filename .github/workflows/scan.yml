@@ -58,19 +58,29 @@ jobs:
       - name: Update signal outcome tracker
         run: python track_trades.py
 
+      - name: Read published scan status
+        id: scan_result
+        run: |
+          status=$(python -c 'import json; print(json.load(open("web/data/latest.json")).get("scan_status", "FAILED"))')
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
       - name: Setup Pages
+        if: steps.scan_result.outputs.status != 'FAILED'
         uses: actions/configure-pages@v5
 
       - name: Upload dashboard and Binance scan data
+        if: steps.scan_result.outputs.status != 'FAILED'
         uses: actions/upload-pages-artifact@v3
         with:
           path: web
 
       - name: Deploy dashboard to GitHub Pages
+        if: steps.scan_result.outputs.status != 'FAILED'
         id: deployment
         uses: actions/deploy-pages@v5
 
       - name: Send Binance signal push notification (OIDC)
+        if: steps.scan_result.outputs.status == 'COMPLETE'
         run: |
           OIDC_TOKEN=$(curl --silent --show-error --get "$ACTIONS_ID_TOKEN_REQUEST_URL" \
             -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
