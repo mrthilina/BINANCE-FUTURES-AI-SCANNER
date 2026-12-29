@@ -53,8 +53,10 @@ HIGH_RISK_NEWS = ("hack", "exploit", "breach", "bankruptcy", "insolvency",
 def get_json(path, params=None):
     """GET a Binance USDⓈ-M Futures public REST endpoint."""
     response = session.get(BASE + path, params=params, timeout=TIMEOUT)
-    if response.status_code in (418, 429):
-        raise RuntimeError(f"Binance rate limit / IP restriction HTTP {response.status_code}")
+    if response.status_code == 451:
+        raise RuntimeError("Binance USDⓈ-M Futures returned HTTP 451 from this runner region. Server-side market data is unavailable here; no proxy or VPN bypass is attempted.")
+    if response.status_code in (403, 418, 429):
+        raise RuntimeError(f"Binance USDⓈ-M Futures rejected this request with HTTP {response.status_code}: {response.text[:240]}")
     response.raise_for_status()
     payload = response.json()
     if isinstance(payload, dict) and payload.get("code") not in (None, 0, "0"):
