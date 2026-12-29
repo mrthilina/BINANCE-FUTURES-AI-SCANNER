@@ -18,7 +18,7 @@ module.exports = async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "GET") return res.status(405).json({ ok: false, error: "Method not allowed" });
 
-  const symbol = String(req.query.symbol || req.query.instId || "").toUpperCase();
+  const symbol = String(req.query.symbol || "").toUpperCase();
   const interval = String(req.query.interval || req.query.bar || "").toLowerCase();
   const limit = Math.min(300, Math.max(60, Number(req.query.limit) || 120));
 
