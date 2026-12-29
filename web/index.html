@@ -24,8 +24,8 @@ header{height:43px;flex:none;display:flex;align-items:center;justify-content:spa
 <section class="srpanel"><div class="srhead"><b>SUPPORT &amp; RESISTANCE</b><span id="srMeta">Waiting for candles</span></div><div class="srgrid"><div class="srbox support"><small>SUPPORT · PIVOT ZONES</small><b id="supportLevels">—</b><small id="supportStrength"></small></div><div class="srbox resistance"><small>RESISTANCE · PIVOT ZONES</small><b id="resistanceLevels">—</b><small id="resistanceStrength"></small></div></div><div class="srfoot" id="srContext">Waiting for price context</div></section>
 <section class="intelpanel"><div class="intelhead">CANDLE PATTERN &amp; MARKET BIAS</div><div class="intelgrid"><div><small>LAST CLOSED PATTERN</small><b id="patternName">—</b></div><div><small>MARKET PRESSURE</small><b id="marketBias">—</b></div><div><small>BREAKOUT CHECK</small><b id="breakoutState">—</b></div></div><p id="patternNote">Pattern confirmation appears after candle close.</p></section>
 <section class="newspanel"><div class="intelhead">BINANCE MARKET PULSE <span id="newsStatus">Loading Binance…</span></div><div id="newsList" class="newslist">Loading latest headlines…</div><p>Official Binance USDⓈ-M Futures market data only. Market movement and funding are context, not guaranteed trade signals.</p></section>
-<section class="forecastpanel" id="scannerPanel"><div class="forecasthead"><span>ALL USDT PERPETUAL PAIRS SCANNER</span><span id="scanStatus" class="forecastbadge">NOT STARTED</span></div><div class="forecastgrid"><div><small>PAIRS CHECKED</small><b id="scanCount">—</b></div><div><small>BEST SETUP</small><b id="scanBest">WAIT</b></div><div><small>LAST SCAN</small><b id="scanTime">—</b></div></div><p class="forecastnote" id="scanResult">Scans active USDT perpetual contracts. Signals use 15m EMA, RSI, MACD and volume, with 1H trend confirmation.</p><div id="scanList" class="newslist"></div><div id="scanDetail" class="forecastnote" hidden style="margin-top:14px;padding:16px;border:1px solid #594071;border-radius:14px;background:#100b20"><b id="detailTitle">SIGNAL ANALYSIS</b><div id="detailBody" style="margin-top:10px;line-height:1.7"></div><p style="margin-top:12px">Entry explanation: entry is the last fully closed 15m candle close. Stop-loss = 1.5 × 15m ATR from entry. Take-profit = 2R (twice the entry-to-stop distance). The 1H EMA trend is used as confirmation. This is a calculation, not a guaranteed fill or prediction.</p><button id="detailClose" type="button">CLOSE ANALYSIS</button></div><button id="scanNow" type="button">SCAN ALL PAIRS NOW</button></section><section class="forecastpanel" id="signalHistoryPanel"><div class="forecasthead"><span>SEPARATE SIGNAL RESULTS · TP / SL TRACKER</span><span id="historyStatus" class="forecastbadge">WAITING</span></div><p class="forecastnote">Each confirmed signal is saved on this browser with its date and time. History is automatically deleted after 7 days. Outcomes are checked against Binance 1-minute candle highs and lows.</p><div id="signalHistoryList" class="newslist">No signals recorded yet.</div><button id="clearSignalHistory" type="button">CLEAR LOCAL HISTORY</button></section>\n<section class="forecastpanel"><div class="forecasthead"><span>NEXT 1 HOUR · MARKET OUTLOOK</span><span id="forecastSignal" class="forecastbadge">WAIT</span></div><div class="forecastgrid"><div><small>EXPECTED RANGE · MODEL</small><b id="forecastRange">—</b></div><div><small>DIRECTION STRENGTH</small><b id="forecastStrength">—</b></div><div><small>VOLATILITY</small><b id="forecastVol">—</b></div></div><p class="forecastnote" id="forecastReason">Waiting for 5-minute market data.</p><div class="forecastmeta" id="forecastUpdated">Uses recent 5-minute candles · refreshes with analysis</div></section>\n<section class="signalpanel"><div class="signalhead"><span class="signaltitle">UNIFIED MARKET DECISION</span><span id="signal" class="signal wait">WAIT · LOADING</span></div>
-<p id="summary" class="summary">Live Binance Futures candles load karanawa. Technical, candlestick, volume and derivatives context combine karala signal eka calculate karanawa.</p>
+<section class="forecastpanel" id="scannerPanel"><div class="forecasthead"><span>ALL USDT PERPETUAL PAIRS SCANNER</span><span id="scanStatus" class="forecastbadge">NOT STARTED</span></div><div class="forecastgrid"><div><small>PAIRS CHECKED</small><b id="scanCount">—</b></div><div><small>BEST SETUP</small><b id="scanBest">WAIT</b></div><div><small>LAST SCAN</small><b id="scanTime">—</b></div></div><p class="forecastnote" id="scanResult">Main entry: PDH/PDL/Asia liquidity sweep → MSS/CHoCH → retest on 5m/15m, aligned with 1H/4H. EMA/RSI/MACD are optional context only.</p><div id="scanList" class="newslist"></div><div id="scanDetail" class="forecastnote" hidden style="margin-top:14px;padding:16px;border:1px solid #594071;border-radius:14px;background:#100b20"><b id="detailTitle">SIGNAL ANALYSIS</b><div id="detailBody" style="margin-top:10px;line-height:1.7"></div><p style="margin-top:12px">Entry is the confirmed retest candle close on the signal timeframe. SL is beyond the liquidity-sweep wick; TP is exactly 2R from the actual entry-to-stop distance. 1H and 4H trend alignment are mandatory.</p><button id="detailClose" type="button">CLOSE ANALYSIS</button></div><button id="scanNow" type="button">SCAN ALL PAIRS NOW</button></section><section class="forecastpanel" id="signalHistoryPanel"><div class="forecasthead"><span>SEPARATE SIGNAL RESULTS · TP / SL TRACKER</span><span id="historyStatus" class="forecastbadge">WAITING</span></div><p class="forecastnote">Each confirmed signal is saved on this browser with its date and time. History is automatically deleted after 7 days. Outcomes are checked against Binance 1-minute candle highs and lows.</p><div id="signalHistoryList" class="newslist">No signals recorded yet.</div><button id="clearSignalHistory" type="button">CLEAR LOCAL HISTORY</button></section>\n<section class="forecastpanel"><div class="forecasthead"><span>NEXT 1 HOUR · MARKET OUTLOOK</span><span id="forecastSignal" class="forecastbadge">WAIT</span></div><div class="forecastgrid"><div><small>EXPECTED RANGE · MODEL</small><b id="forecastRange">—</b></div><div><small>DIRECTION STRENGTH</small><b id="forecastStrength">—</b></div><div><small>VOLATILITY</small><b id="forecastVol">—</b></div></div><p class="forecastnote" id="forecastReason">Waiting for 5-minute market data.</p><div class="forecastmeta" id="forecastUpdated">Uses recent 5-minute candles · refreshes with analysis</div></section>\n<section class="signalpanel"><div class="signalhead"><span class="signaltitle">OPTIONAL INDICATOR CONTEXT · NOT AN ENTRY SIGNAL</span><span id="signal" class="signal wait">WAIT · LOADING</span></div>
+<p id="summary" class="summary">This panel is optional market context only. Trade entries are generated exclusively by the separate Liquidity Sweep → MSS/CHoCH → Retest scanner after 1H/4H alignment.</p>
 <div class="stats"><div class="tile"><small>CONFLUENCE</small><b id="score">—</b></div><div class="tile"><small>RSI · 14</small><b id="rsi">—</b></div><div class="tile"><small>MACD</small><b id="macd">—</b></div><div class="tile"><small>ADX · 14</small><b id="adx">—</b></div></div>
 <div class="levels"><div class="level"><small>ENTRY REFERENCE</small><b id="entry">—</b></div><div class="level"><small>STOP LOSS</small><b id="stop">—</b></div><div class="level"><small>TAKE PROFIT · 2R</small><b id="target">—</b></div></div>
 <div class="evidence" id="evidence"><span class="chip neutral">Waiting for closed candle</span></div>
@@ -149,7 +149,7 @@ function describeCandlePatterns(a){const all=detectCandlePatterns(a),last=a.at(-
 function updatePatternMarkers(){if(!candles||history.length<3)return;candles.setMarkers(detectCandlePatterns(history))}
 function addLine(price,color,title){if(!Number.isFinite(price))return;let l=candles.createPriceLine({price,color,lineWidth:1,lineStyle:LightweightCharts.LineStyle.Dashed,axisLabelVisible:true,title});lines.push(l)}
 function clearLines(){for(const l of lines)candles.removePriceLine(l);lines=[];updateSupportResistance()}
-function signalUI(side,score,why,entry,stop,target,metrics,flags){let el=$("signal");el.textContent=side==="WAIT"?"WAIT · NO SETUP":side+" · CONFIRMED";el.className="signal "+side.toLowerCase();$("summary").textContent=why;$("score").textContent=score+"/7";$("rsi").textContent=fmt(metrics.rsi,1);$("macd").textContent=metrics.macd.hist>0?"Bullish":metrics.macd.hist<0?"Bearish":"Flat";$("adx").textContent=fmt(metrics.adx.value,1);$("entry").textContent=entry?fmt(entry):"—";$("stop").textContent=stop?fmt(stop):"—";$("target").textContent=target?fmt(target):"—";$("evidence").innerHTML=flags.map(x=>'<span class="chip '+(x.ok?"good":"neutral")+'">'+x.name+": "+x.value+"</span>").join("");clearLines();if(side!=="WAIT"){addLine(entry,"#c5a6ff","ENTRY");addLine(stop,"#ff789e","SL");addLine(target,"#52f0c0","TP 2R")}if(candles){let marks=detectCandlePatterns(history);if(lastClosed&&side!=="WAIT")marks.push({time:lastClosed.time,position:side==="LONG"?"belowBar":"aboveBar",color:side==="LONG"?"#52f0c0":"#ff789e",shape:side==="LONG"?"arrowUp":"arrowDown",text:side});candles.setMarkers(marks)}}
+function signalUI(side,score,why,entry,stop,target,metrics,flags){let el=$("signal");el.textContent=side==="WAIT"?"SCAN SIGNAL ONLY":side+" · CONFIRMED";el.className="signal "+side.toLowerCase();$("summary").textContent=why;$("score").textContent="CONTEXT ONLY";$("rsi").textContent=fmt(metrics.rsi,1);$("macd").textContent=metrics.macd.hist>0?"Bullish":metrics.macd.hist<0?"Bearish":"Flat";$("adx").textContent=fmt(metrics.adx.value,1);$("entry").textContent="—";$("stop").textContent="—";$("target").textContent="—";$("evidence").innerHTML=flags.map(x=>'<span class="chip '+(x.ok?"good":"neutral")+'">'+x.name+": "+x.value+"</span>").join("");clearLines();if(candles)candles.setMarkers(detectCandlePatterns(history))}
 async function updateHourlyForecast(symbol){
  const badge=$("forecastSignal"),rangeEl=$("forecastRange"),strengthEl=$("forecastStrength"),volEl=$("forecastVol"),reasonEl=$("forecastReason"),updatedEl=$("forecastUpdated");
  try{
@@ -177,15 +177,44 @@ async function updateHourlyForecast(symbol){
   updatedEl.textContent="Calculated "+new Date().toLocaleTimeString()+" · last closed 5m candle "+new Date(last.time*1000).toLocaleTimeString();
  }catch(e){badge.textContent="DATA UNAVAILABLE";badge.className="forecastbadge";rangeEl.textContent="—";strengthEl.textContent="—";volEl.textContent="—";reasonEl.textContent="Hourly outlook unavailable: "+e.message;updatedEl.textContent="No forecast is shown when source data cannot be loaded."}
 }
-async function analyze(initial=false){if(analysisBusy||history.length<60)return;analysisBusy=true;try{let s=$("symbol").value,closed=history.filter(x=>x.closed);if(closed.length<60)return;await updateHourlyForecast(s);let x=closed.at(-1),v=closed.map(z=>z.close),e20=ema(v,20).at(-1),e50=ema(v,50).at(-1),trend=x.close>e20&&e20>e50?"BULLISH":x.close<e20&&e20<e50?"BEARISH":"NEUTRAL",r=rsi(v),m=macd(v),a=adx(closed),atrv=atr(closed),pat=candlePattern(closed),avgVol=closed.slice(-21,-1).reduce((q,z)=>q+z.volume,0)/20,volRatio=avgVol?x.volume/avgVol:0,volOK=volRatio>=.9;
-let [premium,oi]=await Promise.all([api("/fapi/v1/premiumIndex?symbol="+s).catch(()=>null),api("/fapi/v1/openInterest?symbol="+s).catch(()=>null)]),fund=premium?+premium.lastFundingRate:null,oiNum=oi?+oi.openInterest:null;
-let scoreL=(trend==="BULLISH"?2:0)+(r>50&&r<70?1:0)+(m.hist>0?1:0)+(a.value>=18&&a.plus>a.minus?1:0)+(pat.bull?1:0)+(volOK&&x.close>x.open?1:0),scoreS=(trend==="BEARISH"?2:0)+(r<50&&r>30?1:0)+(m.hist<0?1:0)+(a.value>=18&&a.minus>a.plus?1:0)+(pat.bear?1:0)+(volOK&&x.close<x.open?1:0);
-let side="WAIT",why="Wait. Trend, momentum, candle close and volume do not yet form a complete setup. Do not chase price.",entry=null,stop=null,target=null;
-if(trend==="BULLISH"&&r>50&&m.hist>0&&pat.bull&&volOK&&a.value>=15&&scoreL>=6){side="LONG";entry=x.close;stop=entry-1.5*atrv;target=entry+2*(entry-stop);why="LONG: bullish EMA trend, RSI and MACD momentum, closed bullish candle pattern, ADX and volume filters align. Entry is the last confirmed candle close."}
-else if(trend==="BEARISH"&&r<50&&m.hist<0&&pat.bear&&volOK&&a.value>=15&&scoreS>=6){side="SHORT";entry=x.close;stop=entry+1.5*atrv;target=entry-2*(stop-entry);why="SHORT: bearish EMA trend, RSI and MACD momentum, closed bearish candle pattern, ADX and volume filters align. Entry is the last confirmed candle close."}
-let candleInfo=describeCandlePatterns(closed);$("patternName").textContent=candleInfo.name;$("marketBias").textContent=candleInfo.bias;$("breakoutState").textContent=pat.bull?"Bullish trigger":pat.bear?"Bearish trigger":"No confirmed breakout";$("patternNote").textContent=candleInfo.note;let flags=[{name:"Trend",value:trend,ok:trend!=="NEUTRAL"},{name:"Candle",value:pat.name,ok:pat.bull||pat.bear},{name:"Volume",value:fmt(volRatio,2)+"×",ok:volOK},{name:"Funding",value:fund===null?"N/A":(fund*100).toFixed(4)+"%",ok:false},{name:"Open interest",value:oiNum===null?"N/A":fmt(oiNum,2),ok:false}];signalUI(side,Math.max(scoreL,scoreS),why,entry,stop,target,{rsi:r,macd:m,adx:a},flags);
-$("marketMeta").textContent="Funding "+(fund===null?"N/A":(fund*100).toFixed(4)+"%")+" · OI "+(oiNum===null?"N/A":fmt(oiNum,1));$("clock").textContent="Updated "+new Date().toLocaleTimeString();if(!initial&&side!=="WAIT"&&lastClosed?.time===x.time){/* signal is candle-close confirmed */}
-}catch(e){$("summary").textContent="Analysis data unavailable: "+e.message+" · WAIT until feed recovers.";$("signal").textContent="WAIT · DATA ERROR";$("signal").className="signal wait"}finally{analysisBusy=false}}
+async function analyze(initial=false){
+ if(analysisBusy||history.length<60)return;
+ analysisBusy=true;
+ try{
+  const symbol=$("symbol").value,closed=history.filter(x=>x.closed);
+  if(closed.length<60)return;
+  await updateHourlyForecast(symbol);
+  const x=closed.at(-1),v=closed.map(z=>z.close),e20=ema(v,20).at(-1),e50=ema(v,50).at(-1);
+  const trend=x.close>e20&&e20>e50?"BULLISH":x.close<e20&&e20<e50?"BEARISH":"MIXED";
+  const r=rsi(v),m=macd(v),a=adx(closed),avgVol=closed.slice(-21,-1).reduce((q,z)=>q+z.volume,0)/20;
+  const volRatio=avgVol?x.volume/avgVol:0;
+  const [premium,oi]=await Promise.all([
+   api("/fapi/v1/premiumIndex?symbol="+symbol).catch(()=>null),
+   api("/fapi/v1/openInterest?symbol="+symbol).catch(()=>null)
+  ]);
+  const fund=premium?+premium.lastFundingRate:null,oiNum=oi?+oi.openInterest:null;
+  const candleInfo=describeCandlePatterns(closed);
+  $("patternName").textContent=candleInfo.name;
+  $("marketBias").textContent=candleInfo.bias;
+  $("breakoutState").textContent="Context only · not an entry trigger";
+  $("patternNote").textContent="Optional candle context. A trade signal still requires a confirmed liquidity sweep, MSS/CHoCH and retest.";
+  const flags=[
+   {name:"EMA trend · optional",value:trend,ok:trend!=="MIXED"},
+   {name:"RSI · optional",value:fmt(r,1),ok:r>50||r<50},
+   {name:"MACD · optional",value:m.hist>0?"Bullish":m.hist<0?"Bearish":"Flat",ok:m.hist!==0},
+   {name:"Volume context",value:fmt(volRatio,2)+"×",ok:volRatio>=1},
+   {name:"Funding context",value:fund===null?"N/A":(fund*100).toFixed(4)+"%",ok:false},
+   {name:"Open interest context",value:oiNum===null?"N/A":fmt(oiNum,2),ok:false}
+  ];
+  signalUI("WAIT",0,"Indicators below are optional confirmation only. Main entries come only from the separate 5m/15m Liquidity Sweep → MSS/CHoCH → Retest scan with 1H/4H trend alignment.",null,null,null,{rsi:r,macd:m,adx:a},flags);
+  $("marketMeta").textContent="Funding "+(fund===null?"N/A":(fund*100).toFixed(4)+"%")+" · OI "+(oiNum===null?"N/A":fmt(oiNum,1));
+  $("clock").textContent="Updated "+new Date().toLocaleTimeString();
+ }catch(e){
+  $("summary").textContent="Optional indicator context unavailable: "+e.message+". Main liquidity scan is separate; wait for its completed result.";
+  $("signal").textContent="SCAN SIGNAL ONLY";
+  $("signal").className="signal wait";
+ }finally{analysisBusy=false}
+}
 
 let scanRunning=false,scanTimer=null,lastScanSignals=[];
 const SIGNAL_HISTORY_KEY="bfai-signal-outcomes-v1";
@@ -196,9 +225,9 @@ function saveSignalHistory(){try{pruneSignalHistory();localStorage.setItem(SIGNA
 function renderSignalHistory(){const el=$("signalHistoryList");if(!el)return;const counts={OPEN:signalHistory.filter(x=>x.status==="OPEN").length,TP:signalHistory.filter(x=>x.status==="TP").length,SL:signalHistory.filter(x=>x.status==="SL").length,AMBIGUOUS:signalHistory.filter(x=>x.status==="AMBIGUOUS").length};$("historyStatus").textContent=counts.OPEN+" OPEN · "+counts.TP+" TP · "+counts.SL+" SL · "+counts.AMBIGUOUS+" CHECK";if(!signalHistory.length){el.textContent="No signals recorded yet. Run a complete scan to record the next confirmed signals.";return}el.innerHTML=signalHistory.slice(0,50).map(q=>{const state={OPEN:"OPEN · TRACKING",TP:"PROFIT · TAKE PROFIT HIT",SL:"LOSS · STOP LOSS HIT",AMBIGUOUS:"CHECK · TP AND SL IN SAME 1m CANDLE"}[q.status]||"UNVERIFIED";const col=q.status==="TP"?"#52f0c0":q.status==="SL"?"#ff789e":"#c5a6ff";const pnl=q.pnlPct==null?"—":(q.pnlPct>=0?"+":"")+q.pnlPct.toFixed(3)+"%";return '<div class="newsitem" style="display:block;text-align:left;border-left:4px solid '+col+';padding:12px;margin:8px 0"><b>'+q.symbol+' · '+q.side+'</b><div>'+state+'</div><div>Signal date & time: '+new Date(q.createdAt).toLocaleString()+'</div><div>Entry '+fmt(q.entry,8)+' · SL '+fmt(q.stop,8)+' · TP '+fmt(q.target,8)+'</div><div>Estimated price P/L: '+pnl+(q.closedAt?' · Closed: '+new Date(q.closedAt).toLocaleString():'')+'</div></div>'}).join("")}
 function recordConfirmedSignals(items){
  for(const q of items){
-  const key=q.symbol+"|"+q.side+"|"+q.closedTime;
+  const key=q.symbol+"|"+q.side+"|"+q.closedTime+"|"+q.timeframe;
   if(signalHistory.some(x=>x.key===key))continue;
-  const entryTime=Number(q.closedTime)*1000+15*60*1000;
+  const intervalMs=(q.timeframe==="5m"?5:15)*60*1000;const entryTime=Number(q.closedTime)*1000+intervalMs;
   signalHistory.unshift({key,symbol:q.symbol,side:q.side,entry:q.price,stop:q.stop,target:q.target,createdAt:entryTime,lastCheckedAt:entryTime,status:"OPEN",pnlPct:null,entryCandleTime:Number(q.closedTime)});
  }
  signalHistory=signalHistory.slice(0,250);saveSignalHistory();renderSignalHistory();
@@ -252,8 +281,8 @@ function detectLiquiditySetup(candles,levels,side){
      const broken=swingHigh;
      for(let k=j+1;k<=Math.min(j+4,n);k++){
       if(a[k].low<=broken*1.0015&&a[k].close>broken){
-       const risk=a[k].close-a[i].low;if(risk<=0)continue;
-       return {side,level:level.name,levelPrice:level.price,sweepTime:a[i].time,sweepWick:a[i].low,shiftTime:a[j].time,shiftLevel:broken,retestTime:a[k].time,entry:a[k].close,stop:a[i].low-risk*0.03,target:a[k].close+2*risk,rr:2,triggerTime:a[k].time};
+       const risk=a[k].close-a[i].low;if(risk<=0)continue;const stop=a[i].low-risk*0.03,actualRisk=a[k].close-stop;if(actualRisk<=0)continue;
+       return {side,level:level.name,levelPrice:level.price,sweepTime:a[i].time,sweepWick:a[i].low,shiftTime:a[j].time,shiftLevel:broken,retestTime:a[k].time,entry:a[k].close,stop,target:a[k].close+2*actualRisk,rr:2,triggerTime:a[k].time};
       }
      }
     }
@@ -264,8 +293,8 @@ function detectLiquiditySetup(candles,levels,side){
      const broken=swingLow;
      for(let k=j+1;k<=Math.min(j+4,n);k++){
       if(a[k].high>=broken*0.9985&&a[k].close<broken){
-       const risk=a[i].high-a[k].close;if(risk<=0)continue;
-       return {side,level:level.name,levelPrice:level.price,sweepTime:a[i].time,sweepWick:a[i].high,shiftTime:a[j].time,shiftLevel:broken,retestTime:a[k].time,entry:a[k].close,stop:a[i].high+risk*0.03,target:a[k].close-2*risk,rr:2,triggerTime:a[k].time};
+       const risk=a[i].high-a[k].close;if(risk<=0)continue;const stop=a[i].high+risk*0.03,actualRisk=stop-a[k].close;if(actualRisk<=0)continue;
+       return {side,level:level.name,levelPrice:level.price,sweepTime:a[i].time,sweepWick:a[i].high,shiftTime:a[j].time,shiftLevel:broken,retestTime:a[k].time,entry:a[k].close,stop,target:a[k].close-2*actualRisk,rr:2,triggerTime:a[k].time};
       }
      }
     }
@@ -276,9 +305,11 @@ function detectLiquiditySetup(candles,levels,side){
 }
 function makeLiquidityLevels(day,ltf){
  const levels=[];
- if(day.length>=2){const p=day.at(-2);levels.push({name:"PDH",price:p.high},{name:"PDL",price:p.low})}
- const today=ltf.filter(x=>x.closed&&new Date(x.time*1000).getUTCHours()<8&&new Date(x.time*1000).getUTCDate()===new Date().getUTCDate());
- if(today.length>=12){levels.push({name:"ASIA HIGH",price:Math.max(...today.map(x=>x.high))},{name:"ASIA LOW",price:Math.min(...today.map(x=>x.low))})}
+ if(day.length>=1){const previousDay=day.at(-1);levels.push({name:"PDH",price:previousDay.high},{name:"PDL",price:previousDay.low})}
+ const now=new Date(),todayStart=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())/1000;
+ const asiaSessionComplete=now.getUTCHours()>=8;
+ const asia=ltf.filter(x=>x.closed&&x.time>=todayStart&&x.time<todayStart+8*60*60);
+ if(asiaSessionComplete&&asia.length>=12){levels.push({name:"ASIA HIGH",price:Math.max(...asia.map(x=>x.high))},{name:"ASIA LOW",price:Math.min(...asia.map(x=>x.low))})}
  return levels;
 }
 async function scanAllPairs(){
@@ -311,14 +342,19 @@ async function scanAllPairs(){
   }catch(e){scanErrors++;console.warn("Liquidity scan failed",symbol,e)}done++;if(done%10===0||done===ranked.length){count.textContent=done+" / "+ranked.length;result.textContent="Liquidity structure scan · "+done+"/"+ranked.length+" high-volume pairs · setups "+confirmed.length+" · data errors "+scanErrors}}
   }
   await Promise.all(Array.from({length:5},worker));
-  confirmed.sort((a,b)=>b.triggerTime-a.triggerTime);lastScanSignals=confirmed;
-  if(scanErrors===0&&confirmed.length)recordConfirmedSignals(confirmed.map(q=>({...q,price:q.entry,closedTime:q.triggerTime,stop:q.stop,target:q.target})));
+  const nowSec=Date.now()/1000;
+  const isFresh=(q,minutes)=>q&&nowSec-(q.triggerTime+minutes*60)<=minutes*120;
+  confirmed=confirmed.filter(q=>isFresh(q,q.timeframe==="5m"?5:15));
+  // Prefer the freshest fully closed retest; use 15m as the tie-breaker.
+  confirmed.sort((a,b)=>b.triggerTime-a.triggerTime||((b.timeframe==="15m"?1:0)-(a.timeframe==="15m"?1:0)));
+  const selected=confirmed[0]||null;lastScanSignals=selected?[selected]:[];
+  if(scanErrors===0&&selected)recordConfirmedSignals([{...selected,price:selected.entry,closedTime:selected.triggerTime}]);
   count.textContent=done+" / "+ranked.length+" liquid pairs";time.textContent=new Date().toLocaleTimeString();
-  if(scanErrors){badge.textContent="INCOMPLETE · WAIT";best.textContent="NO VERIFIED SIGNAL";result.textContent=scanErrors+" pair data requests failed. No signals published from an incomplete scan.";list.innerHTML="";return}
-  if(!confirmed.length){badge.textContent="NO TRADE";best.textContent="WAIT FOR SWEEP";result.textContent="No complete sweep → structure shift → retest setup with aligned 1H and 4H bias. No trade is safer than chasing.";list.innerHTML="";return}
-  const q=confirmed[0];badge.textContent=confirmed.length+" SETUPS";badge.className="forecastbadge up";best.textContent=q.symbol+" "+q.side;
-  result.textContent="Liquidity "+q.level+" sweep → MSS close → retest confirmed on "+q.timeframe+". Entry "+fmt(q.entry,6)+" · SL "+fmt(q.stop,6)+" · TP2 1:2 "+fmt(q.target,6)+".";
-  list.innerHTML=confirmed.slice(0,15).map((q,i)=>'<button class="newsitem" data-idx="'+i+'">'+q.symbol+" · "+q.side+" · "+q.timeframe+" · "+q.level+" sweep · Entry "+fmt(q.entry,6)+" · SL "+fmt(q.stop,6)+" · TP "+fmt(q.target,6)+"</button>").join("");
+  if(scanErrors){badge.textContent="INCOMPLETE · WAIT";best.textContent="NO VERIFIED SIGNAL";result.textContent=scanErrors+" pair data requests failed. No signal is published from an incomplete market scan.";list.innerHTML="";return}
+  if(!selected){badge.textContent="NO TRADE";best.textContent="WAIT FOR SWEEP";result.textContent="No fresh complete sweep → MSS/CHoCH → retest setup with aligned 1H and 4H bias. No trade is safer than chasing.";list.innerHTML="";return}
+  const q=selected;badge.textContent="1 BEST SETUP";badge.className="forecastbadge up";best.textContent=q.symbol+" "+q.side;
+  result.textContent="Best fresh setup: "+q.level+" sweep → MSS/CHoCH close → retest on "+q.timeframe+". Entry "+fmt(q.entry,6)+" · SL "+fmt(q.stop,6)+" · TP 1:2 "+fmt(q.target,6)+".";
+  list.innerHTML='<button class="newsitem" data-idx="0">'+q.symbol+" · "+q.side+" · "+q.timeframe+" · "+q.level+" sweep · Entry "+fmt(q.entry,6)+" · SL "+fmt(q.stop,6)+" · TP "+fmt(q.target,6)+"</button>";
   list.querySelectorAll("button[data-idx]").forEach(b=>b.addEventListener("click",()=>{const q=lastScanSignals[Number(b.dataset.idx)];if(!q)return;const payload={symbol:q.symbol,side:q.side,entry:q.entry,stop:q.stop,target:q.target,time:q.triggerTime,setup:"Liquidity Sweep + MSS + Retest",timeframe:q.timeframe,liquidityLevel:q.level,liquidityPrice:q.levelPrice,sweepWick:q.sweepWick,shiftLevel:q.shiftLevel,rr:q.rr};try{sessionStorage.setItem("bfai-selected-signal",JSON.stringify(payload))}catch(e){}const p=new URLSearchParams(payload);location.assign("./analysis.html?"+p.toString())}));
  }catch(e){badge.textContent="SCAN ERROR";result.textContent="Scanner unavailable: "+e.message+" · WAIT for complete data."}
  finally{scanRunning=false}
