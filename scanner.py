@@ -27,7 +27,7 @@ from urllib3.util.retry import Retry
 BASE = (os.getenv("BINANCE_FUTURES_API_BASE") or "https://fapi.binance.com").rstrip("/")
 TIMEOUT = 15
 MAX_WORKERS = 8
-LIMIT = 500
+LIMIT = 120
 MIN_QUOTE_VOLUME = float(os.getenv("MIN_QUOTE_VOLUME_USDT", "10000000"))
 TIMEFRAMES = ("5m", "15m")
 INTERVAL_MS = {"5m": 300000, "15m": 900000, "1h": 3600000, "4h": 14400000, "1d": 86400000}
@@ -234,9 +234,10 @@ def _pivot_levels(frame, before_index, kind, lookback=40, swing=2):
     return found
 
 
-def session_levels(symbol):
+def session_levels(symbol, hourly=None):
     daily = get_candles(symbol, "1d", 10)
-    hourly = get_candles(symbol, "1h", 36)
+    if hourly is None:
+        hourly = get_candles(symbol, "1h", 36)
     if daily is None or len(daily) < 2 or hourly is None:
         return None
     previous_day = daily.iloc[-1]
@@ -335,7 +336,7 @@ def analyze_symbol(symbol, quote_volume):
     bias_4h = market_structure_bias(frames["4h"])
     if bias_1h not in ("BULLISH", "BEARISH") or bias_1h != bias_4h:
         return None
-    levels = session_levels(symbol)
+    levels = session_levels(symbol, frames["1h"])
     if not levels:
         raise RuntimeError("PDH/PDL or Asia session data unavailable")
     candidates = []
