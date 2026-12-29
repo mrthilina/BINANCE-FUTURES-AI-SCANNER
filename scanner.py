@@ -461,7 +461,8 @@ def main():
                   "candidate_count": 0, "analysis_error_count": 1, "signals": [],
                   "mode": "Public market data only; manual execution; no orders placed."}
         output.write_text(json.dumps(failed, indent=2), encoding="utf-8")
-        raise
+        print(failed["error"])
+        return
 
     try:
         NEWS_ITEMS, errors = load_news()
