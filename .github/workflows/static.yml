@@ -79,4 +79,4 @@ jobs:
             -X POST "https://binance-futures-ai-scanner-mrthilina.vercel.app/api/push/notify" \
             -H "Authorization: Bearer $PUSH_API_SECRET" \
             -H "Content-Type: application/json" \
-            --data-binary @web/data/latest.json
+            --data-binary @web/data/latest.json || echo "Push dispatch failed; Pages deployment is still complete."
