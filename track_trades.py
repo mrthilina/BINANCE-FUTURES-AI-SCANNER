@@ -102,6 +102,11 @@ def evaluate_trade(trade, frame):
             trade["outcome_note"] = "TP" + str(i) + " level touched by a completed 15m candle; actual fill is not verified."
         trade["last_checked_ms"] = ts
         trade["last_checked_at_utc"] = dt.datetime.fromtimestamp((ts + 900000) / 1000, dt.timezone.utc).isoformat(timespec="seconds")
+        if "1" in hits and trade.get("tp2") is None and trade.get("tp3") is None:
+            trade["status"] = "TP1_HIT"
+            trade["exit_reference"] = trade.get("tp1")
+            trade["closed_at_utc"] = dt.datetime.fromtimestamp((ts + 900000) / 1000, dt.timezone.utc).isoformat(timespec="seconds")
+            break
         if "3" in hits:
             trade["status"] = "TP3_HIT"
             trade["exit_reference"] = trade.get("tp3")
@@ -157,7 +162,7 @@ def main():
 
     # Update every still-open historical signal, even when the latest scan is NO TRADE.
     for trade in trades:
-        if trade.get("status") in ("OPEN", "TP1_HIT", "TP2_HIT"):
+        if trade.get("status") in ("OPEN", "TP1_HIT", "TP2_HIT") and not trade.get("closed_at_utc"):
             try:
                 frame = fetch_closed_candles(trade["symbol"])
                 evaluate_trade(trade, frame)
@@ -171,6 +176,7 @@ def main():
         still_active = any(
             t.get("signal_identity") == current_identity
             and t.get("status") in ("OPEN", "TP1_HIT", "TP2_HIT")
+            and not t.get("closed_at_utc")
             for t in trades
         )
         if not still_active:
