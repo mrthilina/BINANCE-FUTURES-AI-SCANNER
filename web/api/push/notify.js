@@ -27,7 +27,7 @@ module.exports = async function handler(req, res) {
     }
 
     webpush.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
-    const origin = "https://binance-futures-ai-scanner-mrthilina.vercel.app";
+    const dashboardOrigin = "https://mrthilina.github.io/BINANCE-FUTURES-AI-SCANNER";
     let dedupeKey;
     let message;
 
@@ -43,7 +43,7 @@ module.exports = async function handler(req, res) {
       message = JSON.stringify({
         title: "Daily BTC · " + bias,
         body: levels + " | 1D " + (payload.trend_1d || "—") + " · 4H " + (payload.trend_4h || "—") + " · 1H " + (payload.trend_1h || "—"),
-        url: origin + "/"
+        url: dashboardOrigin + "/"
       });
       dedupeKey = payload.report_date_utc;
     } else if (signal) {
@@ -53,11 +53,10 @@ module.exports = async function handler(req, res) {
       message = JSON.stringify({
         title: (signal.side || "NEW") + " · " + (signal.symbol || "Binance Futures signal"),
         body: "Entry " + (signal.entry_reference ?? "—") + " | SL " + (signal.stop_loss ?? "—") + " | TP1 " + (signal.tp1 ?? "—"),
-        url: origin + "/",
-        image: signal.chart_url ? new URL(signal.chart_url, origin + "/").href : undefined
+        url: dashboardOrigin + "/",
+        image: signal.chart_url ? new URL(signal.chart_url, dashboardOrigin + "/").href : undefined
       });
       dedupeKey = key;
-      await writeJson("push/last-signal.json", { key, notifiedAt: new Date().toISOString() });
     } else {
       const previous = await readJson("push/last-signal.json", { key: "" });
       if (previous.key) await writeJson("push/last-signal.json", { key: "" });
