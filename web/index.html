@@ -312,8 +312,8 @@ function structureBias(candles){
  const highs=[],lows=[];
  for(let i=2;i<a.length-2;i++){
   const x=a[i];
-  if(x.high>a[i-1].high&&x.high>=a[i-2].high&&x.high>a[i+1].high&&x.high>=a[i+2].high)highs.push(x.high);
-  if(x.low<a[i-1].low&&x.low<=a[i-2].low&&x.low<a[i+1].low&&x.low<=a[i+2].low)lows.push(x.low);
+  if(x.high>=Math.max(a[i-2].high,a[i-1].high,a[i+1].high,a[i+2].high))highs.push(x.high);
+  if(x.low<=Math.min(a[i-2].low,a[i-1].low,a[i+1].low,a[i+2].low))lows.push(x.low);
  }
  if(highs.length<2||lows.length<2)return "NEUTRAL";
  const hh=highs.at(-1)>highs.at(-2),lh=highs.at(-1)<highs.at(-2);
