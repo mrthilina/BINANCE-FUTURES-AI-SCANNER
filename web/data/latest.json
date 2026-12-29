@@ -1,7 +1,8 @@
 {
   "source": "BINANCE_USDM_FUTURES",
-  "scan_status": "NOT_RUN",
-  "scan_time_utc": null,
+  "scan_status": "FAILED",
+  "scan_time_utc": "2026-12-29T21:01:25+00:00",
+  "error": "RuntimeError: Binance USDⓈ-M Futures returned HTTP 451 from this runner region. Server-side market data is unavailable here; no proxy or VPN bypass is attempted.",
   "news_status": "NOT_CHECKED",
   "news_feed_status": {},
   "symbols_scanned": 0,
@@ -11,5 +12,5 @@
   "analysis_errors": [],
   "signals": [],
   "news_items": [],
-  "mode": "Waiting for the first scheduled Binance USDⓈ-M Futures scan. Legacy OKX snapshot intentionally cleared."
+  "mode": "Binance Futures server scan unavailable from the GitHub Actions runner region (HTTP 451). No orders are placed."
 }
