@@ -120,7 +120,7 @@ def main():
     trades = history.get("trades", [])
     if not isinstance(trades, list):
         trades = []
-    # Drop legacy OKX-format records; only Binance USDT symbols belong in this journal.
+    # Keep only valid Binance USDⓈ-M USDT perpetual symbols in this journal.
     trades = [t for t in trades if re.fullmatch(r"[A-Z0-9]{2,20}USDT", str(t.get("symbol", "")))]
 
     signals = latest.get("signals", []) if isinstance(latest.get("signals"), list) else []
