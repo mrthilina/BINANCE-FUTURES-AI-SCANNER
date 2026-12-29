@@ -58,9 +58,12 @@ module.exports = async function handler(req, res) {
       });
       dedupeKey = key;
     } else {
+      if (payload.scan_status !== "COMPLETE") {
+        return res.status(200).json({ ok: true, sent: 0, reason: "Incomplete scan; notification dedupe retained" });
+      }
       const previous = await readJson("push/last-signal.json", { key: "" });
       if (previous.key) await writeJson("push/last-signal.json", { key: "" });
-      return res.status(200).json({ ok: true, sent: 0, reason: "No qualified signal" });
+      return res.status(200).json({ ok: true, sent: 0, reason: "Complete scan with no qualified signal" });
     }
 
     let sent = 0;
