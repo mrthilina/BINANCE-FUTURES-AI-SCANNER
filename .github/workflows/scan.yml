@@ -70,7 +70,7 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v5
 
-      - name: Send Binance signal push notification
+      - name: Send Binance signal push notification (OIDC)
         run: |
           OIDC_TOKEN=$(curl --silent --show-error --get "$ACTIONS_ID_TOKEN_REQUEST_URL" \
             -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
