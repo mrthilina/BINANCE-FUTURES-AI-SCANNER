@@ -1,34 +1,9 @@
 {
-  "status": "COMPLETE",
-  "symbol": "BTC-USDT-SWAP",
-  "bias": "NO TRADE",
-  "reason": "A high-risk headline was detected; wait for conditions to settle.",
-  "price_reference": 49167.3,
-  "entry_reference": null,
-  "stop_loss": null,
-  "tp1": null,
-  "tp2": null,
-  "tp3": null,
-  "support_20d": 42466.4,
-  "resistance_20d": 51126.6,
-  "rsi_1h": 60.69,
-  "atr_4h": 805.14,
-  "trend_1d": "BEARISH",
-  "trend_4h": "BULLISH",
-  "trend_1h": "NEUTRAL",
-  "news_status": "AVAILABLE",
-  "news_feed_status": {
-    "CoinDesk": "AVAILABLE",
-    "Cointelegraph": "AVAILABLE",
-    "The Block": "AVAILABLE"
-  },
-  "news_headlines": [
-    "Zcash jumps 5% as bitcoin, ether and SOL climb with Asian chip stocks",
-    "Bitcoin's quantum upgrade needs wallet rules, and now it has a draft",
-    "Crypto, tokenized assets could be coming to a brokerage account near you under SEC proposal"
-  ],
-  "news_high_risk": true,
-  "report_date_utc": "2026-12-29",
-  "updated_at_utc": "2026-12-29T05:44:51+00:00",
-  "mode": "Analysis only; manual execution; no orders placed."
+  "status": "NOT_RUN",
+  "source": "BINANCE_USDM_FUTURES",
+  "symbol": "BTCUSDT",
+  "bias": "WAITING",
+  "reason": "Waiting for the first Binance BTC daily market-context report.",
+  "updated_at_utc": null,
+  "report_date_utc": null
 }
