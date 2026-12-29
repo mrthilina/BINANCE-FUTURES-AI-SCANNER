@@ -36,8 +36,8 @@ The repository is **public**, so never commit credentials, private user data, AP
 
 Background push notifications require all of the following:
 - A Vercel deployment serving the `web/api/push` functions and `web/lib/push-store.js` (configure the Vercel project root as `web`).
-- Vercel environment variables: `PUSH_API_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`.
-- GitHub Actions secret `PUSH_API_SECRET` with the same value as the Vercel variable.
+- Vercel environment variables: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, and `BLOB_READ_WRITE_TOKEN`.
+- GitHub Actions authenticates to the push endpoint using its signed OIDC identity; no shared API secret is required.
 - The user must subscribe the device using **Enable Signal Alerts**. On iPhone, install the site from Safari using Share → Add to Home Screen, then open the installed web app and grant notification permission.
 
 Optional email alerts require GitHub Actions Secrets:
