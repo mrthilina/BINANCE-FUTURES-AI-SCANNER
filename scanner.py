@@ -172,6 +172,8 @@ def get_candles(symbol, interval, limit=LIMIT):
         rows.append({"open_time": int(item[0]), "open": float(item[1]), "high": float(item[2]),
                      "low": float(item[3]), "close": float(item[4]), "volume": float(item[5]),
                      "quote_volume": float(item[7]), "close_time": int(item[6])})
+    if not rows:
+        return None
     frame = pd.DataFrame(rows).sort_values("open_time").reset_index(drop=True)
     minimum = 55 if interval in ("5m", "15m") else 30 if interval in ("1h", "4h") else 2
     return frame if len(frame) >= minimum else None
