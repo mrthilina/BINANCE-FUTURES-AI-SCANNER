@@ -16,7 +16,7 @@ on:
       - "web/**/*.html"
       - "web/**/*.css"
       - "web/api/**"
-      - ".github/workflows/validate.yml"
+      - ".github/workflows/*.yml"
 
 permissions:
   contents: read
