@@ -201,20 +201,54 @@ def main():
         max_dd = max(max_dd, (peak - equity) / peak if peak else 0)
     wins = sum(x > 0 for x in returns)
     losses = sum(x < 0 for x in returns)
+    positive = sum(x for x in returns if x > 0)
+    negative = sum(x for x in returns if x < 0)
+    profit_factor = positive / abs(negative) if negative < 0 else ("infinite_no_losses" if positive > 0 else None)
+    max_loss_streak = loss_streak = 0
+    for value in returns:
+        loss_streak = loss_streak + 1 if value < 0 else 0
+        max_loss_streak = max(max_loss_streak, loss_streak)
+    by_symbol = {}
+    for symbol in sorted({trade["symbol"] for trade in all_trades}):
+        values = [trade["net_return_pct"] for trade in all_trades if trade["symbol"] == symbol]
+        by_symbol[symbol] = {
+            "trades": len(values),
+            "net_positive": sum(value > 0 for value in values),
+            "net_negative": sum(value < 0 for value in values),
+            "mean_net_return_pct": round(sum(values) / len(values), 4) if values else None
+        }
     report = {
         "report_type": "BINANCE_USDM_15M_SWEEP_MSS_RETEST_BACKTEST",
+        "status": "COMPLETE",
         "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "exchange": "Binance USDⓈ-M Futures",
-        "symbols_tested": [x[0] for x in universe],
+        "symbols": [item[0] for item in universe],
+        "symbols_tested": [item[0] for item in universe],
+        "lookback": f"up to {LOOKBACK_DAYS} days of completed 15m candles",
         "days_requested": LOOKBACK_DAYS,
+        "first_trade_utc": all_trades[0]["entry_time_utc"] if all_trades else None,
+        "last_trade_utc": all_trades[-1]["entry_time_utc"] if all_trades else None,
         "timeframe": "15m only",
         "strategy": "PDH/PDL or Asia sweep → MSS/CHoCH → retest; 1H/4H structure alignment; stop beyond sweep wick; 2R target.",
-        "trades": len(all_trades), "wins": wins, "losses": losses,
+        "trades": len(all_trades),
+        "wins": wins,
+        "losses": losses,
+        "breakeven": len(all_trades) - wins - losses,
         "win_rate_pct": round(wins / len(all_trades) * 100, 2) if all_trades else None,
+        "profit_factor_net": round(profit_factor, 3) if isinstance(profit_factor, (int, float)) else profit_factor,
+        "average_net_trade_pct": round(sum(x["net_return_pct"] for x in all_trades) / len(all_trades), 4) if all_trades else None,
         "net_compounded_return_pct": round((equity - 1) * 100, 2),
         "max_drawdown_pct": round(max_dd * 100, 2),
-        "fee_per_side_pct": FEE_PER_SIDE * 100,
+        "max_consecutive_net_losses": max_loss_streak,
+        "fees_per_side_pct": FEE_PER_SIDE * 100,
         "slippage_per_side_pct": SLIPPAGE_PER_SIDE * 100,
+        "execution_assumptions": [
+            "Entry assumed at the next 15m candle open after the completed retest candle.",
+            "One 2R target and the sweep-wick stop are used.",
+            "If stop and target touch in one candle, stop is counted first.",
+            "Estimated fees and fixed slippage are charged on entry and exit."
+        ],
+        "symbols_breakdown": by_symbol,
         "errors": errors,
         "limitations": [
             "15m replay only; 5m entries are not included.",
