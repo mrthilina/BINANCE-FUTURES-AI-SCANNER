@@ -37,8 +37,8 @@ module.exports = async function handler(req, res) {
         return res.status(200).json({ ok: true, sent: 0, reason: "BTC daily report already sent" });
       }
       const bias = payload.bias || "NO TRADE";
-      const levels = bias === "NO TRADE"
-        ? "Reference " + (payload.price_reference ?? "—") + " | No entry setup"
+      const levels = payload.entry_reference == null
+        ? "Reference " + (payload.price_reference ?? "—") + " | Support " + (payload.support_20d ?? "—") + " | Resistance " + (payload.resistance_20d ?? "—")
         : "Entry " + (payload.entry_reference ?? "—") + " | SL " + (payload.stop_loss ?? "—") + " | TP1 " + (payload.tp1 ?? "—");
       message = JSON.stringify({
         title: "Daily BTC · " + bias,
