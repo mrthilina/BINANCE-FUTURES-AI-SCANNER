@@ -267,6 +267,22 @@ async function checkSignalOutcomes(){
  }finally{outcomeCheckBusy=false}
 }
 
+function structureBias(candles){
+ const a=candles.filter(x=>x.closed);
+ if(a.length<20)return "NEUTRAL";
+ const highs=[],lows=[];
+ for(let i=2;i<a.length-2;i++){
+  const x=a[i];
+  if(x.high>a[i-1].high&&x.high>=a[i-2].high&&x.high>a[i+1].high&&x.high>=a[i+2].high)highs.push(x.high);
+  if(x.low<a[i-1].low&&x.low<=a[i-2].low&&x.low<a[i+1].low&&x.low<=a[i+2].low)lows.push(x.low);
+ }
+ if(highs.length<2||lows.length<2)return "NEUTRAL";
+ const hh=highs.at(-1)>highs.at(-2),lh=highs.at(-1)<highs.at(-2);
+ const hl=lows.at(-1)>lows.at(-2),ll=lows.at(-1)<lows.at(-2);
+ if(hh&&hl)return "BULLISH";
+ if(lh&&ll)return "BEARISH";
+ return "NEUTRAL";
+}
 function detectLiquiditySetup(candles,levels,side){
  const a=candles.filter(x=>x.closed);if(a.length<30)return null;
  const n=a.length-1,from=Math.max(10,n-12);
@@ -321,6 +337,7 @@ async function scanAllPairs(){
   const symbols=info.symbols.filter(x=>x.status==="TRADING"&&x.contractType==="PERPETUAL"&&x.quoteAsset==="USDT").map(x=>x.symbol);
   const tickers=await api("/fapi/v1/ticker/24hr"),volumes=new Map(tickers.map(x=>[x.symbol,+x.quoteVolume||0]));
   const ranked=symbols.filter(x=>(volumes.get(x)||0)>=10000000).sort((a,b)=>(volumes.get(b)||0)-(volumes.get(a)||0)).slice(0,100);
+  if(!ranked.length)throw new Error("No USDT perpetual pairs passed the $10M 24h quote-volume filter.");
   let done=0,confirmed=[],cursor=0,scanErrors=0;
   async function worker(){while(cursor<ranked.length){const symbol=ranked[cursor++];try{
    const [r5,r15,r1h,r4h,rd]=await Promise.all([
@@ -331,13 +348,13 @@ async function scanAllPairs(){
     api("/fapi/v1/klines?symbol="+symbol+"&interval=1d&limit=3")
    ]);
    const c5=r5.map(parseKline).filter(x=>x.closed),c15=r15.map(parseKline).filter(x=>x.closed),h1=r1h.map(parseKline).filter(x=>x.closed),h4=r4h.map(parseKline).filter(x=>x.closed),day=rd.map(parseKline).filter(x=>x.closed);
-   if(c5.length<30||c15.length<30||h1.length<50||h4.length<50||day.length<2)continue;
-   const h1v=h1.map(x=>x.close),h4v=h4.map(x=>x.close),h1up=h1.at(-1).close>ema(h1v,20).at(-1),h1dn=h1.at(-1).close<ema(h1v,20).at(-1),h4up=h4.at(-1).close>ema(h4v,20).at(-1),h4dn=h4.at(-1).close<ema(h4v,20).at(-1);
+   if(c5.length<30||c15.length<30||h1.length<50||h4.length<50||day.length<1){done++;if(done%10===0||done===ranked.length){count.textContent=done+" / "+ranked.length;result.textContent="Liquidity structure scan · "+done+"/"+ranked.length+" high-volume pairs · setups "+confirmed.length+" · data errors "+scanErrors}continue;}
+   const h1Bias=structureBias(h1),h4Bias=structureBias(h4),h1up=h1Bias==="BULLISH",h1dn=h1Bias==="BEARISH",h4up=h4Bias==="BULLISH",h4dn=h4Bias==="BEARISH";
    const levels=makeLiquidityLevels(day,c5);
    const allLevels=[...levels];
    const long5=detectLiquiditySetup(c5,allLevels,"LONG"),short5=detectLiquiditySetup(c5,allLevels,"SHORT"),long15=detectLiquiditySetup(c15,allLevels,"LONG"),short15=detectLiquiditySetup(c15,allLevels,"SHORT");
-   const picks=[long5,long15].filter(Boolean).filter(q=>h1up&&h4up).map(q=>({...q,symbol,timeframe:q===long5?"5m":"15m",score:8,quoteVolume:volumes.get(symbol),hourlyBias:"BULLISH",fourHourBias:"BULLISH"}));
-   const shorts=[short5,short15].filter(Boolean).filter(q=>h1dn&&h4dn).map(q=>({...q,symbol,timeframe:q===short5?"5m":"15m",score:8,quoteVolume:volumes.get(symbol),hourlyBias:"BEARISH",fourHourBias:"BEARISH"}));
+   const picks=[long5,long15].filter(Boolean).filter(q=>h1up&&h4up).map(q=>({...q,symbol,timeframe:q===long5?"5m":"15m",score:8,quoteVolume:volumes.get(symbol),hourlyBias:h1Bias,fourHourBias:h4Bias}));
+   const shorts=[short5,short15].filter(Boolean).filter(q=>h1dn&&h4dn).map(q=>({...q,symbol,timeframe:q===short5?"5m":"15m",score:8,quoteVolume:volumes.get(symbol),hourlyBias:h1Bias,fourHourBias:h4Bias}));
    confirmed.push(...picks,...shorts);
   }catch(e){scanErrors++;console.warn("Liquidity scan failed",symbol,e)}done++;if(done%10===0||done===ranked.length){count.textContent=done+" / "+ranked.length;result.textContent="Liquidity structure scan · "+done+"/"+ranked.length+" high-volume pairs · setups "+confirmed.length+" · data errors "+scanErrors}}
   }
