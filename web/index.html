@@ -288,35 +288,48 @@ function structureBias(candles){
  if(lh&&ll)return "BEARISH";
  return "NEUTRAL";
 }
+function pivotLevels(a,before,kind,lookback=35,swing=2){
+ const found=[],field=kind==="high"?"high":"low",start=Math.max(swing,before-lookback);
+ for(let i=start;i<before-swing;i++){
+  const value=a[i][field],window=a.slice(i-swing,i+swing+1).map(x=>x[field]);
+  const pivot=kind==="high"?value>=Math.max(...window):value<=Math.min(...window);
+  if(pivot)found.push({index:i,price:value});
+ }
+ return found;
+}
 function detectLiquiditySetup(candles,levels,side){
- const a=candles.filter(x=>x.closed);if(a.length<30)return null;
- const n=a.length-1,from=Math.max(10,n-12);
- for(let i=n-7;i<=n-3;i++){
-  if(i<10)continue;
-  const prior=a.slice(Math.max(0,i-6),i);
-  const swingHigh=Math.max(...prior.map(x=>x.high)),swingLow=Math.min(...prior.map(x=>x.low));
-  for(const level of levels){
-   if(side==="LONG"&&a[i].low<level.price&&a[i].close>level.price){
-    for(let j=i+1;j<=Math.min(i+4,n-1);j++){
-     if(a[j].close<=swingHigh)continue;
-     const broken=swingHigh;
-     for(let k=j+1;k<=Math.min(j+4,n);k++){
-      if(a[k].low<=broken*1.0015&&a[k].close>broken){
-       const risk=a[k].close-a[i].low;if(risk<=0)continue;const stop=a[i].low-risk*0.03,actualRisk=a[k].close-stop;if(actualRisk<=0)continue;
-       return {side,level:level.name,levelPrice:level.price,sweepTime:a[i].time,sweepWick:a[i].low,shiftTime:a[j].time,shiftLevel:broken,retestTime:a[k].time,entry:a[k].close,stop,target:a[k].close+2*actualRisk,rr:2,triggerTime:a[k].time};
-      }
+ const a=candles.filter(x=>x.closed);if(a.length<60||!levels.length)return null;
+ const n=a.length-1,atrValue=atr(a);if(!Number.isFinite(atrValue)||atrValue<=0)return null;
+ for(let retestIndex=n;retestIndex>=Math.max(1,n-1);retestIndex--){
+  const retest=a[retestIndex];
+  for(let sweepIndex=Math.max(20,retestIndex-10);sweepIndex<retestIndex-1;sweepIndex++){
+   const sweep=a[sweepIndex];
+   const pivots=side==="LONG"?pivotLevels(a,sweepIndex,"high"):pivotLevels(a,sweepIndex,"low");
+   if(!pivots.length)continue;
+   const broken=pivots.at(-1).price;
+   for(const level of levels){
+    if(side==="LONG"&&sweep.low<level.price&&sweep.close>level.price){
+     let shiftIndex=-1;
+     for(let j=sweepIndex+1;j<retestIndex;j++){if(a[j].close>broken){shiftIndex=j;break}}
+     if(shiftIndex<0)continue;
+     if(retest.low<=broken*1.001&&retest.close>broken&&retest.close>retest.open){
+      const entry=retest.close,stop=sweep.low-Math.max(atrValue*.10,entry*.0002),risk=entry-stop;
+      if(risk<=0)continue;
+      return {side,level:level.name,levelPrice:level.price,sweepTime:sweep.time,sweepWick:sweep.low,
+       shiftTime:a[shiftIndex].time,shiftLevel:broken,retestTime:retest.time,entry,stop,
+       target:entry+2*risk,rr:2,triggerTime:retest.time};
      }
     }
-   }
-   if(side==="SHORT"&&a[i].high>level.price&&a[i].close<level.price){
-    for(let j=i+1;j<=Math.min(i+4,n-1);j++){
-     if(a[j].close>=swingLow)continue;
-     const broken=swingLow;
-     for(let k=j+1;k<=Math.min(j+4,n);k++){
-      if(a[k].high>=broken*0.9985&&a[k].close<broken){
-       const risk=a[i].high-a[k].close;if(risk<=0)continue;const stop=a[i].high+risk*0.03,actualRisk=stop-a[k].close;if(actualRisk<=0)continue;
-       return {side,level:level.name,levelPrice:level.price,sweepTime:a[i].time,sweepWick:a[i].high,shiftTime:a[j].time,shiftLevel:broken,retestTime:a[k].time,entry:a[k].close,stop,target:a[k].close-2*actualRisk,rr:2,triggerTime:a[k].time};
-      }
+    if(side==="SHORT"&&sweep.high>level.price&&sweep.close<level.price){
+     let shiftIndex=-1;
+     for(let j=sweepIndex+1;j<retestIndex;j++){if(a[j].close<broken){shiftIndex=j;break}}
+     if(shiftIndex<0)continue;
+     if(retest.high>=broken*.999&&retest.close<broken&&retest.close<retest.open){
+      const entry=retest.close,stop=sweep.high+Math.max(atrValue*.10,entry*.0002),risk=stop-entry;
+      if(risk<=0)continue;
+      return {side,level:level.name,levelPrice:level.price,sweepTime:sweep.time,sweepWick:sweep.high,
+       shiftTime:a[shiftIndex].time,shiftLevel:broken,retestTime:retest.time,entry,stop,
+       target:entry-2*risk,rr:2,triggerTime:retest.time};
      }
     }
    }
@@ -330,7 +343,7 @@ function makeLiquidityLevels(day,ltf){
  const now=new Date(),todayStart=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())/1000;
  const asiaSessionComplete=now.getUTCHours()>=8;
  const asia=ltf.filter(x=>x.closed&&x.time>=todayStart&&x.time<todayStart+8*60*60);
- if(asiaSessionComplete&&asia.length>=12){levels.push({name:"ASIA HIGH",price:Math.max(...asia.map(x=>x.high))},{name:"ASIA LOW",price:Math.min(...asia.map(x=>x.low))})}
+ if(asiaSessionComplete&&asia.length>=96){levels.push({name:"ASIA HIGH",price:Math.max(...asia.map(x=>x.high))},{name:"ASIA LOW",price:Math.min(...asia.map(x=>x.low))})}
  return levels;
 }
 async function scanAllPairs(){
@@ -341,7 +354,7 @@ async function scanAllPairs(){
   const info=await api("/fapi/v1/exchangeInfo");
   const symbols=info.symbols.filter(x=>x.status==="TRADING"&&x.contractType==="PERPETUAL"&&x.quoteAsset==="USDT").map(x=>x.symbol);
   const tickers=await api("/fapi/v1/ticker/24hr"),volumes=new Map(tickers.map(x=>[x.symbol,+x.quoteVolume||0]));
-  const ranked=symbols.filter(x=>(volumes.get(x)||0)>=10000000).sort((a,b)=>(volumes.get(b)||0)-(volumes.get(a)||0)).slice(0,100);
+  const ranked=symbols.filter(x=>(volumes.get(x)||0)>=10000000).sort((a,b)=>(volumes.get(b)||0)-(volumes.get(a)||0));
   if(!ranked.length)throw new Error("No USDT perpetual pairs passed the $10M 24h quote-volume filter.");
   let done=0,confirmed=[],cursor=0,scanErrors=0;
   async function worker(){while(cursor<ranked.length){const symbol=ranked[cursor++];try{
