@@ -293,7 +293,7 @@ async function scanAllPairs(){
   let done=0,confirmed=[],cursor=0,scanErrors=0;
   async function worker(){while(cursor<ranked.length){const symbol=ranked[cursor++];try{
    const [r5,r15,r1h,r4h,rd]=await Promise.all([
-    api("/fapi/v1/klines?symbol="+symbol+"&interval=5m&limit=120"),
+    api("/fapi/v1/klines?symbol="+symbol+"&interval=5m&limit=300"),
     api("/fapi/v1/klines?symbol="+symbol+"&interval=15m&limit=100"),
     api("/fapi/v1/klines?symbol="+symbol+"&interval=1h&limit=100"),
     api("/fapi/v1/klines?symbol="+symbol+"&interval=4h&limit=100"),
@@ -312,7 +312,7 @@ async function scanAllPairs(){
   }
   await Promise.all(Array.from({length:5},worker));
   confirmed.sort((a,b)=>b.triggerTime-a.triggerTime);lastScanSignals=confirmed;
-  if(scanErrors===0&&confirmed.length)recordConfirmedSignals(confirmed.map(q=>({...q,price:q.entry,closedTime:q.triggerTime*1000,stop:q.stop,target:q.target})));
+  if(scanErrors===0&&confirmed.length)recordConfirmedSignals(confirmed.map(q=>({...q,price:q.entry,closedTime:q.triggerTime,stop:q.stop,target:q.target})));
   count.textContent=done+" / "+ranked.length+" liquid pairs";time.textContent=new Date().toLocaleTimeString();
   if(scanErrors){badge.textContent="INCOMPLETE · WAIT";best.textContent="NO VERIFIED SIGNAL";result.textContent=scanErrors+" pair data requests failed. No signals published from an incomplete scan.";list.innerHTML="";return}
   if(!confirmed.length){badge.textContent="NO TRADE";best.textContent="WAIT FOR SWEEP";result.textContent="No complete sweep → structure shift → retest setup with aligned 1H and 4H bias. No trade is safer than chasing.";list.innerHTML="";return}
