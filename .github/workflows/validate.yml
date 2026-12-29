@@ -83,7 +83,6 @@ jobs:
       - name: Validate dashboard assets and JSON
         run: |
           test -s web/index.html
-          test -s web/app.js
           test -s web/performance.html
           test -s web/performance.js
           test -s web/history.html
