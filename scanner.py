@@ -173,7 +173,7 @@ def get_candles(symbol, interval, limit=LIMIT):
                      "low": float(item[3]), "close": float(item[4]), "volume": float(item[5]),
                      "quote_volume": float(item[7]), "close_time": int(item[6])})
     frame = pd.DataFrame(rows).sort_values("open_time").reset_index(drop=True)
-    return frame if len(frame) >= 55 else None
+    return frame if len(frame) >= min(55, limit) else None
 
 
 def market_structure_bias(frame, swing=2):
