@@ -50,29 +50,13 @@ jobs:
       - name: Update signal outcome tracker
         run: python track_trades.py
 
-      - name: Publish latest scan, charts and trade history
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/data/latest.json web/data/trade-history.json web/charts/
-          if git diff --cached --quiet; then
-            echo "Published Binance scan data is unchanged."
-          else
-            git commit -m "Publish Binance USD-M Futures scan"
-            git pull --rebase origin main
-            git push origin HEAD:main
-          fi
-
-      - name: Send signal push notification
-        env:
-          PUSH_API_SECRET: ${{ secrets.PUSH_API_SECRET }}
-        run: |
-          if [ -z "$PUSH_API_SECRET" ]; then
-            echo "PUSH_API_SECRET is missing; background push is skipped."
-            exit 0
-          fi
-          curl --silent --show-error --fail-with-body \
-            -X POST "https://binance-futures-ai-scanner-mrthilina.vercel.app/api/push/notify" \
-            -H "Authorization: Bearer $PUSH_API_SECRET" \
-            -H "Content-Type: application/json" \
-            --data-binary @web/data/latest.json
+      - name: Upload Binance scan data for Pages publishing
+        uses: actions/upload-artifact@v4
+        with:
+          name: binance-scan-data
+          path: |
+            web/data/latest.json
+            web/data/trade-history.json
+            web/charts/
+          if-no-files-found: error
+          retention-days: 1
