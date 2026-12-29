@@ -68,15 +68,16 @@ jobs:
 
       - name: Send Binance signal push notification
         if: github.event_name == 'workflow_run'
-        env:
-          PUSH_API_SECRET: ${{ secrets.PUSH_API_SECRET }}
         run: |
-          if [ -z "$PUSH_API_SECRET" ]; then
-            echo "PUSH_API_SECRET is missing; background push is skipped."
+          OIDC_TOKEN=$(curl --silent --show-error --get "$ACTIONS_ID_TOKEN_REQUEST_URL" \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            --data-urlencode "audience=https://binance-futures-ai-scanner-mrthilina.vercel.app" | jq -r '.value // empty')
+          if [ -z "$OIDC_TOKEN" ]; then
+            echo "GitHub Actions OIDC token unavailable; push notification skipped."
             exit 0
           fi
           curl --silent --show-error --fail-with-body \
             -X POST "https://binance-futures-ai-scanner-mrthilina.vercel.app/api/push/notify" \
-            -H "Authorization: Bearer $PUSH_API_SECRET" \
+            -H "Authorization: Bearer $OIDC_TOKEN" \
             -H "Content-Type: application/json" \
             --data-binary @web/data/latest.json || echo "Push dispatch failed; Pages deployment is still complete."
