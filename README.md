@@ -21,6 +21,7 @@ EMA, RSI and MACD are not primary entry conditions. Funding and open interest ar
 - Eligible contracts: active, trading, USDT-quoted perpetual contracts.
 - Liquidity filter: at least 10,000,000 USDT 24h quote volume. This avoids illiquid markets; it is not every listed contract regardless of volume.
 - GitHub Actions runs the server-side scan every 15 minutes (UTC), subject to GitHub scheduling delays, and can be started manually.
+- Each server scan publishes its JSON, trade history and chart images as a short-lived workflow artifact. A separate Pages workflow overlays that artifact onto the site and then dispatches push alerts. Scan results are not committed to `main`, avoiding a Vercel deployment on every 15-minute scan.
 - The dashboard also performs its own browser scan while open. Browser timers may be throttled or paused when the tab/app is suspended or closed; the scheduled server scan is the background source.
 
 ## Dashboard
