@@ -41,6 +41,15 @@ class TradeOutcomeTests(unittest.TestCase):
         self.assertTrue(item["same_candle_sl_tp_ambiguous"])
         self.assertEqual(item["target_hits"], [])
 
+    def test_single_2r_target_closes_signal(self):
+        item = {"side": "LONG", "status": "OPEN", "last_checked_ms": 0,
+                "stop_loss": 95.0, "tp1": 110.0, "tp2": None, "tp3": None,
+                "target_hits": []}
+        evaluate_trade(item, pd.DataFrame([candle(900000, 111.0, 99.0)]))
+        self.assertEqual(item["status"], "TP1_HIT")
+        self.assertEqual(item["exit_reference"], 110.0)
+        self.assertEqual(item["closed_at_utc"], "1970-01-01T00:30:00+00:00")
+
     def test_tp3_closes_trade_at_candle_close(self):
         item = trade()
         evaluate_trade(item, pd.DataFrame([candle(900000, 116.0, 99.0)]))
