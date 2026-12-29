@@ -238,44 +238,89 @@ async function checkSignalOutcomes(){
  }finally{outcomeCheckBusy=false}
 }
 
+function detectLiquiditySetup(candles,levels,side){
+ const a=candles.filter(x=>x.closed);if(a.length<30)return null;
+ const n=a.length-1,from=Math.max(10,n-12);
+ for(let i=n-7;i<=n-3;i++){
+  if(i<10)continue;
+  const prior=a.slice(Math.max(0,i-6),i);
+  const swingHigh=Math.max(...prior.map(x=>x.high)),swingLow=Math.min(...prior.map(x=>x.low));
+  for(const level of levels){
+   if(side==="LONG"&&a[i].low<level.price&&a[i].close>level.price){
+    for(let j=i+1;j<=Math.min(i+4,n-1);j++){
+     if(a[j].close<=swingHigh)continue;
+     const broken=swingHigh;
+     for(let k=j+1;k<=Math.min(j+4,n);k++){
+      if(a[k].low<=broken*1.0015&&a[k].close>broken){
+       const risk=a[k].close-a[i].low;if(risk<=0)continue;
+       return {side,level:level.name,levelPrice:level.price,sweepTime:a[i].time,sweepWick:a[i].low,shiftTime:a[j].time,shiftLevel:broken,retestTime:a[k].time,entry:a[k].close,stop:a[i].low-risk*0.03,target:a[k].close+2*risk,rr:2,triggerTime:a[k].time};
+      }
+     }
+    }
+   }
+   if(side==="SHORT"&&a[i].high>level.price&&a[i].close<level.price){
+    for(let j=i+1;j<=Math.min(i+4,n-1);j++){
+     if(a[j].close>=swingLow)continue;
+     const broken=swingLow;
+     for(let k=j+1;k<=Math.min(j+4,n);k++){
+      if(a[k].high>=broken*0.9985&&a[k].close<broken){
+       const risk=a[i].high-a[k].close;if(risk<=0)continue;
+       return {side,level:level.name,levelPrice:level.price,sweepTime:a[i].time,sweepWick:a[i].high,shiftTime:a[j].time,shiftLevel:broken,retestTime:a[k].time,entry:a[k].close,stop:a[i].high+risk*0.03,target:a[k].close-2*risk,rr:2,triggerTime:a[k].time};
+      }
+     }
+    }
+   }
+  }
+ }
+ return null;
+}
+function makeLiquidityLevels(day,ltf){
+ const levels=[];
+ if(day.length>=2){const p=day.at(-2);levels.push({name:"PDH",price:p.high},{name:"PDL",price:p.low})}
+ const today=ltf.filter(x=>x.closed&&new Date(x.time*1000).getUTCHours()<8&&new Date(x.time*1000).getUTCDate()===new Date().getUTCDate());
+ if(today.length>=12){levels.push({name:"ASIA HIGH",price:Math.max(...today.map(x=>x.high))},{name:"ASIA LOW",price:Math.min(...today.map(x=>x.low))})}
+ return levels;
+}
 async function scanAllPairs(){
  if(scanRunning)return;scanRunning=true;
  const badge=$("scanStatus"),count=$("scanCount"),best=$("scanBest"),time=$("scanTime"),result=$("scanResult"),list=$("scanList");
- badge.textContent="SCANNING";badge.className="forecastbadge";result.textContent="Loading active Binance USDT perpetual contracts and checking closed 15m candles…";
+ badge.textContent="SCANNING";badge.className="forecastbadge";result.textContent="Checking liquid Binance USDT perpetual pairs for liquidity sweeps, structure shifts and retests…";
  try{
   const info=await api("/fapi/v1/exchangeInfo");
   const symbols=info.symbols.filter(x=>x.status==="TRADING"&&x.contractType==="PERPETUAL"&&x.quoteAsset==="USDT").map(x=>x.symbol);
   const tickers=await api("/fapi/v1/ticker/24hr"),volumes=new Map(tickers.map(x=>[x.symbol,+x.quoteVolume||0]));
-  const ranked=symbols.sort((a,b)=>(volumes.get(b)||0)-(volumes.get(a)||0));
-  let done=0,results=[],cursor=0,scanErrors=0;
+  const ranked=symbols.filter(x=>(volumes.get(x)||0)>=10000000).sort((a,b)=>(volumes.get(b)||0)-(volumes.get(a)||0)).slice(0,100);
+  let done=0,confirmed=[],cursor=0,scanErrors=0;
   async function worker(){while(cursor<ranked.length){const symbol=ranked[cursor++];try{
-   const raw=await api("/fapi/v1/klines?symbol="+symbol+"&interval=15m&limit=100"),a=raw.map(parseKline).filter(x=>x.closed);
-   if(a.length>=60){const v=a.map(x=>x.close),x=a.at(-1),e20=ema(v,20).at(-1),e50=ema(v,50).at(-1),r=rsi(v),m=macd(v),d=adx(a),av=atr(a),p=candlePattern(a),volAvg=a.slice(-21,-1).reduce((s,z)=>s+z.volume,0)/20,vol=x.volume/Math.max(volAvg,1e-12);
-    const bull=x.close>e20&&e20>e50&&r>=50&&r<=70&&m.hist>0&&vol>=1.05;
-    const bear=x.close<e20&&e20<e50&&r>=30&&r<=50&&m.hist<0&&vol>=1.05;
-    if((bull||bear)&&volumes.get(symbol)>=10000000)results.push({symbol,side:bull?"LONG":"SHORT",score:6+(vol>=1.5?1:0)+(d.value>=20?1:0),price:x.close,atr:av,volume:vol,quoteVolume:volumes.get(symbol),closedTime:x.time,rsi:r,macdHist:m.hist,adx:d.value,plusDI:d.plus,minusDI:d.minus,ema20:e20,ema50:e50,candle:p.name,volumeAverage:volAvg,high:x.high,low:x.low});
-   }
-  }catch(e){scanErrors++;console.warn("Binance pair scan failed",symbol,e)}done++;if(done%20===0||done===ranked.length){count.textContent=done+" / "+ranked.length;result.textContent="Checking active contracts · "+done+" of "+ranked.length+" · candidates: "+results.length+" · data errors: "+scanErrors;}}}
-  await Promise.all(Array.from({length:8},worker));
-  results.sort((a,b)=>b.score-a.score||b.volume-a.volume);
-  const candidates=results.slice(0,20),confirmed=[];let ix=0;
-  async function confirmWorker(){while(ix<candidates.length){const q=candidates[ix++];try{
-   const raw1h=await api("/fapi/v1/klines?symbol="+q.symbol+"&interval=1h&limit=100");
-   const h=raw1h.map(parseKline).filter(x=>x.closed);if(h.length<60)continue;
-   const v=h.map(x=>x.close),last=h.at(-1),e20=ema(v,20).at(-1),e50=ema(v,50).at(-1),aligned=q.side==="LONG"?last.close>e20&&e20>e50:last.close<e20&&e20<e50;
-   if(!aligned)continue;
-   confirmed.push({...q,hourlyClose:last.close,hourlyEma20:e20,hourlyEma50:e50,hourlyTime:last.time,stop:q.side==="LONG"?q.price-1.5*q.atr:q.price+1.5*q.atr,target:q.side==="LONG"?q.price+3*q.atr:q.price-3*q.atr});
-  }catch(e){scanErrors++;console.warn("Binance 1h confirmation failed",q.symbol,e)}}}
-  await Promise.all(Array.from({length:4},confirmWorker));
-  confirmed.sort((a,b)=>b.score-a.score||b.volume-a.volume);lastScanSignals=confirmed;if(scanErrors===0&&confirmed.length)recordConfirmedSignals(confirmed);
-  count.textContent=ranked.length+" listed";time.textContent=new Date().toLocaleTimeString();
-  if(scanErrors>0){badge.textContent="INCOMPLETE · WAIT";badge.className="forecastbadge";best.textContent="NO VERIFIED SIGNAL";result.textContent="Scan incomplete: "+scanErrors+" or more Binance data requests failed while checking "+ranked.length+" listed contracts. No signal is published from an incomplete scan. Retry when Binance data is stable.";list.innerHTML="";}
-  else if(!confirmed.length){badge.textContent="NO TRADE";badge.className="forecastbadge";best.textContent="NO SETUP";result.textContent="All "+ranked.length+" active USDT perpetual pairs checked. No candidate passed 15m setup and 1H trend confirmation.";list.innerHTML="";}
-  else{const q=confirmed[0];badge.textContent=confirmed.length+" CONFIRMED";badge.className="forecastbadge up";best.textContent=q.symbol+" "+q.side;result.textContent="Best filtered setup: "+q.symbol+" "+q.side+" · 15m + 1H confirmation · Entry "+fmt(q.price,6)+" · SL "+fmt(q.stop,6)+" · TP 2R "+fmt(q.target,6)+".";
-   list.innerHTML=confirmed.slice(0,10).map(q=>'<button class="newsitem" data-symbol="'+q.symbol+'">'+q.symbol+' · '+q.side+' · Entry '+fmt(q.price,6)+' · SL '+fmt(q.stop,6)+' · TP '+fmt(q.target,6)+'</button>').join("");
-    list.querySelectorAll("button[data-symbol]").forEach(b=>b.addEventListener("click",()=>{const q=lastScanSignals.find(x=>x.symbol===b.dataset.symbol);if(!q)return;const payload={symbol:q.symbol,side:q.side,entry:q.price,stop:q.stop,target:q.target,atr:q.atr,rsi:q.rsi,macd:q.macdHist,adx:q.adx,plusDI:q.plusDI,minusDI:q.minusDI,ema20:q.ema20,ema50:q.ema50,volume:q.volume,pattern:q.candle,hourlyClose:q.hourlyClose,hourlyEma20:q.hourlyEma20,hourlyEma50:q.hourlyEma50,time:q.closedTime};try{sessionStorage.setItem("bfai-selected-signal",JSON.stringify(payload))}catch(e){}const params=new URLSearchParams();Object.entries(payload).forEach(([k,v])=>{if(v!==undefined&&v!==null&&Number.isFinite(typeof v==="number"?v:1))params.set(k,String(v));else if(typeof v==="string")params.set(k,v)});location.assign("./analysis.html?"+params.toString())}));
+   const [r5,r15,r1h,r4h,rd]=await Promise.all([
+    api("/fapi/v1/klines?symbol="+symbol+"&interval=5m&limit=120"),
+    api("/fapi/v1/klines?symbol="+symbol+"&interval=15m&limit=100"),
+    api("/fapi/v1/klines?symbol="+symbol+"&interval=1h&limit=100"),
+    api("/fapi/v1/klines?symbol="+symbol+"&interval=4h&limit=100"),
+    api("/fapi/v1/klines?symbol="+symbol+"&interval=1d&limit=3")
+   ]);
+   const c5=r5.map(parseKline).filter(x=>x.closed),c15=r15.map(parseKline).filter(x=>x.closed),h1=r1h.map(parseKline).filter(x=>x.closed),h4=r4h.map(parseKline).filter(x=>x.closed),day=rd.map(parseKline).filter(x=>x.closed);
+   if(c5.length<30||c15.length<30||h1.length<50||h4.length<50||day.length<2)continue;
+   const h1v=h1.map(x=>x.close),h4v=h4.map(x=>x.close),h1up=h1.at(-1).close>ema(h1v,20).at(-1),h1dn=h1.at(-1).close<ema(h1v,20).at(-1),h4up=h4.at(-1).close>ema(h4v,20).at(-1),h4dn=h4.at(-1).close<ema(h4v,20).at(-1);
+   const levels=makeLiquidityLevels(day,c5);
+   const allLevels=[...levels];
+   const long5=detectLiquiditySetup(c5,allLevels,"LONG"),short5=detectLiquiditySetup(c5,allLevels,"SHORT"),long15=detectLiquiditySetup(c15,allLevels,"LONG"),short15=detectLiquiditySetup(c15,allLevels,"SHORT");
+   const picks=[long5,long15].filter(Boolean).filter(q=>h1up&&h4up).map(q=>({...q,symbol,timeframe:q===long5?"5m":"15m",score:8,quoteVolume:volumes.get(symbol),hourlyBias:"BULLISH",fourHourBias:"BULLISH"}));
+   const shorts=[short5,short15].filter(Boolean).filter(q=>h1dn&&h4dn).map(q=>({...q,symbol,timeframe:q===short5?"5m":"15m",score:8,quoteVolume:volumes.get(symbol),hourlyBias:"BEARISH",fourHourBias:"BEARISH"}));
+   confirmed.push(...picks,...shorts);
+  }catch(e){scanErrors++;console.warn("Liquidity scan failed",symbol,e)}done++;if(done%10===0||done===ranked.length){count.textContent=done+" / "+ranked.length;result.textContent="Liquidity structure scan · "+done+"/"+ranked.length+" high-volume pairs · setups "+confirmed.length+" · data errors "+scanErrors}}
   }
- }catch(e){badge.textContent="SCAN ERROR";badge.className="forecastbadge";result.textContent="Scanner unavailable: "+e.message+" · Do not trade on incomplete data."}
+  await Promise.all(Array.from({length:5},worker));
+  confirmed.sort((a,b)=>b.triggerTime-a.triggerTime);lastScanSignals=confirmed;
+  if(scanErrors===0&&confirmed.length)recordConfirmedSignals(confirmed.map(q=>({...q,price:q.entry,closedTime:q.triggerTime*1000,stop:q.stop,target:q.target})));
+  count.textContent=done+" / "+ranked.length+" liquid pairs";time.textContent=new Date().toLocaleTimeString();
+  if(scanErrors){badge.textContent="INCOMPLETE · WAIT";best.textContent="NO VERIFIED SIGNAL";result.textContent=scanErrors+" pair data requests failed. No signals published from an incomplete scan.";list.innerHTML="";return}
+  if(!confirmed.length){badge.textContent="NO TRADE";best.textContent="WAIT FOR SWEEP";result.textContent="No complete sweep → structure shift → retest setup with aligned 1H and 4H bias. No trade is safer than chasing.";list.innerHTML="";return}
+  const q=confirmed[0];badge.textContent=confirmed.length+" SETUPS";badge.className="forecastbadge up";best.textContent=q.symbol+" "+q.side;
+  result.textContent="Liquidity "+q.level+" sweep → MSS close → retest confirmed on "+q.timeframe+". Entry "+fmt(q.entry,6)+" · SL "+fmt(q.stop,6)+" · TP2 1:2 "+fmt(q.target,6)+".";
+  list.innerHTML=confirmed.slice(0,15).map((q,i)=>'<button class="newsitem" data-idx="'+i+'">'+q.symbol+" · "+q.side+" · "+q.timeframe+" · "+q.level+" sweep · Entry "+fmt(q.entry,6)+" · SL "+fmt(q.stop,6)+" · TP "+fmt(q.target,6)+"</button>").join("");
+  list.querySelectorAll("button[data-idx]").forEach(b=>b.addEventListener("click",()=>{const q=lastScanSignals[Number(b.dataset.idx)];if(!q)return;const payload={symbol:q.symbol,side:q.side,entry:q.entry,stop:q.stop,target:q.target,time:q.triggerTime,setup:"Liquidity Sweep + MSS + Retest",timeframe:q.timeframe,liquidityLevel:q.level,liquidityPrice:q.levelPrice,sweepWick:q.sweepWick,shiftLevel:q.shiftLevel,rr:q.rr};try{sessionStorage.setItem("bfai-selected-signal",JSON.stringify(payload))}catch(e){}const p=new URLSearchParams(payload);location.assign("./analysis.html?"+p.toString())}));
+ }catch(e){badge.textContent="SCAN ERROR";result.textContent="Scanner unavailable: "+e.message+" · WAIT for complete data."}
  finally{scanRunning=false}
 }
 function disconnect(){socketGeneration++;if(ws){let old=ws;ws=null;try{old.onclose=null;old.close()}catch{}}if(retryTimer){clearTimeout(retryTimer);retryTimer=null}if(pollTimer){clearInterval(pollTimer);pollTimer=null}pollBusy=false}
