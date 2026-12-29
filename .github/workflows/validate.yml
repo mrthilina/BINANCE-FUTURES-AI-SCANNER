@@ -25,11 +25,6 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Validate JavaScript API and dashboard syntax
         run: |
-          node --check web/app.js
-          node --check web/history.js
-          node --check web/daily.js
-          node --check web/news.js
-          node --check web/performance.js
           python - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
@@ -46,6 +41,24 @@ jobs:
           Path('/tmp/chart-inline.js').write_text('\n'.join(parser.parts))
           PY
           node --check /tmp/chart-inline.js
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class InlineScripts(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.active=False; self.parts=[]; self.current=[]
+              def handle_starttag(self, tag, attrs):
+                  if tag == 'script' and not dict(attrs).get('src'):
+                      self.active=True; self.current=[]
+              def handle_endtag(self, tag):
+                  if tag == 'script' and self.active:
+                      self.parts.append('\\n'.join(self.current)); self.active=False
+              def handle_data(self, data):
+                  if self.active: self.current.append(data)
+          parser=InlineScripts(); parser.feed(Path('web/index.html').read_text())
+          Path('/tmp/index-inline.js').write_text('\\n'.join(parser.parts))
+          PY
+          node --check /tmp/index-inline.js
           node --check web/sw.js
           node --check web/api/push/public-key.js
           node --check web/api/push/subscribe.js
