@@ -39,22 +39,41 @@ def load_json(path, fallback):
         return fallback
 
 
-def fetch_closed_candles(symbol):
-    raw = scanner.get_json(
-        "/fapi/v1/klines",
-        {"symbol": symbol, "interval": "15m", "limit": "100"},
-    )
+def fetch_closed_candles(symbol, start_time_ms=0):
+    """Fetch every completed 15m candle after the last recorded check.
+
+    Binance returns at most 1,500 klines per request. Paginate by candle open
+    time so a long workflow outage cannot silently skip TP/SL touches.
+    """
     now_ms = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
+    cursor = max(0, int(start_time_ms or 0))
     rows = []
-    for item in raw:
-        if len(item) < 8 or int(item[6]) >= now_ms:
-            continue
-        rows.append({
-            "ts": int(item[0]), "open": float(item[1]), "high": float(item[2]),
-            "low": float(item[3]), "close": float(item[4]), "volume": float(item[5]),
-            "vol_ccy": float(item[5]), "vol_quote": float(item[7]), "confirm": "1"
-        })
-    return pd.DataFrame(rows).sort_values("ts").reset_index(drop=True) if rows else pd.DataFrame()
+    while cursor < now_ms:
+        raw = scanner.get_json(
+            "/fapi/v1/klines",
+            {"symbol": symbol, "interval": "15m", "startTime": str(cursor),
+             "endTime": str(now_ms), "limit": "1500"},
+        )
+        if not raw:
+            break
+        for item in raw:
+            if len(item) < 8 or int(item[6]) >= now_ms:
+                continue
+            if int(item[0]) < cursor:
+                continue
+            rows.append({
+                "ts": int(item[0]), "open": float(item[1]), "high": float(item[2]),
+                "low": float(item[3]), "close": float(item[4]), "volume": float(item[5]),
+                "vol_ccy": float(item[5]), "vol_quote": float(item[7]), "confirm": "1"
+            })
+        next_cursor = int(raw[-1][0]) + 900000
+        if next_cursor <= cursor:
+            raise RuntimeError("Binance kline pagination did not advance")
+        cursor = next_cursor
+        if len(raw) < 1500:
+            break
+    columns = ["ts", "open", "high", "low", "close", "volume", "vol_ccy", "vol_quote", "confirm"]
+    return pd.DataFrame(rows, columns=columns).drop_duplicates("ts").sort_values("ts").reset_index(drop=True)
 
 
 def price_touched(side, candle, level, kind):
@@ -160,14 +179,27 @@ def main():
         # A clean NO TRADE scan ends the previous signal episode.
         history["current_signal_identity"] = None
 
-    # Update every still-open historical signal, even when the latest scan is NO TRADE.
+    # Fetch candles once per symbol, starting just after the oldest open trade's
+    # last checked candle. This avoids duplicate API calls and preserves gaps
+    # after long workflow outages.
+    open_by_symbol = {}
     for trade in trades:
         if trade.get("status") in ("OPEN", "TP1_HIT", "TP2_HIT") and not trade.get("closed_at_utc"):
-            try:
-                frame = fetch_closed_candles(trade["symbol"])
+            open_by_symbol.setdefault(trade["symbol"], []).append(trade)
+
+    for symbol, symbol_trades in open_by_symbol.items():
+        try:
+            earliest = min(
+                int(t.get("last_checked_ms") or iso_ms(t.get("opened_at_utc")))
+                for t in symbol_trades
+            )
+            frame = fetch_closed_candles(symbol, earliest + 1)
+            for trade in symbol_trades:
                 evaluate_trade(trade, frame)
                 trade["tracking_status"] = "UPDATED"
-            except Exception as exc:
+                trade.pop("tracking_error", None)
+        except Exception as exc:
+            for trade in symbol_trades:
                 trade["tracking_status"] = "TEMPORARILY_UNAVAILABLE"
                 trade["tracking_error"] = type(exc).__name__ + ": " + str(exc)[:180]
 
