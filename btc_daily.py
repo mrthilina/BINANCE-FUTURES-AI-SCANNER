@@ -69,7 +69,18 @@ def analyse():
 
 
 if __name__ == "__main__":
-    report = analyse()
+    try:
+        report = analyse()
+    except Exception as exc:
+        report = {
+            "status": "FAILED",
+            "source": "BINANCE_USDM_FUTURES",
+            "symbol": SYMBOL,
+            "bias": "UNAVAILABLE",
+            "reason": "Binance market data could not be retrieved from this runner.",
+            "error": type(exc).__name__ + ": " + str(exc),
+            "updated_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+        }
     path = Path("web/data/btc-daily.json")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(report, indent=2), encoding="utf-8")
