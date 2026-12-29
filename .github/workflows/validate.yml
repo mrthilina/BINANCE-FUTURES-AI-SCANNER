@@ -64,11 +64,11 @@ jobs:
                       self.active=True; self.current=[]
               def handle_endtag(self, tag):
                   if tag == 'script' and self.active:
-                      self.parts.append('\\n'.join(self.current)); self.active=False
+                      self.parts.append('\n'.join(self.current)); self.active=False
               def handle_data(self, data):
                   if self.active: self.current.append(data)
           parser=InlineScripts(); parser.feed(Path('web/index.html').read_text())
-          Path('/tmp/index-inline.js').write_text('\\n'.join(parser.parts))
+          Path('/tmp/index-inline.js').write_text('\n'.join(parser.parts))
           PY
           node --check /tmp/index-inline.js
           node --check web/sw.js
