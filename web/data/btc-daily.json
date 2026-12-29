@@ -5,5 +5,5 @@
   "bias": "UNAVAILABLE",
   "reason": "Binance market data could not be retrieved from this runner.",
   "error": "RuntimeError: Binance USD\u24c8-M Futures returned HTTP 451 from this runner region. Server-side market data is unavailable here; no proxy or VPN bypass is attempted.",
-  "updated_at_utc": "2026-12-29T20:45:38+00:00"
+  "updated_at_utc": "2026-12-29T20:51:27+00:00"
 }
