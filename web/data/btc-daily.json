@@ -3,7 +3,7 @@
   "symbol": "BTC-USDT-SWAP",
   "bias": "NO TRADE",
   "reason": "A high-risk headline was detected; wait for conditions to settle.",
-  "price_reference": 48578.3,
+  "price_reference": 49167.3,
   "entry_reference": null,
   "stop_loss": null,
   "tp1": null,
@@ -11,11 +11,11 @@
   "tp3": null,
   "support_20d": 42466.4,
   "resistance_20d": 51126.6,
-  "rsi_1h": 31.05,
-  "atr_4h": 868.49,
-  "trend_1d": "NEUTRAL",
-  "trend_4h": "NEUTRAL",
-  "trend_1h": "BEARISH",
+  "rsi_1h": 60.69,
+  "atr_4h": 805.14,
+  "trend_1d": "BEARISH",
+  "trend_4h": "BULLISH",
+  "trend_1h": "NEUTRAL",
   "news_status": "AVAILABLE",
   "news_feed_status": {
     "CoinDesk": "AVAILABLE",
@@ -23,12 +23,12 @@
     "The Block": "AVAILABLE"
   },
   "news_headlines": [
-    "Bitcoin slips under $48,500 as Trump clears way for China chip curbs",
-    "How to talk to journalists: State of Crypto",
-    "No \u2018Merry Christmas\u2019 for crypto as holiday hacks hit record high"
+    "Zcash jumps 5% as bitcoin, ether and SOL climb with Asian chip stocks",
+    "Bitcoin's quantum upgrade needs wallet rules, and now it has a draft",
+    "Crypto, tokenized assets could be coming to a brokerage account near you under SEC proposal"
   ],
   "news_high_risk": true,
-  "report_date_utc": "2026-12-28",
-  "updated_at_utc": "2026-12-28T04:58:16+00:00",
+  "report_date_utc": "2026-12-29",
+  "updated_at_utc": "2026-12-29T05:44:51+00:00",
   "mode": "Analysis only; manual execution; no orders placed."
 }
