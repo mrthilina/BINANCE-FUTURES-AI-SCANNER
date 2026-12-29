@@ -45,7 +45,7 @@ Optional email alerts require GitHub Actions Secrets:
 - `SMTP_APP_PASSWORD`
 - `ALERT_TO`
 
-A missing or misconfigured notification service means no push/email delivery; the scan JSON still records the market result.
+A missing or misconfigured notification service means no push/email delivery; the scan JSON still records the market result. Binance may return HTTP 451 when its API is unavailable from a runner or device region. In that case the scan is marked unavailable; the project does not use proxies or VPNs to bypass regional restrictions.
 
 ## Historical simulation
 
