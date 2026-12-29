@@ -6,6 +6,7 @@ candle, the tracker conservatively assumes SL first because OHLC cannot reveal o
 import datetime as dt
 import hashlib
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -114,6 +115,8 @@ def main():
     trades = history.get("trades", [])
     if not isinstance(trades, list):
         trades = []
+    # Drop legacy OKX-format records; only Binance USDT symbols belong in this journal.
+    trades = [t for t in trades if re.fullmatch(r"[A-Z0-9]{2,20}USDT", str(t.get("symbol", "")))]
 
     signals = latest.get("signals", []) if isinstance(latest.get("signals"), list) else []
     signal = signals[0] if signals else None
