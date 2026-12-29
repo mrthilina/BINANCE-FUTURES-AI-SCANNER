@@ -12,8 +12,8 @@ class IndicatorTests(unittest.TestCase):
     def test_api_base_is_never_empty(self):
         self.assertTrue(BASE.startswith("https://"))
 
-    def test_okx_derivatives_volume_converts_base_to_usdt(self):
-        ticker = {"volCcy24h": "12.5", "last": "2000"}
+    def test_binance_quote_volume_is_already_usdt(self):
+        ticker = {"quoteVolume": "25000", "lastPrice": "2000"}
         self.assertAlmostEqual(ticker_quote_volume_usdt(ticker), 25000.0)
 
     def test_ema_tracks_constant_series(self):
@@ -58,7 +58,7 @@ class IndicatorTests(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as temp_dir:
             with patch("scanner.get_candles", return_value=frame):
-                chart_path = create_signal_chart("TEST-USDT-SWAP", row, temp_dir)
+                chart_path = create_signal_chart("TESTUSDT", row, temp_dir)
             self.assertTrue(Path(chart_path).is_file())
             self.assertGreater(Path(chart_path).stat().st_size, 1000)
 
