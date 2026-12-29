@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#83b2ff"/><stop offset="1" stop-color="#6c64e9"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="#0b1423"/><rect x="12" y="12" width="104" height="104" rx="25" fill="url(#g)"/><path d="M88 42H55a15 15 0 1 0 0 30h18a15 15 0 1 1 0 30H39" fill="none" stroke="#071020" stroke-width="11" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b0"/><stop offset=".48" stop-color="#d8aa48"/><stop offset="1" stop-color="#8c5d18"/></linearGradient></defs>
+<rect width="128" height="128" rx="28" fill="#080909"/><rect x="5" y="5" width="118" height="118" rx="25" fill="none" stroke="url(#gold)" stroke-width="3"/>
+<path d="M26 35 Q12 15 10 22 Q10 42 34 52 M102 35 Q116 15 118 22 Q118 42 94 52" fill="none" stroke="url(#gold)" stroke-width="8" stroke-linecap="round"/>
+<path d="M34 46 Q64 25 94 46 L88 83 Q82 104 64 111 Q46 104 40 83Z" fill="#121212" stroke="url(#gold)" stroke-width="4"/>
+<path d="M47 66 L56 74 L81 54" fill="none" stroke="url(#gold)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M44 91V82 M55 91V76 M66 91V68 M77 91V60" stroke="#f1d58c" stroke-width="4" stroke-linecap="round"/>
+</svg>
