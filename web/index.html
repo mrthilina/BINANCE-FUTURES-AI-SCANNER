@@ -251,18 +251,22 @@ async function scanAllPairs(){
   async function worker(){while(cursor<ranked.length){const symbol=ranked[cursor++];try{
    const raw=await api("/fapi/v1/klines?symbol="+symbol+"&interval=15m&limit=100"),a=raw.map(parseKline).filter(x=>x.closed);
    if(a.length>=60){const v=a.map(x=>x.close),x=a.at(-1),e20=ema(v,20).at(-1),e50=ema(v,50).at(-1),r=rsi(v),m=macd(v),d=adx(a),av=atr(a),p=candlePattern(a),volAvg=a.slice(-21,-1).reduce((s,z)=>s+z.volume,0)/20,vol=x.volume/Math.max(volAvg,1e-12);
-    const bull=x.close>e20&&e20>e50&&r>50&&r<72&&m.hist>0&&d.value>=16&&d.plus>d.minus&&p.bull&&vol>=.9;
-    const bear=x.close<e20&&e20<e50&&r<50&&r>28&&m.hist<0&&d.value>=16&&d.minus>d.plus&&p.bear&&vol>=.9;
-    if(bull||bear)results.push({symbol,side:bull?"LONG":"SHORT",score:6+(vol>=1.3?1:0),price:x.close,atr:av,volume:vol,closedTime:x.time,rsi:r,macdHist:m.hist,adx:d.value,plusDI:d.plus,minusDI:d.minus,ema20:e20,ema50:e50,candle:p.name,volumeAverage:volAvg,high:x.high,low:x.low});
+    const bull=x.close>e20&&e20>e50&&r>=52&&r<=68&&m.hist>0&&d.value>=20&&d.plus>d.minus&&p.bull&&vol>=1.15;
+    const bear=x.close<e20&&e20<e50&&r>=32&&r<=48&&m.hist<0&&d.value>=20&&d.minus>d.plus&&p.bear&&vol>=1.15;
+    if((bull||bear)&&volumes.get(symbol)>=10000000)results.push({symbol,side:bull?"LONG":"SHORT",score:7+(vol>=1.5?1:0)+(d.value>=25?1:0),price:x.close,atr:av,volume:vol,quoteVolume:volumes.get(symbol),closedTime:x.time,rsi:r,macdHist:m.hist,adx:d.value,plusDI:d.plus,minusDI:d.minus,ema20:e20,ema50:e50,candle:p.name,volumeAverage:volAvg,high:x.high,low:x.low});
    }
   }catch(e){scanErrors++;console.warn("Binance pair scan failed",symbol,e)}done++;if(done%20===0||done===ranked.length){count.textContent=done+" / "+ranked.length;result.textContent="Checking active contracts · "+done+" of "+ranked.length+" · candidates: "+results.length+" · data errors: "+scanErrors;}}}
   await Promise.all(Array.from({length:8},worker));
   results.sort((a,b)=>b.score-a.score||b.volume-a.volume);
   const candidates=results.slice(0,20),confirmed=[];let ix=0;
   async function confirmWorker(){while(ix<candidates.length){const q=candidates[ix++];try{
-   const raw=await api("/fapi/v1/klines?symbol="+q.symbol+"&interval=1h&limit=100"),h=raw.map(parseKline).filter(x=>x.closed);if(h.length<60)continue;
+   const [raw1h,raw4h,premium,oi]=await Promise.all([api("/fapi/v1/klines?symbol="+q.symbol+"&interval=1h&limit=100"),api("/fapi/v1/klines?symbol="+q.symbol+"&interval=4h&limit=100"),api("/fapi/v1/premiumIndex?symbol="+q.symbol),api("/fapi/v1/openInterest?symbol="+q.symbol)]);
+   const h=raw1h.map(parseKline).filter(x=>x.closed),h4=raw4h.map(parseKline).filter(x=>x.closed);if(h.length<60||h4.length<60)continue;
    const v=h.map(x=>x.close),last=h.at(-1),e20=ema(v,20).at(-1),e50=ema(v,50).at(-1),aligned=q.side==="LONG"?last.close>e20&&e20>e50:last.close<e20&&e20<e50;
-   if(aligned)confirmed.push({...q,hourlyClose:last.close,hourlyEma20:e20,hourlyEma50:e50,hourlyTime:last.time,stop:q.side==="LONG"?q.price-1.5*q.atr:q.price+1.5*q.atr,target:q.side==="LONG"?q.price+3*q.atr:q.price-3*q.atr});
+   const v4=h4.map(x=>x.close),last4=h4.at(-1),e204=ema(v4,20).at(-1),e504=ema(v4,50).at(-1),aligned4=q.side==="LONG"?last4.close>e204&&e204>e504:last4.close<e204&&e204<e504;
+   const funding=Number(premium.lastFundingRate),oiValue=Number(oi.openInterest);if(!aligned||!aligned4||!Number.isFinite(funding)||!Number.isFinite(oiValue))continue;
+   if(Math.abs(funding)>0.001)continue;
+   confirmed.push({...q,hourlyClose:last.close,hourlyEma20:e20,hourlyEma50:e50,hourlyTime:last.time,fourHourClose:last4.close,fourHourEma20:e204,fourHourEma50:e504,fundingRate:funding,openInterest:oiValue,stop:q.side==="LONG"?q.price-1.5*q.atr:q.price+1.5*q.atr,target:q.side==="LONG"?q.price+3*q.atr:q.price-3*q.atr});
   }catch(e){scanErrors++;console.warn("Binance 1h confirmation failed",q.symbol,e)}}}
   await Promise.all(Array.from({length:4},confirmWorker));
   confirmed.sort((a,b)=>b.score-a.score||b.volume-a.volume);lastScanSignals=confirmed;if(scanErrors===0&&confirmed.length)recordConfirmedSignals(confirmed);
