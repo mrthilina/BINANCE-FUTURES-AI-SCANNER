@@ -1,12 +1,22 @@
-# Deploy the dashboard from the web directory to GitHub Pages
+# Deploy the dashboard from the web directory to GitHub Pages.
+# Scheduled scan results arrive as an artifact; they are not committed to main,
+# so Vercel only redeploys when application/API source changes.
 name: Deploy static content to Pages
 
 on:
   push:
     branches: ["main"]
+    paths:
+      - "web/**"
+      - ".github/workflows/static.yml"
+  workflow_run:
+    workflows: ["Binance USD-M Futures Live Scanner"]
+    types: [completed]
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -17,19 +27,56 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout application source
         uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Clear previous generated chart images
+        if: github.event_name == 'workflow_run'
+        run: |
+          rm -rf web/charts
+          mkdir -p web/charts
+
+      - name: Download latest Binance scan artifact
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          name: binance-scan-data
+          path: web
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
+
       - name: Upload dashboard
         uses: actions/upload-pages-artifact@v3
         with:
           path: web
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: Send Binance signal push notification
+        if: github.event_name == 'workflow_run'
+        env:
+          PUSH_API_SECRET: ${{ secrets.PUSH_API_SECRET }}
+        run: |
+          if [ -z "$PUSH_API_SECRET" ]; then
+            echo "PUSH_API_SECRET is missing; background push is skipped."
+            exit 0
+          fi
+          curl --silent --show-error --fail-with-body \
+            -X POST "https://binance-futures-ai-scanner-mrthilina.vercel.app/api/push/notify" \
+            -H "Authorization: Bearer $PUSH_API_SECRET" \
+            -H "Content-Type: application/json" \
+            --data-binary @web/data/latest.json
