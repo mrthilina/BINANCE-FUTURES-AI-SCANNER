@@ -1,4 +1,4 @@
-"""Persist and evaluate scanner signals against completed OKX 15m candles.
+"""Persist and evaluate scanner signals against completed Binance USDⓈ-M Futures 15m candles.
 
 Touches are observations, not verified exchange fills. If SL and TP occur in one
 candle, the tracker conservatively assumes SL first because OHLC cannot reveal order.
@@ -39,24 +39,21 @@ def load_json(path, fallback):
 
 
 def fetch_closed_candles(symbol):
-    payload = scanner.get_json(
-        "/api/v5/market/candles",
-        {"instId": symbol, "bar": "15m", "limit": "100"},
+    raw = scanner.get_json(
+        "/fapi/v1/klines",
+        {"symbol": symbol, "interval": "15m", "limit": "100"},
     )
-    rows = payload.get("data", [])
-    frame = pd.DataFrame(rows, columns=[
-        "ts", "open", "high", "low", "close", "volume",
-        "vol_ccy", "vol_quote", "confirm",
-    ])
-    if frame.empty:
-        return frame
-    for col in ("open", "high", "low", "close"):
-        frame[col] = pd.to_numeric(frame[col], errors="coerce")
-    frame["ts"] = pd.to_numeric(frame["ts"], errors="coerce")
-    frame = frame[frame["confirm"].astype(str) == "1"].dropna(
-        subset=["ts", "high", "low"]
-    ).sort_values("ts")
-    return frame
+    now_ms = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
+    rows = []
+    for item in raw:
+        if len(item) < 8 or int(item[6]) >= now_ms:
+            continue
+        rows.append({
+            "ts": int(item[0]), "open": float(item[1]), "high": float(item[2]),
+            "low": float(item[3]), "close": float(item[4]), "volume": float(item[5]),
+            "vol_ccy": float(item[5]), "vol_quote": float(item[7]), "confirm": "1"
+        })
+    return pd.DataFrame(rows).sort_values("ts").reset_index(drop=True) if rows else pd.DataFrame()
 
 
 def price_touched(side, candle, level, kind):
@@ -90,7 +87,7 @@ def evaluate_trade(trade, frame):
             trade["same_candle_sl_tp_ambiguous"] = bool(target_hits_now)
             trade["outcome_note"] = (
                 "Stop assumed first: this candle also touched a target, but OHLC data cannot show intrabar order."
-                if target_hits_now else "Stop-loss level touched by a completed 15m candle."
+                if target_hits_now else "Stop-loss level touched by a completed Binance 15m candle."
             )
             trade["closed_at_utc"] = dt.datetime.fromtimestamp((ts + 900000) / 1000, dt.timezone.utc).isoformat(timespec="seconds")
             trade["last_checked_ms"] = ts
@@ -138,7 +135,7 @@ def main():
             "target_hits": [],
             "target_hit_times": {},
             "same_candle_sl_tp_ambiguous": False,
-            "outcome_note": "Waiting for completed 15m candles to touch a level.",
+            "outcome_note": "Waiting for completed Binance 15m candles to touch a level.",
         })
         source_chart = record.get("chart_url", "")
         if source_chart.startswith("./"):
