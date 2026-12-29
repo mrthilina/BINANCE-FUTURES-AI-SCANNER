@@ -1,137 +1,18 @@
-name: OKX USDT Perpetual Live Market Signal Scanner
+name: Legacy OKX Scanner (Retired)
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - "web/data/latest.json"
-      - "web/charts/**"
-      - "web/data/backtest.json"
-      - "web/data/trade-history.json"
-      - "web/charts/history/**"
-      - "web/data/btc-daily.json"
-  schedule:
-    - cron: "*/15 * * * *"
 
 permissions:
-  contents: write
-
-concurrency:
-  group: okx-live-market-signal-scanner
-  cancel-in-progress: false
+  contents: read
 
 jobs:
-  scan:
+  retired:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: "pip"
-      - name: Restore previous open-interest snapshots
-        uses: actions/cache/restore@v4
-        with:
-          path: oi_history.json
-          key: oi-history-${{ github.ref_name }}-${{ github.run_id }}
-          restore-keys: |
-            oi-history-${{ github.ref_name }}-
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-      - name: Validate Python syntax
-        run: python -m py_compile scanner.py
-      - name: Run indicator unit tests
-        run: python -m unittest discover -s tests -v
-      - name: Scan live OKX market data (manual order execution only)
-        id: live_scan
-        env:
-          OKX_API_BASE: ${{ vars.OKX_API_BASE }}
-          SMTP_USER: ${{ secrets.SMTP_USER }}
-          SMTP_APP_PASSWORD: ${{ secrets.SMTP_APP_PASSWORD }}
-          ALERT_TO: ${{ secrets.ALERT_TO }}
-        run: python scanner.py
-      - name: Publish explicit failed status when scanner did not complete
-        if: always() && steps.live_scan.outcome != 'success'
-        env:
-          RUN_ID: ${{ github.run_id }}
-          RUN_ATTEMPT: ${{ github.run_attempt }}
+      - name: Explain retirement
         run: |
-          python - <<'PY'
-          import json, os
-          from datetime import datetime, timezone
-          from pathlib import Path
-          path = Path("web/data/latest.json")
-          path.parent.mkdir(parents=True, exist_ok=True)
-          payload = {
-              "scan_status": "FAILED",
-              "scan_time_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-              "news_status": "NOT_CONFIRMED",
-              "btc_market_bias": None,
-              "symbols_scanned": 0,
-              "candidate_count": 0,
-              "analysis_error_count": 0,
-              "signals": [],
-              "failure_reason": "Scanner workflow did not complete successfully. Previous signal deliberately withheld.",
-              "workflow_run_id": os.environ.get("RUN_ID"),
-              "workflow_run_attempt": os.environ.get("RUN_ATTEMPT"),
-              "mode": "LIVE MARKET DATA — MANUAL EXECUTION; no orders are placed"
-          }
-          path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-          PY
-      - name: Update persistent trade outcome history
-        if: always()
-        run: |
-          python -m py_compile track_trades.py
-          python track_trades.py
-      - name: Save open-interest history for next scheduled scan
-        if: always() && hashFiles('oi_history.json') != ''
-        uses: actions/cache/save@v4
-        with:
-          path: oi_history.json
-          key: oi-history-${{ github.ref_name }}-${{ github.run_id }}
-      - name: Publish latest public-safe dashboard data to private source repository
-        if: always()
-        run: |
-          mkdir -p web/data web/charts
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A web/data/latest.json
-          git add -A web/data/trade-history.json || true
-          git add -A web/charts || true
-          if git diff --cached --quiet; then
-            echo "Dashboard data unchanged; no publication commit needed."
-          else
-            git commit -m "Publish latest public-safe OKX dashboard snapshot"
-            git pull --rebase origin "${GITHUB_REF_NAME}"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
-      - name: Send background push notification for a newly qualified signal
-        if: always()
-        env:
-          PUSH_API_SECRET: ${{ secrets.PUSH_API_SECRET }}
-        run: |
-          if [ -z "$PUSH_API_SECRET" ]; then
-            echo "PUSH_API_SECRET is not configured in GitHub Actions; background push dispatch skipped."
-            exit 0
-          fi
-          curl --silent --show-error --fail-with-body \
-            -X POST "https://binance-futures-ai-scanner-mrthilina.vercel.app/api/push/notify" \
-            -H "Authorization: Bearer $PUSH_API_SECRET" \
-            -H "Content-Type: application/json" \
-            --data-binary @web/data/latest.json || echo "Push dispatch failed; scanner result remains published."
-      - name: Upload private scan diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: okx-live-scan-diagnostics-${{ github.run_number }}
-          path: |
-            signals.csv
-            scan_summary.txt
-            chart_images/*.png
-          if-no-files-found: ignore
-          retention-days: 7
+          echo "This legacy OKX scanner is retired."
+          echo "The unified dashboard uses Binance USD-M Futures market data only."
+          echo "No OKX data is fetched, published, or sent as a signal."
+          echo "Live browser scanning runs while the Binance dashboard is open."
