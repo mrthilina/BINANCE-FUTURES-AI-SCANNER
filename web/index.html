@@ -196,7 +196,7 @@ async function scanAllPairs(){
    const raw=await api("/fapi/v1/klines?symbol="+q.symbol+"&interval=1h&limit=100"),h=raw.map(parseKline).filter(x=>x.closed);if(h.length<60)continue;
    const v=h.map(x=>x.close),last=h.at(-1),e20=ema(v,20).at(-1),e50=ema(v,50).at(-1),aligned=q.side==="LONG"?last.close>e20&&e20>e50:last.close<e20&&e20<e50;
    if(aligned)confirmed.push({...q,stop:q.side==="LONG"?q.price-1.5*q.atr:q.price+1.5*q.atr,target:q.side==="LONG"?q.price+3*q.atr:q.price-3*q.atr});
-  }catch(e){}}}
+  }catch(e){scanErrors++;console.warn("Binance 1h confirmation failed",q.symbol,e)}}}
   await Promise.all(Array.from({length:4},confirmWorker));
   confirmed.sort((a,b)=>b.score-a.score||b.volume-a.volume);lastScanSignals=confirmed;
   count.textContent=ranked.length+" listed";time.textContent=new Date().toLocaleTimeString();
