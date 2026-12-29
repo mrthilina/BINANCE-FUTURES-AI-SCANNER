@@ -18,7 +18,7 @@ module.exports = async function handler(req, res) {
   }
   try {
     const payload = req.body && typeof req.body === "object" ? req.body : {};
-    const daily = payload.status === "COMPLETE" && payload.symbol === "BTC-USDT-SWAP" && payload.report_date_utc;
+    const daily = payload.status === "COMPLETE" && payload.symbol === "BTCUSDT" && payload.report_date_utc;
     const signal = Array.isArray(payload.signals) ? payload.signals[0] : null;
     const data = await readJson("push/subscriptions.json", { subscriptions: [] });
     const subscriptions = Array.isArray(data.subscriptions) ? data.subscriptions : [];
@@ -51,7 +51,7 @@ module.exports = async function handler(req, res) {
       const key = [signal.symbol, signal.side, signal.stop_loss, signal.tp1].join("|");
       if (key === previous.key) return res.status(200).json({ ok: true, sent: 0, reason: "Signal already notified" });
       message = JSON.stringify({
-        title: (signal.side || "NEW") + " · " + (signal.symbol || "OKX signal"),
+        title: (signal.side || "NEW") + " · " + (signal.symbol || "Binance Futures signal"),
         body: "Entry " + (signal.entry_reference ?? "—") + " | SL " + (signal.stop_loss ?? "—") + " | TP1 " + (signal.tp1 ?? "—"),
         url: origin + "/",
         image: signal.chart_url ? new URL(signal.chart_url, origin + "/").href : undefined
