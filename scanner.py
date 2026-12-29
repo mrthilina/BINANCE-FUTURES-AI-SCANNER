@@ -173,7 +173,8 @@ def get_candles(symbol, interval, limit=LIMIT):
                      "low": float(item[3]), "close": float(item[4]), "volume": float(item[5]),
                      "quote_volume": float(item[7]), "close_time": int(item[6])})
     frame = pd.DataFrame(rows).sort_values("open_time").reset_index(drop=True)
-    return frame if len(frame) >= min(55, limit) else None
+    minimum = 55 if interval in ("5m", "15m") else 30 if interval in ("1h", "4h") else 2
+    return frame if len(frame) >= minimum else None
 
 
 def market_structure_bias(frame, swing=2):
@@ -225,13 +226,14 @@ def _pivot_levels(frame, before_index, kind, lookback=40, swing=2):
     for i in range(start, before_index - swing):
         value = float(frame[col].iloc[i])
         window = frame[col].iloc[i-swing:i+swing+1]
-        if (value >= float(window.max())) if kind == "high" else (value <= float(window.min())):
+        is_pivot = value >= float(window.max()) if kind == "high" else value <= float(window.min())
+        if is_pivot:
             found.append((i, value))
     return found
 
 
 def session_levels(symbol):
-    daily = get_candles(symbol, "1d", 5)
+    daily = get_candles(symbol, "1d", 10)
     hourly = get_candles(symbol, "1h", 36)
     if daily is None or len(daily) < 2 or hourly is None:
         return None
@@ -403,7 +405,7 @@ def create_signal_chart(symbol, row, output_dir="chart_images"):
     ax.grid(alpha=.2)
     ax.legend(loc="best", fontsize=8, ncol=2)
     step = max(1, len(df) // 8)
-    labels = pd.to_datetime(df["open_time"], unit="ms", utc=True).dt.strftime("%m-%d %H:%M")
+    labels = pd.to_datetime(pd.to_numeric(df["open_time"]), unit="ms", utc=True).dt.strftime("%m-%d %H:%M")
     ax.set_xticks(list(range(0, len(df), step)))
     ax.set_xticklabels(labels.iloc[::step], rotation=25)
     fig.text(.01, .01, "Binance USDⓈ-M Futures public data · reference levels only · no orders placed", fontsize=8)
