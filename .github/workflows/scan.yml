@@ -13,7 +13,9 @@ on:
       - ".github/workflows/scan.yml"
 
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
 
 concurrency:
   group: binance-usdm-live-scan
@@ -21,6 +23,12 @@ concurrency:
 
 jobs:
   scan:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -50,13 +58,29 @@ jobs:
       - name: Update signal outcome tracker
         run: python track_trades.py
 
-      - name: Upload Binance scan data for Pages publishing
-        uses: actions/upload-artifact@v4
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload dashboard and Binance scan data
+        uses: actions/upload-pages-artifact@v3
         with:
-          name: binance-scan-data
-          path: |
-            web/data/latest.json
-            web/data/trade-history.json
-            web/charts/
-          if-no-files-found: error
-          retention-days: 1
+          path: web
+
+      - name: Deploy dashboard to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+
+      - name: Send Binance signal push notification
+        run: |
+          OIDC_TOKEN=$(curl --silent --show-error --get "$ACTIONS_ID_TOKEN_REQUEST_URL" \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            --data-urlencode "audience=https://binance-futures-ai-scanner-mrthilina.vercel.app" | jq -r '.value // empty')
+          if [ -z "$OIDC_TOKEN" ]; then
+            echo "GitHub Actions OIDC token unavailable; push notification skipped."
+            exit 0
+          fi
+          curl --silent --show-error --fail-with-body \
+            -X POST "https://binance-futures-ai-scanner-mrthilina.vercel.app/api/push/notify" \
+            -H "Authorization: Bearer $OIDC_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data-binary @web/data/latest.json || echo "Push dispatch failed; dashboard deployment is still complete."
