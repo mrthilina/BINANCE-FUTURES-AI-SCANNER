@@ -1,18 +1,78 @@
-name: Legacy OKX Scanner (Retired)
+name: Binance USD-M Futures Live Scanner
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - "scanner.py"
+      - "track_trades.py"
+      - "requirements.txt"
+      - ".github/workflows/scan.yml"
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: binance-usdm-live-scan
+  cancel-in-progress: false
 
 jobs:
-  retired:
+  scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
-      - name: Explain retirement
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Validate scanner and tracker
         run: |
-          echo "This legacy OKX scanner is retired."
-          echo "The unified dashboard uses Binance USD-M Futures market data only."
-          echo "No OKX data is fetched, published, or sent as a signal."
-          echo "Live browser scanning runs while the Binance dashboard is open."
+          python -m py_compile scanner.py track_trades.py
+          python -m unittest discover -s tests -v
+
+      - name: Scan Binance USD-M USDT perpetual markets
+        run: python scanner.py
+
+      - name: Update signal outcome tracker
+        run: python track_trades.py
+
+      - name: Publish latest scan, charts and trade history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/data/latest.json web/data/trade-history.json web/charts/
+          if git diff --cached --quiet; then
+            echo "Published Binance scan data is unchanged."
+          else
+            git commit -m "Publish Binance USD-M Futures scan"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+
+      - name: Send signal push notification
+        env:
+          PUSH_API_SECRET: ${{ secrets.PUSH_API_SECRET }}
+        run: |
+          if [ -z "$PUSH_API_SECRET" ]; then
+            echo "PUSH_API_SECRET is missing; background push is skipped."
+            exit 0
+          fi
+          curl --silent --show-error --fail-with-body \
+            -X POST "https://binance-futures-ai-scanner-mrthilina.vercel.app/api/push/notify" \
+            -H "Authorization: Bearer $PUSH_API_SECRET" \
+            -H "Content-Type: application/json" \
+            --data-binary @web/data/latest.json
