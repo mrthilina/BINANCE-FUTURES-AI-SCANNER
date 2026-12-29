@@ -1,6 +1,5 @@
-# Deploy the dashboard from the web directory to GitHub Pages.
-# Scheduled scan results arrive as an artifact; they are not committed to main,
-# so Vercel only redeploys when application/API source changes.
+# Deploy source changes to GitHub Pages. Scheduled Binance scans deploy Pages
+# directly from scan.yml, so their generated data never triggers Vercel deployments.
 name: Deploy static content to Pages
 
 on:
@@ -9,14 +8,9 @@ on:
     paths:
       - "web/**"
       - ".github/workflows/static.yml"
-  workflow_run:
-    workflows: ["Binance USD-M Futures Live Scanner"]
-    types: [completed]
-    branches: ["main"]
   workflow_dispatch:
 
 permissions:
-  actions: read
   contents: read
   pages: write
   id-token: write
@@ -27,7 +21,6 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -37,22 +30,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
-
-      - name: Clear previous generated chart images
-        if: github.event_name == 'workflow_run'
-        run: |
-          rm -rf web/charts
-          mkdir -p web/charts
-
-      - name: Download latest Binance scan artifact
-        if: github.event_name == 'workflow_run'
-        uses: actions/download-artifact@v4
-        with:
-          name: binance-scan-data
-          path: web
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id }}
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -65,19 +42,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
-
-      - name: Send Binance signal push notification
-        if: github.event_name == 'workflow_run'
-        run: |
-          OIDC_TOKEN=$(curl --silent --show-error --get "$ACTIONS_ID_TOKEN_REQUEST_URL" \
-            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            --data-urlencode "audience=https://binance-futures-ai-scanner-mrthilina.vercel.app" | jq -r '.value // empty')
-          if [ -z "$OIDC_TOKEN" ]; then
-            echo "GitHub Actions OIDC token unavailable; push notification skipped."
-            exit 0
-          fi
-          curl --silent --show-error --fail-with-body \
-            -X POST "https://binance-futures-ai-scanner-mrthilina.vercel.app/api/push/notify" \
-            -H "Authorization: Bearer $OIDC_TOKEN" \
-            -H "Content-Type: application/json" \
-            --data-binary @web/data/latest.json || echo "Push dispatch failed; Pages deployment is still complete."
