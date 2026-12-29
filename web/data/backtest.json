@@ -1,10 +1,16 @@
 {
   "report_type": "BINANCE_USDM_15M_SWEEP_MSS_RETEST_BACKTEST",
-  "status": "NOT_RUN",
-  "generated_utc": null,
-  "trades": null,
+  "status": "FAILED",
+  "generated_utc": "2026-12-29T20:45:26+00:00",
+  "exchange": "Binance USD\u24c8-M Futures",
   "symbols": [],
+  "symbols_tested": [],
+  "lookback": "up to 30 days",
+  "days_requested": 30,
+  "timeframe": "15m only",
+  "trades": 0,
+  "error": "RuntimeError: Binance USD\u24c8-M Futures returned HTTP 451 from this runner region. Server-side market data is unavailable here; no proxy or VPN bypass is attempted.",
   "limitations": [
-    "Waiting for the first Binance Futures historical simulation. Legacy OKX performance data has been cleared."
+    "No historical result is available because Binance market data could not be retrieved."
   ]
 }
