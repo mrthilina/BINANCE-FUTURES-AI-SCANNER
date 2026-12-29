@@ -29,28 +29,31 @@ async function getSigningKeys() {
 async function verifyGitHubActionsOidc(authorization) {
   try {
     const token = String(authorization || "").replace(/^Bearer\s+/i, "");
-    if (!token || token === authorization) return false;
+    const reject = reason => { console.error("GitHub OIDC rejected:", reason); return false; };
+    if (!token || token === authorization) return reject("missing bearer token");
     const parts = token.split(".");
-    if (parts.length !== 3) return false;
+    if (parts.length !== 3) return reject("malformed JWT");
     const header = decodePart(parts[0]);
     const claims = decodePart(parts[1]);
-    if (header.alg !== "RS256" || !header.kid) return false;
+    if (header.alg !== "RS256" || !header.kid) return reject("unsupported JWT header");
 
     const now = Math.floor(Date.now() / 1000);
-    if (claims.iss !== "https://token.actions.githubusercontent.com") return false;
+    if (claims.iss !== "https://token.actions.githubusercontent.com") return reject("issuer mismatch");
     const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-    if (!audiences.includes(EXPECTED_AUDIENCE)) return false;
-    if (!claims.exp || claims.exp < now || (claims.nbf && claims.nbf > now + 60)) return false;
-    if (claims.repository !== EXPECTED_REPOSITORY || claims.ref !== "refs/heads/main") return false;
-    if (!ALLOWED_WORKFLOWS.has(claims.workflow_ref)) return false;
+    if (!audiences.includes(EXPECTED_AUDIENCE)) return reject("audience mismatch");
+    if (!claims.exp || claims.exp < now || (claims.nbf && claims.nbf > now + 60)) return reject("token expired or not yet valid");
+    if (claims.repository !== EXPECTED_REPOSITORY || claims.ref !== "refs/heads/main") return reject("repository or ref mismatch");
+    if (!ALLOWED_WORKFLOWS.has(claims.workflow_ref)) return reject("workflow_ref mismatch: " + String(claims.workflow_ref || "missing"));
 
     const keys = await getSigningKeys();
     const jwk = keys.find(key => key.kid === header.kid && key.kty === "RSA");
-    if (!jwk) return false;
+    if (!jwk) return reject("GitHub signing key id not found");
     const publicKey = crypto.createPublicKey({ key: jwk, format: "jwk" });
     const signed = Buffer.from(parts[0] + "." + parts[1]);
     const signature = Buffer.from(parts[2], "base64url");
-    return crypto.verify("RSA-SHA256", signed, publicKey, signature);
+    const valid = crypto.verify("RSA-SHA256", signed, publicKey, signature);
+    if (!valid) return reject("JWT signature verification failed");
+    return true;
   } catch (error) {
     console.error("GitHub Actions OIDC validation failed:", error.message);
     return false;
