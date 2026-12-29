@@ -81,7 +81,8 @@ jobs:
           node --check web/lib/push-store.js
           python -m json.tool web/package.json >/dev/null
       - name: Validate GitHub Actions workflow YAML
-        run: ruby -e 'require "yaml"; Dir.glob(".github/workflows/*.{yml,yaml}").each { |f| YAML.load_file(f, aliases: true); puts f }'
+        run: |
+          ruby -e 'require "yaml"; Dir.glob(".github/workflows/*.{yml,yaml}").each { |f| YAML.load_file(f, aliases: true); puts f }'
       - name: Validate dashboard assets and JSON
         run: |
           test -s web/index.html
