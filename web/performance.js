@@ -6,5 +6,5 @@ const a=$("assumptions");a.replaceChildren(row("Symbols tested",(d.symbols||[]).
 (d.execution_assumptions||[]).forEach((v,i)=>a.append(row("Execution assumption "+(i+1),v)));
 (d.limitations||[]).forEach((v,i)=>a.append(row("Limitation "+(i+1),v)));
 const s=$("symbols");s.replaceChildren();Object.entries(d.symbols_breakdown||{}).forEach(([name,v])=>s.append(row(name,String(v.trades)+" trades · "+String(v.net_positive)+" net wins · "+String(v.net_negative)+" net losses · avg "+String(v.mean_net_return_pct)+"%")));if(!s.childElementCount)s.append(row("Symbol breakdown","No trades in this test window"));
-}catch(e){$("testStatus").textContent="NOT RUN";$("generated").textContent=e.message;$("assumptions").replaceChildren(row("Report status","No historical report available yet"),row("How to run","GitHub → Actions → OKX Separate Historical Performance Test → Run workflow"));}}
+}catch(e){$("testStatus").textContent="NOT RUN";$("generated").textContent=e.message;$("assumptions").replaceChildren(row("Report status","No historical report available yet"),row("How to run","GitHub → Actions → Binance USD-M Futures Historical Backtest → Run workflow"));}}
 load();
