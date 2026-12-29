@@ -1,10 +1,99 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#100b20"><title>Signal Analysis | Binance Futures AI</title><style>
-:root{color-scheme:dark;--bg:#100b20;--panel:#17102b;--line:#443363;--muted:#b7a9d3;--text:#f7f1ff;--green:#52f0c0;--red:#ff789e;--blue:#c5a6ff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,sans-serif}.wrap{max-width:1100px;margin:auto;padding:env(safe-area-inset-top) 12px 30px}header{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid #ffffff20;gap:12px}.brand{font-weight:950;letter-spacing:1px}.muted{color:var(--muted);font-size:12px}button{background:#14233a;color:var(--text);border:1px solid #405878;border-radius:10px;padding:10px 14px;font-weight:800}.hero{padding:18px 0 10px;display:flex;justify-content:space-between;align-items:center;gap:12px}.side{font-size:18px;font-weight:950;color:var(--red)}.side.long{color:var(--green)}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tile,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}.tile small{display:block;color:var(--muted);font-size:10px}.tile b{display:block;font-size:15px;overflow-wrap:anywhere;margin-top:5px;font-variant-numeric:tabular-nums}.panel{margin-top:12px}.panel h2{font-size:13px;letter-spacing:.8px;margin:0 0 10px}.chart{height:430px;width:100%}.explain{display:grid;grid-template-columns:1fr 1fr;gap:8px}.explain div{padding:10px;border-radius:9px;background:#100b20}.explain b{display:block;font-size:12px}.explain span{font-size:12px;color:var(--muted)}.warning,.status{font-size:12px;color:#c5d3e8;line-height:1.55}@media(max-width:520px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.chart{height:360px}.explain{grid-template-columns:1fr}.hero{align-items:flex-start;flex-direction:column}}</style></head><body><main class="wrap">
-<header><div><div class="brand">BINANCE FUTURES AI</div><div class="muted">DEDICATED SIGNAL ANALYSIS</div></div><button onclick="location.href='./index.html'">← BACK TO SCANNER</button></header>
-<section class="hero"><div><div class="muted">SELECTED SIGNAL</div><h1 id="symbol" style="margin:2px 0">Loading…</h1><div class="muted">15m setup · 1H confirmation</div></div><div id="side" class="side">—</div></section><div class="grid" id="levels"></div>
-<section class="panel"><h2>LIVE PRICE CHART · ENTRY / SL / TP</h2><div id="chart" class="chart"></div><div class="status" id="chartStatus">Loading Binance Futures candles…</div></section>
-<section class="panel"><h2>WHY THIS SIGNAL WAS SELECTED</h2><div class="grid" id="indicators"></div></section><section class="panel"><h2>HOW ENTRY AND RISK WERE CALCULATED</h2><div class="explain" id="method"></div></section><section class="panel"><h2>IMPORTANT</h2><p class="warning">This page explains the scanner's rule-based calculation using closed candles. Entry is a reference price from the last closed 15-minute candle, not a guaranteed execution price. Stop-loss uses 1.5 × ATR and take-profit uses 2R. Fees, slippage, funding, liquidity and sudden market moves can change actual results. The 1-hour EMA check is trend confirmation, not proof of future direction. Paper-trade and backtest before risking money. No orders are placed.</p></section></main>
-<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script><script>
-(()=>{const p=new URLSearchParams(location.search);let saved={};try{saved=JSON.parse(sessionStorage.getItem("bfai-selected-signal")||"{}")}catch(e){}const get=k=>p.get(k)??(saved[k]!==undefined?String(saved[k]):"—"),num=k=>{const raw=p.get(k)??saved[k];if(raw===undefined||raw===null||raw==="")return null;const n=Number(raw);return Number.isFinite(n)?n:null},fmt=(n,d=8)=>n===null?"—":Number(n).toLocaleString(undefined,{maximumFractionDigits:d});const symbol=get("symbol");if(!/^[A-Z0-9]{2,40}(USDT|USDC|BUSD)$/.test(symbol)||!["LONG","SHORT"].includes(get("side"))){document.getElementById("symbol").textContent="Signal details missing";document.getElementById("chartStatus").textContent="Open the scanner, run a scan, then tap a signal row to load its analysis chart.";return}const side=get("side");document.getElementById("symbol").textContent=symbol;const se=document.getElementById("side");se.textContent=side;se.className="side "+(side==="LONG"?"long":"");const entry=num("entry"),stop=num("stop"),target=num("target"),atr=num("atr");document.getElementById("levels").innerHTML=[["ENTRY",entry],["STOP LOSS",stop],["TAKE PROFIT · 2R",target]].map(([k,v])=>'<div class="tile"><small>'+k+'</small><b>'+fmt(v)+'</b></div>').join("");const rows=[["15m RSI (14)",get("rsi")],["15m MACD histogram",get("macd")],["15m ADX (14)",get("adx")],["+DI / −DI",get("plusDI")+" / "+get("minusDI")],["15m EMA 20 / 50",get("ema20")+" / "+get("ema50")],["Candle pattern",get("pattern")],["Volume / 20-candle avg",get("volume")+"×"],["1H close",get("hourlyClose")],["1H EMA 20 / 50",get("hourlyEma20")+" / "+get("hourlyEma50")],["1H trend confirmation",side]];document.getElementById("indicators").innerHTML=rows.map(([k,v])=>'<div class="tile"><small>'+k+'</small><b>'+v+'</b></div>').join("");document.getElementById("method").innerHTML=[["Entry reference","Last fully closed 15m candle close: "+fmt(entry)],["ATR risk distance","1.5 × ATR ("+fmt(atr)+")"],["Stop-loss",side==="LONG"?"Entry − 1.5 × ATR":"Entry + 1.5 × ATR"],["Take-profit","2 × risk distance from entry"],["Confirmation","15m setup plus aligned 1H EMA 20 / EMA 50 trend"]].map(([k,v])=>'<div><b>'+k+'</b><span>'+v+'</span></div>').join("");
-async function load(){if(!window.LightweightCharts)throw Error("Chart library did not load.");let raw,last;for(const base of ["https://fapi.binance.com","https://fapi1.binance.com","https://fapi2.binance.com"]){try{const res=await fetch(base+"/fapi/v1/klines?symbol="+symbol+"&interval=15m&limit=120",{cache:"no-store"});if(!res.ok)throw Error("Binance HTTP "+res.status);raw=await res.json();break}catch(e){last=e}}if(!raw)throw last||Error("Binance Futures data unavailable");const data=raw.filter(x=>Number(x[6])<Date.now()).map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4]}));if(!data.length)throw Error("No closed candles returned.");const el=document.getElementById("chart"),chart=LightweightCharts.createChart(el,{layout:{background:{color:"#17102b"},textColor:"#d8cbed"},grid:{vertLines:{color:"#2b2140"},horzLines:{color:"#2b2140"}},rightPriceScale:{borderColor:"#493660"},timeScale:{borderColor:"#493660",timeVisible:true},crosshair:{mode:1},width:el.clientWidth,height:el.clientHeight});const cs=chart.addCandlestickSeries({upColor:"#52f0c0",downColor:"#ff789e",borderUpColor:"#52f0c0",borderDownColor:"#ff789e",wickUpColor:"#52f0c0",wickDownColor:"#ff789e"});cs.setData(data);if(entry!==null)cs.createPriceLine({price:entry,color:"#c5a6ff",lineWidth:2,lineStyle:0,axisLabelVisible:true,title:"ENTRY"});if(stop!==null)cs.createPriceLine({price:stop,color:"#ff789e",lineWidth:2,lineStyle:2,axisLabelVisible:true,title:"SL"});if(target!==null)cs.createPriceLine({price:target,color:"#52f0c0",lineWidth:2,lineStyle:2,axisLabelVisible:true,title:"TP"});const highs=data.slice(-48).map(x=>x.high),lows=data.slice(-48).map(x=>x.low);cs.createPriceLine({price:Math.max(...highs),color:"#ff789e",lineStyle:3,title:"48×15m high"});cs.createPriceLine({price:Math.min(...lows),color:"#52f0c0",lineStyle:3,title:"48×15m low"});chart.timeScale().fitContent();new ResizeObserver(()=>chart.applyOptions({width:el.clientWidth})).observe(el);document.getElementById("chartStatus").textContent="Binance USDⓈ-M Futures · 15m closed candles · ENTRY / SL / TP levels plotted."}load().catch(e=>{document.getElementById("chartStatus").textContent="Chart data error: "+e.message})})();
-</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100b20">
+<title>Liquidity Setup Evidence | Binance Futures AI</title>
+<style>
+:root{color-scheme:dark;--bg:#100b20;--panel:#17102b;--line:#443363;--muted:#b7a9d3;--text:#f7f1ff;--green:#52f0c0;--red:#ff789e;--gold:#ffd36e;--purple:#c5a6ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,sans-serif}
+.wrap{max-width:1100px;margin:auto;padding:env(safe-area-inset-top) 12px 30px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #ffffff20}
+.brand{font-weight:950;letter-spacing:1px}.muted{color:var(--muted);font-size:12px}
+button{background:#14233a;color:var(--text);border:1px solid #405878;border-radius:10px;padding:10px 14px;font-weight:800}
+.hero{padding:18px 0 10px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.side{font-size:20px;font-weight:950;color:var(--red)}.side.long{color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile small{display:block;color:var(--muted);font-size:10px;letter-spacing:.5px}.tile b{display:block;font-size:14px;overflow-wrap:anywhere;margin-top:5px;font-variant-numeric:tabular-nums}
+.panel{margin-top:12px}.panel h2{font-size:13px;letter-spacing:.8px;margin:0 0 10px}
+.chart{height:430px;width:100%}.status{font-size:12px;color:#c5d3e8;margin-top:8px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.step{padding:10px;border-radius:9px;background:#100b20;border:1px solid #443363}
+.step b{display:block;font-size:12px}.step span{display:block;font-size:11px;color:var(--muted);margin-top:4px}
+.warn{font-size:12px;color:#c5d3e8;line-height:1.55}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:1fr}.chart{height:360px}.hero{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body><main class="wrap">
+<header><div><div class="brand">BINANCE FUTURES AI</div><div class="muted">LIQUIDITY SWEEP · MSS/CHoCH · RETEST EVIDENCE</div></div><button id="back">← BACK TO SCANNER</button></header>
+<section class="hero"><div><div class="muted">SELECTED FRESH SETUP</div><h1 id="symbol" style="margin:2px 0">Loading…</h1><div class="muted" id="setupType">Liquidity Sweep → MSS/CHoCH → Retest</div></div><div id="side" class="side">—</div></section>
+<div class="grid" id="levels"></div>
+<section class="panel"><h2>LIVE BINANCE FUTURES CHART · SETUP LEVELS</h2><div id="chart" class="chart"></div><div class="status" id="chartStatus">Loading current Binance Futures candles…</div></section>
+<section class="panel"><h2>CONFIRMED SETUP EVIDENCE</h2><div class="steps" id="evidence"></div></section>
+<section class="panel"><h2>HIGHER-TIMEFRAME DIRECTION</h2><div class="grid" id="trend"></div></section>
+<section class="panel"><h2>RISK PLAN</h2><p class="warn" id="riskText">Stop-loss is beyond the sweep wick. Take-profit is calculated at 2R from the actual entry-to-stop distance. Entry is a reference price, not a guaranteed fill.</p></section>
+<section class="panel"><h2>IMPORTANT</h2><p class="warn">This is an experimental, rules-based market scanner. A chart confirmation is not a guarantee of future movement. Check spread, liquidity, funding, slippage and current price before any decision. Backtest and paper-trade first. No exchange orders are placed.</p></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+(()=> {
+ const params=new URLSearchParams(location.search);
+ let saved={};try{saved=JSON.parse(sessionStorage.getItem("bfai-selected-signal")||"{}")}catch{}
+ const get=k=>params.get(k)??(saved[k]!==undefined?String(saved[k]):"");
+ const num=k=>{const v=get(k);if(v==="")return null;const n=Number(v);return Number.isFinite(n)?n:null};
+ const fmt=(n,d=8)=>n===null?"—":Number(n).toLocaleString(undefined,{maximumFractionDigits:d});
+ const stamp=s=>s===null?"—":new Date(s*1000).toLocaleString();
+ const symbol=get("symbol"),side=get("side"),tf=get("timeframe")||"15m";
+ const validSymbol=/^[A-Z0-9]{2,30}USDT$/.test(symbol),validSide=side==="LONG"||side==="SHORT";
+ const entry=num("entry"),stop=num("stop"),target=num("target"),level=num("liquidityPrice"),wick=num("sweepWick"),shift=num("shiftLevel");
+ const sweepTime=num("sweepTime"),shiftTime=num("shiftTime"),retestTime=num("retestTime")??num("time");
+ const el=id=>document.getElementById(id);
+ function tile(parent,label,value){const d=document.createElement("div");d.className="tile";const s=document.createElement("small");s.textContent=label;const b=document.createElement("b");b.textContent=value;d.append(s,b);parent.append(d)}
+ function step(parent,label,value){const d=document.createElement("div");d.className="step";const b=document.createElement("b");b.textContent=label;const s=document.createElement("span");s.textContent=value;d.append(b,s);parent.append(d)}
+ el("back").addEventListener("click",()=>location.href="./index.html");
+ if(!validSymbol||!validSide||entry===null||stop===null||target===null){el("symbol").textContent="Signal details unavailable";el("chartStatus").textContent="Return to the scanner, run a fresh scan, then open its selected setup.";return}
+ el("symbol").textContent=symbol+" · "+tf;
+ el("side").textContent=side;el("side").className="side "+(side==="LONG"?"long":"");
+ el("setupType").textContent=get("setup")||"Liquidity Sweep + MSS/CHoCH + Retest";
+ const levels=el("levels");
+ [["ENTRY REFERENCE",fmt(entry)],["STOP LOSS",fmt(stop)],["TAKE PROFIT · 2R",fmt(target)],["LIQUIDITY LEVEL",fmt(level)],["SWEEP WICK",fmt(wick)],["MSS / CHoCH LEVEL",fmt(shift)]].forEach(x=>tile(levels,x[0],x[1]));
+ const evidence=el("evidence");
+ step(evidence,"1 · LIQUIDITY SWEEP",(get("liquidityLevel")||"External level")+" · level "+fmt(level)+" · sweep wick "+fmt(wick)+" · "+stamp(sweepTime));
+ step(evidence,"2 · MSS / CHoCH","Closed candle broke structure at "+fmt(shift)+" · "+stamp(shiftTime));
+ step(evidence,"3 · RETEST ENTRY","Retest confirmed at "+stamp(retestTime)+" · reference entry "+fmt(entry));
+ const trends=el("trend");
+ tile(trends,"1H TREND ALIGNMENT",get("hourlyBias")||"Aligned at scan time");
+ tile(trends,"4H TREND ALIGNMENT",get("fourHourBias")||"Aligned at scan time");
+ tile(trends,"RISK / REWARD","1 : 2");
+ const risk=Math.abs(entry-stop),actualRR=risk>0?Math.abs(target-entry)/risk:null;
+ el("riskText").textContent="Stop-loss is placed beyond the "+side.toLowerCase()+" sweep wick. Actual planned risk distance: "+fmt(risk)+". Reward/risk from the supplied levels: "+(actualRR===null?"—":actualRR.toFixed(2)+"R")+". Entry is a closed retest-candle reference price, not a guaranteed fill.";
+ async function loadChart(){
+  if(!window.LightweightCharts)throw Error("Chart library did not load");
+  const bases=["https://fapi.binance.com","https://fapi1.binance.com","https://fapi2.binance.com"];
+  let raw,lastError;
+  for(const base of bases){try{const r=await fetch(base+"/fapi/v1/klines?symbol="+symbol+"&interval="+tf+"&limit=160",{cache:"no-store"});if(!r.ok)throw Error("Binance HTTP "+r.status);raw=await r.json();break}catch(e){lastError=e}}
+  if(!raw)throw lastError||Error("Binance candle data unavailable");
+  const now=Date.now(),data=raw.filter(k=>Number(k[6])<now).map(k=>({time:Math.floor(Number(k[0])/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4]}));
+  if(!data.length)throw Error("No closed candles returned");
+  const container=el("chart");
+  const chart=LightweightCharts.createChart(container,{layout:{background:{color:"#17102b"},textColor:"#d8cbed"},grid:{vertLines:{color:"#2b2140"},horzLines:{color:"#2b2140"}},rightPriceScale:{borderColor:"#493660"},timeScale:{borderColor:"#493660",timeVisible:true},crosshair:{mode:1},width:container.clientWidth,height:container.clientHeight});
+  const series=chart.addCandlestickSeries({upColor:"#52f0c0",downColor:"#ff789e",borderUpColor:"#52f0c0",borderDownColor:"#ff789e",wickUpColor:"#52f0c0",wickDownColor:"#ff789e"});
+  series.setData(data);
+  const line=(price,color,title,style=0)=>{if(Number.isFinite(price))series.createPriceLine({price,color,lineWidth:2,lineStyle:style,axisLabelVisible:true,title})};
+  line(entry,"#c5a6ff","ENTRY");line(stop,"#ff789e","SL");line(target,"#52f0c0","TP 2R");
+  line(level,"#ffd36e","LIQUIDITY",2);line(shift,"#8cb8ff","MSS / CHoCH",2);line(wick,"#ffb86b","SWEEP WICK",1);
+  const markers=[];
+  if(sweepTime!==null)markers.push({time:sweepTime,position:side==="LONG"?"belowBar":"aboveBar",color:"#ffd36e",shape:"circle",text:"SWEEP"});
+  if(shiftTime!==null)markers.push({time:shiftTime,position:side==="LONG"?"aboveBar":"belowBar",color:"#8cb8ff",shape:"arrowUp",text:"MSS"});
+  if(retestTime!==null)markers.push({time:retestTime,position:side==="LONG"?"belowBar":"aboveBar",color:side==="LONG"?"#52f0c0":"#ff789e",shape:side==="LONG"?"arrowUp":"arrowDown",text:"RETEST"});
+  series.setMarkers(markers.sort((a,b)=>a.time-b.time));
+  chart.timeScale().fitContent();
+  if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>chart.applyOptions({width:container.clientWidth,height:container.clientHeight})).observe(container);
+  el("chartStatus").textContent="Fresh Binance USDⓈ-M Futures "+tf+" closed candles · sweep, structure, retest, entry, SL and TP levels plotted · "+new Date().toLocaleTimeString();
+ }
+ loadChart().catch(e=>{el("chartStatus").textContent="Chart data unavailable: "+e.message});
+})();
+</script>
+</body></html>
