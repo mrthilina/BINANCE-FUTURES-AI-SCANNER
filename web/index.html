@@ -191,10 +191,50 @@ let scanRunning=false,scanTimer=null,lastScanSignals=[];
 const SIGNAL_HISTORY_KEY="bfai-signal-outcomes-v1";
 let signalHistory=(()=>{try{const a=JSON.parse(localStorage.getItem(SIGNAL_HISTORY_KEY)||"[]");return Array.isArray(a)?a:[]}catch{return[]}})();
 function saveSignalHistory(){try{localStorage.setItem(SIGNAL_HISTORY_KEY,JSON.stringify(signalHistory.slice(0,250)))}catch{$("historyStatus").textContent="STORAGE FULL"}}
-function renderSignalHistory(){const el=$("signalHistoryList");if(!el)return;if(!signalHistory.length){el.textContent="No signals recorded yet. New confirmed signals will appear here.";return}el.innerHTML=signalHistory.slice(0,50).map(q=>{const state={OPEN:"OPEN · TRACKING",TP:"TAKE PROFIT HIT",SL:"STOP LOSS HIT",AMBIGUOUS:"TP AND SL IN SAME 1m CANDLE"}[q.status]||"UNVERIFIED";const col=q.status==="TP"?"#52f0c0":q.status==="SL"?"#ff789e":"#c5a6ff";const pnl=q.pnlPct==null?"—":(q.pnlPct>=0?"+":"")+q.pnlPct.toFixed(3)+"%";return '<div class="newsitem" style="display:block;text-align:left;border-left:4px solid '+col+';padding:12px;margin:8px 0"><b>'+q.symbol+' · '+q.side+'</b><div>'+state+' · '+new Date(q.createdAt).toLocaleString()+'</div><div>Entry '+fmt(q.entry,8)+' · SL '+fmt(q.stop,8)+' · TP '+fmt(q.target,8)+'</div><div>Underlying price result: '+pnl+(q.closedAt?' · '+new Date(q.closedAt).toLocaleString():'')+'</div></div>'}).join("")}
-function recordConfirmedSignals(items){for(const q of items){const key=q.symbol+"|"+q.side+"|"+q.closedTime;if(signalHistory.some(x=>x.key===key))continue;signalHistory.unshift({key,symbol:q.symbol,side:q.side,entry:q.price,stop:q.stop,target:q.target,createdAt:Date.now(),lastCheckedAt:Date.now(),status:"OPEN",pnlPct:null})}signalHistory=signalHistory.slice(0,250);saveSignalHistory();renderSignalHistory()}
+function renderSignalHistory(){const el=$("signalHistoryList");if(!el)return;const counts={OPEN:signalHistory.filter(x=>x.status==="OPEN").length,TP:signalHistory.filter(x=>x.status==="TP").length,SL:signalHistory.filter(x=>x.status==="SL").length,AMBIGUOUS:signalHistory.filter(x=>x.status==="AMBIGUOUS").length};$("historyStatus").textContent=counts.OPEN+" OPEN · "+counts.TP+" TP · "+counts.SL+" SL · "+counts.AMBIGUOUS+" CHECK";if(!signalHistory.length){el.textContent="No signals recorded yet. Run a complete scan to record the next confirmed signals.";return}el.innerHTML=signalHistory.slice(0,50).map(q=>{const state={OPEN:"OPEN · TRACKING",TP:"PROFIT · TAKE PROFIT HIT",SL:"LOSS · STOP LOSS HIT",AMBIGUOUS:"CHECK · TP AND SL IN SAME 1m CANDLE"}[q.status]||"UNVERIFIED";const col=q.status==="TP"?"#52f0c0":q.status==="SL"?"#ff789e":"#c5a6ff";const pnl=q.pnlPct==null?"—":(q.pnlPct>=0?"+":"")+q.pnlPct.toFixed(3)+"%";return '<div class="newsitem" style="display:block;text-align:left;border-left:4px solid '+col+';padding:12px;margin:8px 0"><b>'+q.symbol+' · '+q.side+'</b><div>'+state+' · Signal: '+new Date(q.createdAt).toLocaleString()+'</div><div>Entry '+fmt(q.entry,8)+' · SL '+fmt(q.stop,8)+' · TP '+fmt(q.target,8)+'</div><div>Estimated price P/L: '+pnl+(q.closedAt?' · Closed: '+new Date(q.closedAt).toLocaleString():'')+'</div></div>'}).join("")}
+function recordConfirmedSignals(items){
+ for(const q of items){
+  const key=q.symbol+"|"+q.side+"|"+q.closedTime;
+  if(signalHistory.some(x=>x.key===key))continue;
+  const entryTime=Number(q.closedTime)*1000+15*60*1000;
+  signalHistory.unshift({key,symbol:q.symbol,side:q.side,entry:q.price,stop:q.stop,target:q.target,createdAt:entryTime,lastCheckedAt:entryTime,status:"OPEN",pnlPct:null,entryCandleTime:Number(q.closedTime)});
+ }
+ signalHistory=signalHistory.slice(0,250);saveSignalHistory();renderSignalHistory();
+}
 let outcomeCheckBusy=false;
-async function checkSignalOutcomes(){if(outcomeCheckBusy)return;outcomeCheckBusy=true;try{const open=signalHistory.filter(x=>x.status==="OPEN").slice(0,40);let cursor=0;async function worker(){while(cursor<open.length){const q=open[cursor++];try{const from=Math.max(q.createdAt,q.lastCheckedAt||q.createdAt),raw=await api("/fapi/v1/klines?symbol="+q.symbol+"&interval=1m&startTime="+from+"&limit=1000");for(const k of raw){if(Number(k[0])<q.createdAt)continue;const hi=Number(k[2]),lo=Number(k[3]),tp=q.side==="LONG"?hi>=q.target:lo<=q.target,sl=q.side==="LONG"?lo<=q.stop:hi>=q.stop;if(tp&&sl){q.status="AMBIGUOUS";q.closedAt=Number(k[6])}else if(tp){q.status="TP";q.closedAt=Number(k[6]);q.pnlPct=(q.side==="LONG"?1:-1)*(q.target-q.entry)/q.entry*100}else if(sl){q.status="SL";q.closedAt=Number(k[6]);q.pnlPct=(q.side==="LONG"?1:-1)*(q.stop-q.entry)/q.entry*100}if(q.status!=="OPEN")break}q.lastCheckedAt=Date.now()}catch(e){q.lastError=String(e.message||e)}}}await Promise.all(Array.from({length:Math.min(4,open.length)},worker));saveSignalHistory();renderSignalHistory();$("historyStatus").textContent=signalHistory.filter(x=>x.status==="OPEN").length+" OPEN · "+signalHistory.filter(x=>x.status==="TP").length+" TP · "+signalHistory.filter(x=>x.status==="SL").length+" SL"}finally{outcomeCheckBusy=false}}
+async function checkSignalOutcomes(){
+ if(outcomeCheckBusy)return;outcomeCheckBusy=true;
+ try{
+  const open=signalHistory.filter(x=>x.status==="OPEN").slice(0,40);let cursor=0;
+  async function worker(){
+   while(cursor<open.length){
+    const q=open[cursor++];let from=Number(q.lastCheckedAt||q.createdAt),finished=false;
+    try{
+     while(!finished&&q.status==="OPEN"){
+      const raw=await api("/fapi/v1/klines?symbol="+q.symbol+"&interval=1m&startTime="+from+"&limit=1000");
+      if(!Array.isArray(raw)||raw.length===0){finished=true;break}
+      for(const k of raw){
+       const openTime=Number(k[0]);if(openTime<q.createdAt)continue;
+       const hi=Number(k[2]),lo=Number(k[3]);
+       const tp=q.side==="LONG"?hi>=q.target:lo<=q.target;
+       const sl=q.side==="LONG"?lo<=q.stop:hi>=q.stop;
+       if(tp&&sl){q.status="AMBIGUOUS";q.closedAt=Number(k[6]);q.note="Both TP and SL were touched in the same 1m candle; exact order is unknown."}
+       else if(tp){q.status="TP";q.closedAt=Number(k[6]);q.exit=q.target;q.pnlPct=(q.side==="LONG"?1:-1)*(q.target-q.entry)/q.entry*100}
+       else if(sl){q.status="SL";q.closedAt=Number(k[6]);q.exit=q.stop;q.pnlPct=(q.side==="LONG"?1:-1)*(q.stop-q.entry)/q.entry*100}
+       if(q.status!=="OPEN")break;
+       from=Number(k[6])+1;
+      }
+      if(q.status!=="OPEN"||raw.length<1000)finished=true;
+     }
+     q.lastCheckedAt=from;
+    }catch(e){q.lastError=String(e.message||e)}
+   }
+  }
+  await Promise.all(Array.from({length:Math.min(4,open.length)},worker));
+  saveSignalHistory();renderSignalHistory();
+  $("historyStatus").textContent=signalHistory.filter(x=>x.status==="OPEN").length+" OPEN · "+signalHistory.filter(x=>x.status==="TP").length+" TP · "+signalHistory.filter(x=>x.status==="SL").length+" SL";
+ }finally{outcomeCheckBusy=false}
+}
 
 async function scanAllPairs(){
  if(scanRunning)return;scanRunning=true;
