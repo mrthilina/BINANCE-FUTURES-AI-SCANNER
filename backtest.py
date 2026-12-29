@@ -28,19 +28,20 @@ SLIPPAGE_PER_SIDE = 0.0002
 def history_candles(symbol, interval="15m", days=LOOKBACK_DAYS):
     end_ms = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
     start_ms = end_ms - days * 86400000
-    rows, cursor = [], end_ms
-    while cursor > start_ms:
+    rows, cursor = [], start_ms
+    while cursor < end_ms:
         batch = get_json("/fapi/v1/klines", {
             "symbol": symbol, "interval": interval, "limit": str(LIMIT),
-            "startTime": str(start_ms), "endTime": str(cursor)
+            "startTime": str(cursor), "endTime": str(end_ms)
         })
         if not batch:
             break
         rows.extend(batch)
-        oldest = min(int(item[0]) for item in batch)
-        if oldest <= start_ms or oldest >= cursor:
+        newest = max(int(item[0]) for item in batch)
+        next_cursor = newest + (300000 if interval == "5m" else 900000 if interval == "15m" else 3600000 if interval == "1h" else 14400000 if interval == "4h" else 86400000)
+        if next_cursor <= cursor:
             break
-        cursor = oldest - 1
+        cursor = next_cursor
         if len(batch) < 2:
             break
     if not rows:
@@ -84,7 +85,7 @@ def historical_levels(data, hourly, daily, ts):
     daily_before = daily[daily["open_time"] <= ts]
     if len(daily_before) < 2:
         return None
-    previous_day = daily_before.iloc[-2]
+    previous_day = daily_before.iloc[-1]
     date = dt.datetime.fromtimestamp(ts / 1000, dt.timezone.utc)
     day_start = dt.datetime(date.year, date.month, date.day, tzinfo=dt.timezone.utc)
     start_ms = int(day_start.timestamp() * 1000)
