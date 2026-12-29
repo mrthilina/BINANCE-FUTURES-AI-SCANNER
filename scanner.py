@@ -485,7 +485,7 @@ def main():
             except Exception as exc:
                 errors.append({"symbol": symbol, "error": f"{type(exc).__name__}: {str(exc)[:180]}"})
     # Never label a partial universe as the market-wide best signal.
-    results.sort(key=lambda x: (x["retest_time"], x["quote_volume_24h"]), reverse=True)
+    results.sort(key=lambda x: (x["retest_time"], x["timeframe"] == "15m"), reverse=True)
     selected = results[:1] if not errors else []
     chart_paths = []
     for signal in selected:
