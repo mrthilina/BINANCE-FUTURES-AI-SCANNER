@@ -46,6 +46,16 @@ class LiquidityStrategyTests(unittest.TestCase):
         self.assertAlmostEqual(signal["entry"] - signal["target"], 2 * (signal["stop"] - signal["entry"]), places=8)
         self.assertEqual(signal["risk_reward"], "1:2")
 
+    def test_prefers_most_recent_valid_sweep(self):
+        frame = self.make_frame("LONG")
+        # Add a second, later sweep followed by its own MSS before the same retest.
+        frame.loc[75, ["open", "high", "low", "close"]] = [100.2, 101.0, 98.9, 100.3]
+        frame.loc[77, ["open", "high", "low", "close"]] = [101.0, 102.5, 100.8, 102.2]
+        signal = find_sweep_mss_retest(frame, {"PDL": 100.0, "asia_complete": True}, "5m")
+        self.assertIsNotNone(signal)
+        self.assertEqual(signal["side"], "LONG")
+        self.assertEqual(signal["sweep_index"], 75)
+
     def test_incomplete_asia_session_levels_are_ignored(self):
         frame = self.make_frame("LONG")
         signal = find_sweep_mss_retest(frame, {"ASIA_LOW": 100.0, "asia_complete": False}, "5m")
