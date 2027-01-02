@@ -256,8 +256,13 @@ def find_sweep_mss_retest(frame, levels, timeframe):
     """Return only a fully completed sweep -> structure break -> retest sequence."""
     if frame is None or len(frame) < 60 or not levels:
         return None
-    if not levels.get("asia_complete"):
-        levels = {k: v for k, v in levels.items() if k not in ("ASIA_HIGH", "ASIA_LOW")}
+    asia_complete = bool(levels.get("asia_complete"))
+    # Only actual price levels may be tested; metadata must never become a price.
+    allowed_levels = ("PDH", "PDL", "ASIA_HIGH", "ASIA_LOW")
+    levels = {k: v for k, v in levels.items()
+              if k in allowed_levels and (asia_complete or k not in ("ASIA_HIGH", "ASIA_LOW"))}
+    if not levels:
+        return None
     last = len(frame) - 1
     atr = float(true_range_atr(frame).iloc[-1])
     if not math.isfinite(atr) or atr <= 0:
