@@ -422,8 +422,9 @@ async function scanAllPairs(){
   const nowSec=Date.now()/1000;
   const isFresh=(q,minutes)=>q&&nowSec-(q.triggerTime+minutes*60)<=minutes*120;
   confirmed=confirmed.filter(q=>isFresh(q,q.timeframe==="5m"?5:15));
-  // Prefer the freshest fully closed retest; use 15m as the tie-breaker.
-  confirmed.sort((a,b)=>b.triggerTime-a.triggerTime||((b.timeframe==="15m"?1:0)-(a.timeframe==="15m"?1:0)));
+  // Rank only fresh setups: stronger ATR-normalized MSS displacement first, then 15m structure, then liquidity.
+  // This is a setup-quality ranking, NOT a win-probability estimate.
+  confirmed.sort((a,b)=>(b.mssBodyAtr||0)-(a.mssBodyAtr||0)||((b.timeframe==="15m"?1:0)-(a.timeframe==="15m"?1:0))||(b.quoteVolume||0)-(a.quoteVolume||0));
   const selected=confirmed[0]||null;lastScanSignals=selected?[selected]:[];
   if(scanErrors===0&&selected)recordConfirmedSignals([{...selected,price:selected.entry,closedTime:selected.triggerTime}]);
   count.textContent=done+" / "+ranked.length+" liquid pairs";time.textContent=new Date().toLocaleTimeString();
