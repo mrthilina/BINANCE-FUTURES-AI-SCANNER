@@ -395,8 +395,22 @@ async function scanAllPairs(){
  try{
   const info=await api("/fapi/v1/exchangeInfo");
   const symbols=info.symbols.filter(x=>x.status==="TRADING"&&x.contractType==="PERPETUAL"&&x.quoteAsset==="USDT").map(x=>x.symbol);
-  const tickers=await api("/fapi/v1/ticker/24hr"),volumes=new Map(tickers.map(x=>[x.symbol,+x.quoteVolume||0]));
+  const [tickers,premium,btc1hRaw,btc4hRaw]=await Promise.all([
+   api("/fapi/v1/ticker/24hr"),api("/fapi/v1/premiumIndex"),
+   api("/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=100"),
+   api("/fapi/v1/klines?symbol=BTCUSDT&interval=4h&limit=100")
+  ]);
+  const volumes=new Map(tickers.map(x=>[x.symbol,+x.quoteVolume||0]));
+  const fundingRates=new Map(premium.map(x=>[x.symbol,+x.lastFundingRate]));
   const ranked=symbols.filter(x=>(volumes.get(x)||0)>=10000000).sort((a,b)=>(volumes.get(b)||0)-(volumes.get(a)||0));
+  const btc1h=structureBias(btc1hRaw.map(parseKline).filter(x=>x.closed));
+  const btc4h=structureBias(btc4hRaw.map(parseKline).filter(x=>x.closed));
+  const breadthRows=ranked.map(symbol=>({symbol,volume:volumes.get(symbol)||0,change:+(tickers.find(x=>x.symbol===symbol)?.priceChangePercent||0)}));
+  const breadthVolume=breadthRows.reduce((sum,x)=>sum+x.volume,0);
+  const bullishVolumeShare=breadthVolume?breadthRows.filter(x=>x.change>0).reduce((sum,x)=>sum+x.volume,0)/breadthVolume:0.5;
+  const bearishVolumeShare=1-bullishVolumeShare;
+  const marketContext={btc1h,btc4h,bullishVolumeShare,bearishVolumeShare};
+  const marketSummary="BTC 1H/4H "+btc1h+"/"+btc4h+" · positive-volume breadth "+(bullishVolumeShare*100).toFixed(0)+"% · funding context checked";
   if(!ranked.length)throw new Error("No USDT perpetual pairs passed the $10M 24h quote-volume filter.");
   let done=0,confirmed=[],cursor=0,scanErrors=0;
   async function worker(){while(cursor<ranked.length){const symbol=ranked[cursor++];try{
@@ -413,8 +427,13 @@ async function scanAllPairs(){
    const levels=makeLiquidityLevels(day,c5);
    const allLevels=[...levels];
    const long5=detectLiquiditySetup(c5,allLevels,"LONG"),short5=detectLiquiditySetup(c5,allLevels,"SHORT"),long15=detectLiquiditySetup(c15,allLevels,"LONG"),short15=detectLiquiditySetup(c15,allLevels,"SHORT");
-   const picks=[long5,long15].filter(Boolean).filter(q=>h1up&&h4up).map(q=>({...q,symbol,timeframe:q===long5?"5m":"15m",quoteVolume:volumes.get(symbol),hourlyBias:h1Bias,fourHourBias:h4Bias}));
-   const shorts=[short5,short15].filter(Boolean).filter(q=>h1dn&&h4dn).map(q=>({...q,symbol,timeframe:q===short5?"5m":"15m",quoteVolume:volumes.get(symbol),hourlyBias:h1Bias,fourHourBias:h4Bias}));
+   const rate=fundingRates.get(symbol),fundingKnown=Number.isFinite(rate);
+   const marketAllowsLong=!(btc1h==="BEARISH"&&btc4h==="BEARISH")&&bullishVolumeShare>=0.40;
+   const marketAllowsShort=!(btc1h==="BULLISH"&&btc4h==="BULLISH")&&bearishVolumeShare>=0.40;
+   const longFundingOK=!fundingKnown||rate<=0.0008;
+   const shortFundingOK=!fundingKnown||rate>=-0.0008;
+   const picks=[long5,long15].filter(Boolean).filter(q=>h1up&&h4up&&marketAllowsLong&&longFundingOK).map(q=>({...q,symbol,timeframe:q===long5?"5m":"15m",quoteVolume:volumes.get(symbol),hourlyBias:h1Bias,fourHourBias:h4Bias,fundingRate:rate,marketContext}));
+   const shorts=[short5,short15].filter(Boolean).filter(q=>h1dn&&h4dn&&marketAllowsShort&&shortFundingOK).map(q=>({...q,symbol,timeframe:q===short5?"5m":"15m",quoteVolume:volumes.get(symbol),hourlyBias:h1Bias,fourHourBias:h4Bias,fundingRate:rate,marketContext}));
    confirmed.push(...picks,...shorts);
   }catch(e){scanErrors++;console.warn("Liquidity scan failed",symbol,e)}done++;if(done%10===0||done===ranked.length){count.textContent=done+" / "+ranked.length;result.textContent="Liquidity structure scan · "+done+"/"+ranked.length+" high-volume pairs · setups "+confirmed.length+" · data errors "+scanErrors}}
   }
@@ -431,7 +450,7 @@ async function scanAllPairs(){
   if(scanErrors){lastScanSignals=[];badge.textContent="INCOMPLETE · WAIT";best.textContent="NO VERIFIED SIGNAL";result.textContent=scanErrors+" pair data requests failed. No signal is published from an incomplete market scan.";list.innerHTML="";return}
   if(!selected){badge.textContent="NO TRADE";best.textContent="WAIT FOR SWEEP";result.textContent="No fresh complete sweep → MSS/CHoCH → retest setup with aligned 1H and 4H bias. No trade is safer than chasing.";list.innerHTML="";return}
   const q=selected;badge.textContent="1 BEST SETUP";badge.className="forecastbadge up";best.textContent=q.symbol+" "+q.side;notifyBestSignal(q);
-  result.textContent="Best fresh setup: "+q.level+" sweep → MSS/CHoCH close → retest on "+q.timeframe+". Entry "+fmt(q.entry,6)+" · SL "+fmt(q.stop,6)+" · TP 1:2 "+fmt(q.target,6)+".";
+  result.textContent="Best fresh setup: "+q.level+" sweep → MSS/CHoCH close → retest on "+q.timeframe+". Entry "+fmt(q.entry,6)+" · SL "+fmt(q.stop,6)+" · TP 1:2 "+fmt(q.target,6)+". Market filter: BTC 1H/4H "+q.marketContext.btc1h+"/"+q.marketContext.btc4h+" · positive-volume breadth "+(q.marketContext.bullishVolumeShare*100).toFixed(0)+"% · funding "+(Number.isFinite(q.fundingRate)?(q.fundingRate*100).toFixed(4)+"%":"N/A")+".
   list.innerHTML='<button class="newsitem" data-idx="0">'+q.symbol+" · "+q.side+" · "+q.timeframe+" · "+q.level+" sweep · Entry "+fmt(q.entry,6)+" · SL "+fmt(q.stop,6)+" · TP "+fmt(q.target,6)+"</button>";
   list.querySelectorAll("button[data-idx]").forEach(b=>b.addEventListener("click",()=>{const q=lastScanSignals[Number(b.dataset.idx)];if(!q)return;const payload={symbol:q.symbol,side:q.side,entry:q.entry,stop:q.stop,target:q.target,time:q.triggerTime,setup:"Liquidity Sweep + MSS/CHoCH + Retest",timeframe:q.timeframe,liquidityLevel:q.level,liquidityPrice:q.levelPrice,sweepWick:q.sweepWick,sweepTime:q.sweepTime,shiftLevel:q.shiftLevel,shiftTime:q.shiftTime,retestTime:q.retestTime,hourlyBias:q.hourlyBias,fourHourBias:q.fourHourBias,rr:q.rr};try{sessionStorage.setItem("bfai-selected-signal",JSON.stringify(payload))}catch(e){}const p=new URLSearchParams(payload);location.assign("./analysis.html?"+p.toString())}));
  }catch(e){lastScanSignals=[];badge.textContent="SCAN ERROR";badge.className="forecastbadge";best.textContent="WAIT · DATA ERROR";list.innerHTML="";result.textContent="Scanner unavailable: "+e.message+" · WAIT for complete data."}
