@@ -59,6 +59,12 @@ class LiquidityStrategyTests(unittest.TestCase):
         self.assertEqual(signal["side"], "LONG")
         self.assertEqual(signal["sweep_index"], 75)
 
+    def test_metadata_is_never_treated_as_a_price_level(self):
+        frame = self.make_frame("LONG")
+        # Metadata alone is not a liquidity level, even if a boolean casts to a number.
+        signal = find_sweep_mss_retest(frame, {"asia_complete": True}, "5m")
+        self.assertIsNone(signal)
+
     def test_incomplete_asia_session_levels_are_ignored(self):
         frame = self.make_frame("LONG")
         signal = find_sweep_mss_retest(frame, {"ASIA_LOW": 100.0, "asia_complete": False}, "5m")
