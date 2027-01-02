@@ -265,7 +265,7 @@ def find_sweep_mss_retest(frame, levels, timeframe):
     # Retest must be one of the latest two completed candles; no stale setups.
     for retest_i in (last, last - 1):
         retest = frame.iloc[retest_i]
-        for sweep_i in range(max(20, retest_i - 10), retest_i - 1):
+        for sweep_i in range(retest_i - 2, max(20, retest_i - 10) - 1, -1):
             sweep = frame.iloc[sweep_i]
             # Identify the prior opposing swing before the sweep.
             prior_highs = _pivot_levels(frame, sweep_i, "high", lookback=35)
