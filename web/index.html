@@ -338,35 +338,42 @@ function detectLiquiditySetup(candles,levels,side){
  for(let retestIndex=n;retestIndex>=Math.max(1,n-1);retestIndex--){
   const retest=a[retestIndex];
   for(let sweepIndex=retestIndex-2;sweepIndex>=Math.max(20,retestIndex-10);sweepIndex--){
-   const sweep=a[sweepIndex];
+   const sweep=a[sweepIndex],prior=a[sweepIndex-1];
+   if(!prior)continue;
    const pivots=side==="LONG"?pivotLevels(a,sweepIndex,"high"):pivotLevels(a,sweepIndex,"low");
    if(!pivots.length)continue;
    const broken=pivots.at(-1).price;
    for(const level of levels){
-    if(side==="LONG"&&sweep.low<level.price&&sweep.close>level.price){
-     let shiftIndex=-1;
-     for(let j=sweepIndex+1;j<retestIndex;j++){if(a[j].close>broken){shiftIndex=j;break}}
-     if(shiftIndex<0)continue;
-     if(retest.low<=broken*1.001&&retest.close>broken&&retest.close>retest.open){
-      const entry=retest.close,stop=sweep.low-Math.max(atrValue*.10,entry*.0002),risk=entry-stop;
-      if(risk<=0)continue;
-      return {side,level:level.name,levelPrice:level.price,sweepTime:sweep.time,sweepWick:sweep.low,
-       shiftTime:a[shiftIndex].time,shiftLevel:broken,retestTime:retest.time,entry,stop,
-       target:entry+2*risk,rr:2,triggerTime:retest.time};
-     }
+    // LONGs must sweep sell-side lows; SHORTs must sweep buy-side highs.
+    const correctSide=side==="LONG"?/(^PDL$|ASIA LOW)/i.test(level.name):/(^PDH$|ASIA HIGH)/i.test(level.name);
+    if(!correctSide)continue;
+    const swept=side==="LONG"
+     ? prior.close>level.price&&sweep.low<level.price&&sweep.close>level.price
+     : prior.close<level.price&&sweep.high>level.price&&sweep.close<level.price;
+    if(!swept)continue;
+    let shiftIndex=-1;
+    for(let j=sweepIndex+1;j<retestIndex;j++){
+     const body=Math.abs(a[j].close-a[j].open);
+     const directionalClose=side==="LONG"?a[j].close-broken:a[j].close<broken?broken-a[j].close:-Infinity;
+     if(directionalClose>=atrValue*.05&&body>=atrValue*.35&&
+        (side==="LONG"?a[j].close>a[j].open:a[j].close<a[j].open)){shiftIndex=j;break}
     }
-    if(side==="SHORT"&&sweep.high>level.price&&sweep.close<level.price){
-     let shiftIndex=-1;
-     for(let j=sweepIndex+1;j<retestIndex;j++){if(a[j].close<broken){shiftIndex=j;break}}
-     if(shiftIndex<0)continue;
-     if(retest.high>=broken*.999&&retest.close<broken&&retest.close<retest.open){
-      const entry=retest.close,stop=sweep.high+Math.max(atrValue*.10,entry*.0002),risk=stop-entry;
-      if(risk<=0)continue;
-      return {side,level:level.name,levelPrice:level.price,sweepTime:sweep.time,sweepWick:sweep.high,
-       shiftTime:a[shiftIndex].time,shiftLevel:broken,retestTime:retest.time,entry,stop,
-       target:entry-2*risk,rr:2,triggerTime:retest.time};
-     }
-    }
+    if(shiftIndex<0)continue;
+    const tolerance=Math.max(broken*.0005,atrValue*.15);
+    const retestValid=side==="LONG"
+     ? retest.low<=broken+tolerance&&retest.low>=broken-tolerance&&retest.close>broken&&retest.close>retest.open
+     : retest.high>=broken-tolerance&&retest.high<=broken+tolerance&&retest.close<broken&&retest.close<retest.open;
+    if(!retestValid)continue;
+    const entry=retest.close;
+    const stop=side==="LONG"?sweep.low-Math.max(atrValue*.10,entry*.0002):sweep.high+Math.max(atrValue*.10,entry*.0002);
+    const risk=side==="LONG"?entry-stop:stop-entry;
+    if(risk<=0||risk>atrValue*2.5)continue;
+    const target=side==="LONG"?entry+2*risk:entry-2*risk;
+    return {side,level:level.name,levelPrice:level.price,sweepTime:sweep.time,
+     sweepWick:side==="LONG"?sweep.low:sweep.high,shiftTime:a[shiftIndex].time,
+     shiftLevel:broken,retestTime:retest.time,entry,stop,target,rr:2,
+     triggerTime:retest.time,mssBodyAtr:Math.abs(a[shiftIndex].close-a[shiftIndex].open)/atrValue,
+     retestTolerance:tolerance};
    }
   }
  }
