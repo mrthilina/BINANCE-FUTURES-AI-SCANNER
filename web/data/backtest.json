@@ -1,7 +1,7 @@
 {
   "report_type": "BINANCE_USDM_15M_SWEEP_MSS_RETEST_BACKTEST",
   "status": "FAILED",
-  "generated_utc": "2027-01-02T14:08:20+00:00",
+  "generated_utc": "2027-01-02T14:27:14+00:00",
   "exchange": "Binance USD\u24c8-M Futures",
   "symbols": [],
   "symbols_tested": [],
