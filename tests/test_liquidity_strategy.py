@@ -48,6 +48,9 @@ class LiquidityStrategyTests(unittest.TestCase):
 
     def test_prefers_most_recent_valid_sweep(self):
         frame = self.make_frame("LONG")
+        # Keep ordinary candles above the liquidity level so only intended wicks sweep it.
+        frame.loc[:, "low"] = 100.1
+        frame.loc[72, ["open", "high", "low", "close"]] = [100.2, 101.0, 98.8, 100.4]
         # Add a second, later sweep followed by its own MSS before the same retest.
         frame.loc[75, ["open", "high", "low", "close"]] = [100.2, 101.0, 98.9, 100.3]
         frame.loc[77, ["open", "high", "low", "close"]] = [101.0, 102.5, 100.8, 102.2]
